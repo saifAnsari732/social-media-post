@@ -24,10 +24,15 @@ export async function GET(req, { params }) {
       const scopes = encodeURIComponent("https://www.googleapis.com/auth/business.manage openid profile email");
       return `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${encodeURIComponent(googleRedirectUri)}&response_type=code&access_type=offline&prompt=consent&state=${state}&scope=${scopes}`;
     },
-    youtube: () =>
-      `https://accounts.google.com/o/oauth2/v2/auth?client_id=${process.env.YOUTUBE_CLIENT_ID}&redirect_uri=${process.env.YOUTUBE_REDIRECT_URI}&response_type=code&access_type=offline&prompt=consent&state=${state}&scope=${encodeURIComponent(
-        "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly"
-      )}`,
+    youtube: () => {
+      const clientId = process.env.YOUTUBE_CLIENT_ID || process.env.GOOGLE_CLIENT_ID;
+      const redirectUri = process.env.YOUTUBE_REDIRECT_URI || `${origin}/api/auth/callback/youtube`;
+      return `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${encodeURIComponent(
+        redirectUri
+      )}&response_type=code&access_type=offline&prompt=consent&state=${state}&scope=${encodeURIComponent(
+        "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/youtube https://www.googleapis.com/auth/yt-analytics.readonly openid profile email"
+      )}`;
+    },
     facebook: () =>
       `https://www.facebook.com/v20.0/dialog/oauth?client_id=${metaAppId}&redirect_uri=${encodeURIComponent(metaRedirectUri)}&state=${state}&auth_type=rerequest&scope=${encodeURIComponent(
         "pages_show_list,pages_read_engagement,pages_manage_posts,pages_manage_metadata,pages_read_user_content,business_management"
@@ -54,13 +59,13 @@ export async function GET(req, { params }) {
       )}&state=${state}&code_challenge=yDiyogOBAhICYCLz2kezunB7Mo0MdVRIQMs7tRbJmLE&code_challenge_method=S256`;
     },
     linkedin: () => {
-      // By default use approved scopes (openid, profile, email, w_member_social)
+      // Scopes for Community Management API (social-media-Poster)
       const defaultScopes = process.env.LINKEDIN_ENABLE_ORG_SCOPES === "true"
-        ? "openid profile email w_member_social w_organization_social rw_organization_admin"
-        : "openid profile email w_member_social";
+        ? "r_basicprofile w_member_social w_organization_social r_organization_social rw_organization_admin r_member_postAnalytics r_organization_social_feed w_organization_social_feed"
+        : "r_basicprofile w_member_social";
       const customScopes = process.env.LINKEDIN_SCOPES || process.env.LINKEDIN_SCOPE;
       const linkedinScope = customScopes || defaultScopes;
-      const clientId = process.env.LINKEDIN_CLIENT_ID || "863is7g8ououwg";
+      const clientId = process.env.LINKEDIN_CLIENT_ID || "773tr63mzh5qpv";
       const redirectUri = process.env.LINKEDIN_REDIRECT_URI || `${origin}/api/auth/callback/linkedin`;
       return `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent(
         redirectUri

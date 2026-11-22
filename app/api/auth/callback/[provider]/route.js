@@ -24,14 +24,17 @@ async function exchangeToken(provider, code, req) {
       return res.json();
     }
     case "youtube": {
+      const clientId = process.env.YOUTUBE_CLIENT_ID || process.env.GOOGLE_CLIENT_ID;
+      const clientSecret = process.env.YOUTUBE_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET;
+      const redirectUri = process.env.YOUTUBE_REDIRECT_URI || `${requestOrigin}/api/auth/callback/youtube`;
       const res = await fetch("https://oauth2.googleapis.com/token", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({
           code,
-          client_id: process.env.YOUTUBE_CLIENT_ID,
-          client_secret: process.env.YOUTUBE_CLIENT_SECRET,
-          redirect_uri: process.env.YOUTUBE_REDIRECT_URI || `${requestOrigin}/api/auth/callback/youtube`,
+          client_id: clientId,
+          client_secret: clientSecret,
+          redirect_uri: redirectUri,
           grant_type: "authorization_code"
         })
       });
@@ -1101,6 +1104,23 @@ export async function GET(req, { params }) {
           personalSub = userData.sub;
           personalPicture = userData.picture || null;
           personalEmail = userData.email || null;
+        }
+
+        // Fallback for r_basicprofile scope via /v2/me
+        if (!personalSub) {
+          try {
+            const meRes = await fetch("https://api.linkedin.com/v2/me", {
+              headers: { Authorization: `Bearer ${tokenData.access_token}` }
+            });
+            const meData = await meRes.json();
+            console.log("[LinkedIn] /v2/me fallback response:", JSON.stringify(meData));
+            if (meData.id) {
+              personalSub = meData.id;
+              personalName = `${meData.localizedFirstName || ""} ${meData.localizedLastName || ""}`.trim() || personalName;
+            }
+          } catch (meErr) {
+            console.error("[LinkedIn] /v2/me fallback error:", meErr);
+          }
         }
       } catch (err) {
         console.error("Failed to fetch LinkedIn personal user info", err);
