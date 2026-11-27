@@ -99,7 +99,7 @@ async function exchangeToken(provider, code, req) {
       return res.json();
     }
     case "linkedin": {
-      const clientId = process.env.LINKEDIN_CLIENT_ID || "863is7g8ououwg";
+      const clientId = process.env.LINKEDIN_CLIENT_ID || "773tr63mzh5qpv";
       const clientSecret = process.env.LINKEDIN_CLIENT_SECRET;
       const redirectUri = process.env.LINKEDIN_REDIRECT_URI || `${requestOrigin}/api/auth/callback/linkedin`;
       const res = await fetch("https://www.linkedin.com/oauth/v2/accessToken", {
