@@ -10,7 +10,7 @@ export const metadata = {
     apple: "/icon.png",
   },
   verification: {
-    google: "PGNbKPaL5LatP1QDJc73lVa9CPnWeAO5AebFE1xIsm0",
+    google: ["G5PnZuBBC3H9ZRz7u7-pQ1AyW3_2oao4-C15tzujavs", "PGNbKPaL5LatP1QDJc73lVa9CPnWeAO5AebFE1xIsm0"],
   },
 };
 
