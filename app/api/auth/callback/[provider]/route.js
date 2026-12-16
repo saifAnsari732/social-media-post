@@ -9,15 +9,24 @@ function getPublicOrigin(req) {
   return req?.nextUrl?.origin || "https://postflyr.kisandigital.org";
 }
 
+function resolveRedirectUri(envUri, origin, fallbackPath) {
+  if (envUri) {
+    try {
+      if (new URL(envUri).origin === origin) return envUri;
+    } catch {}
+  }
+  return `${origin}${fallbackPath}`;
+}
+
 async function exchangeToken(provider, code, req) {
   const requestOrigin = getPublicOrigin(req);
-  const youtubeRedirectUri = process.env.YOUTUBE_REDIRECT_URI || `${requestOrigin}/api/auth/callback/youtube`;
+  const youtubeRedirectUri = resolveRedirectUri(process.env.YOUTUBE_REDIRECT_URI, requestOrigin, "/api/auth/callback/youtube");
   switch (provider) {
     case "gmb":
     case "google": {
       const clientId = process.env.GOOGLE_CLIENT_ID || process.env.YOUTUBE_CLIENT_ID;
       const clientSecret = process.env.GOOGLE_CLIENT_SECRET || process.env.YOUTUBE_CLIENT_SECRET;
-      const redirectUri = process.env.GMB_REDIRECT_URI || youtubeRedirectUri;
+      const redirectUri = resolveRedirectUri(process.env.GMB_REDIRECT_URI, requestOrigin, "/api/auth/callback/youtube");
       const res = await fetch("https://oauth2.googleapis.com/token", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -54,10 +63,12 @@ async function exchangeToken(provider, code, req) {
     case "facebook_ads": {
       const appId = process.env.META_APP_ID || "1401279338528045";
       const appSecret = process.env.META_APP_SECRET;
-      // Both facebook and instagram use the facebook redirect URI
-      const redirectUri =
-        process.env.META_REDIRECT_URI ||
-        `${requestOrigin}/api/auth/callback/facebook`;
+      // Both facebook and instagram use the facebook redirect URI matching the active domain
+      const redirectUri = resolveRedirectUri(
+        process.env.META_REDIRECT_URI,
+        requestOrigin,
+        "/api/auth/callback/facebook"
+      );
 
       // Step 1: Get short-lived user access token
       const shortTokenRes = await fetch(

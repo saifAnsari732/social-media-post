@@ -7,6 +7,15 @@ function getPublicOrigin(req) {
   return req.nextUrl.origin;
 }
 
+function resolveRedirectUri(envUri, origin, fallbackPath) {
+  if (envUri) {
+    try {
+      if (new URL(envUri).origin === origin) return envUri;
+    } catch {}
+  }
+  return `${origin}${fallbackPath}`;
+}
+
 export async function GET(req, { params }) {
   const { provider } = params;
   const userId = req.nextUrl.searchParams.get("userId") || "anonymous";
@@ -16,12 +25,12 @@ export async function GET(req, { params }) {
   const origin = getPublicOrigin(req);
   const metaAppId = process.env.META_APP_ID || "1401279338528045";
   const threadsAppId = process.env.THREADS_APP_ID || process.env.NEXT_PUBLIC_THREADS_APP_ID || process.env.META_APP_ID || "1401279338528045";
-  const metaRedirectUri = process.env.META_REDIRECT_URI || `${origin}/api/auth/callback/facebook`;
-  const threadsRedirectUri = process.env.THREADS_REDIRECT_URI || `${origin}/api/auth/callback/threads`;
+  const metaRedirectUri = resolveRedirectUri(process.env.META_REDIRECT_URI, origin, "/api/auth/callback/facebook");
+  const threadsRedirectUri = resolveRedirectUri(process.env.THREADS_REDIRECT_URI, origin, "/api/auth/callback/threads");
 
-  // Reuse the authorized YouTube/Google callback URI by default so GMB doesn't hit redirect_uri_mismatch
-  const youtubeRedirectUri = process.env.YOUTUBE_REDIRECT_URI || `${origin}/api/auth/callback/youtube`;
-  const googleRedirectUri = process.env.GMB_REDIRECT_URI || youtubeRedirectUri;
+  // Always match the active request domain (ignores stale vercel.app env vars on custom domains)
+  const youtubeRedirectUri = resolveRedirectUri(process.env.YOUTUBE_REDIRECT_URI, origin, "/api/auth/callback/youtube");
+  const googleRedirectUri = resolveRedirectUri(process.env.GMB_REDIRECT_URI, origin, "/api/auth/callback/youtube");
 
   // Use ONLY Meta App Review approved scopes in Live Mode (App ID 1401279338528045)
   const fbScopes =
