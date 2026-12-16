@@ -652,7 +652,7 @@ export default function GMBPage() {
                     onClick={handleConnectAccount}
                     className="inline-flex items-center gap-2.5 bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl text-xs font-semibold shadow-sm transition-all duration-200 cursor-pointer"
                   >
-                    <GoogleIcon className="w-4.5 h-4.5" />
+                    <GoogleIcon className="w-4 h-4 shrink-0" />
                     <span>Connect Google Account</span>
                   </button>
 

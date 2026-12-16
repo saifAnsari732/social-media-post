@@ -2,14 +2,22 @@ import { NextResponse } from "next/server";
 import { upsertAccount, upsertAdAccount } from "@/lib/db";
 import { serverCache } from "@/lib/cache";
 
+function getPublicOrigin(req) {
+  const proto = req?.headers?.get("x-forwarded-proto") || (req?.nextUrl?.protocol ? req.nextUrl.protocol.replace(":", "") : "https");
+  const host = req?.headers?.get("x-forwarded-host") || req?.headers?.get("host");
+  if (host) return `${proto}://${host}`;
+  return req?.nextUrl?.origin || "https://postflyr.kisandigital.org";
+}
+
 async function exchangeToken(provider, code, req) {
-  const requestOrigin = req?.nextUrl?.origin || "https://social-media-post-eta.vercel.app";
+  const requestOrigin = getPublicOrigin(req);
+  const youtubeRedirectUri = process.env.YOUTUBE_REDIRECT_URI || `${requestOrigin}/api/auth/callback/youtube`;
   switch (provider) {
     case "gmb":
     case "google": {
       const clientId = process.env.GOOGLE_CLIENT_ID || process.env.YOUTUBE_CLIENT_ID;
       const clientSecret = process.env.GOOGLE_CLIENT_SECRET || process.env.YOUTUBE_CLIENT_SECRET;
-      const redirectUri = process.env.GMB_REDIRECT_URI || process.env.YOUTUBE_REDIRECT_URI || `${requestOrigin}/api/auth/callback/gmb`;
+      const redirectUri = process.env.GMB_REDIRECT_URI || youtubeRedirectUri;
       const res = await fetch("https://oauth2.googleapis.com/token", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -26,7 +34,7 @@ async function exchangeToken(provider, code, req) {
     case "youtube": {
       const clientId = process.env.YOUTUBE_CLIENT_ID || process.env.GOOGLE_CLIENT_ID;
       const clientSecret = process.env.YOUTUBE_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET;
-      const redirectUri = process.env.YOUTUBE_REDIRECT_URI || `${requestOrigin}/api/auth/callback/youtube`;
+      const redirectUri = youtubeRedirectUri;
       const res = await fetch("https://oauth2.googleapis.com/token", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
