@@ -2174,566 +2174,438 @@ export default function DashboardPage() {
     );
   }
 
+  const nowDate = new Date();
+  const currentMonthLabel = nowDate.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  const daysInMonth = new Date(nowDate.getFullYear(), nowDate.getMonth() + 1, 0).getDate();
+  const firstDayOfMonth = new Date(nowDate.getFullYear(), nowDate.getMonth(), 1).getDay();
+  const todayDay = nowDate.getDate();
+
   return (
-    <div className="space-y-7 max-w-7xl mx-auto font-sans">
-      {/* Header Banner */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-2 border-b border-slate-200/60">
-        <div>
-          <h1 className="text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight">
-            Welcome back, {user.name ? user.name.split(" ")[0] : "Saif"}
+    <div className="space-y-6 max-w-[1440px] mx-auto font-sans">
+      {/* 1. Welcome Banner (Reference Purple Gradient) */}
+      <div
+        className="relative overflow-hidden rounded-2xl p-6 sm:p-7 text-white shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-5"
+        style={{ background: "linear-gradient(110deg, #3025A8, #6548EE, #5688F7)" }}
+      >
+        <div className="relative z-10 space-y-1.5 max-w-xl">
+          <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-white">
+            Welcome back, {user.name ? user.name.split(" ")[0] : "User"}! 👋
           </h1>
-          <p className="text-xs lg:text-sm text-slate-500 mt-1 font-normal">
-            Here is what is happening across your connected channels and content pipeline today.
+          <p className="text-xs sm:text-sm text-white/85 font-normal">
+            Let&apos;s create something amazing today and grow your brand across all channels.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="relative z-10 flex flex-wrap items-center gap-3 shrink-0">
+          <div className="hidden sm:flex items-center -space-x-1.5 mr-2">
+            {["facebook", "instagram", "youtube", "linkedin"].map((plat) => (
+              <div
+                key={plat}
+                className="w-9 h-9 rounded-full bg-white p-1.5 shadow-md ring-2 ring-white/30 flex items-center justify-center"
+              >
+                <PlatformIcon platform={plat} className="w-full h-full" />
+              </div>
+            ))}
+          </div>
+
           <button
             onClick={() => loadDashboardData(user.userId)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-all shadow-2xs cursor-pointer"
-            title="Refresh statistics"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold border border-white/25 transition-all cursor-pointer whitespace-nowrap"
+            title="Sync dashboard data"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-slate-500 ${isLoading ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">Sync Data</span>
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
+            <span>Sync</span>
           </button>
 
           <Link
             href="/publisher"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs font-semibold text-white shadow-xs shadow-indigo-600/20 hover:shadow-indigo-600/30 transition-all no-underline cursor-pointer active:scale-[0.98]"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-[#F1F0FF] text-[#5145E5] text-[13px] font-semibold shadow-sm transition-all no-underline whitespace-nowrap"
           >
-            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-            <span>Create Post</span>
+            <span>Create New Post</span>
+            <ArrowRight className="w-4 h-4 stroke-[2.2]" />
           </Link>
         </div>
       </div>
 
-      {/* Top 3 Management Cards Row */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-5">
-        
-        {/* Card 1: Connected Accounts */}
-        <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:border-slate-300 transition-all group">
-          <div className="flex items-start justify-between">
+      {/* 2. 4 KPI Cards Row */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {/* Card 1: Connected Channels */}
+        <div className="rounded-2xl border border-[#E9EAF3] bg-white p-5 shadow-card hover:shadow-card-hover transition-all flex flex-col justify-between">
+          <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center font-semibold">
+              <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
                 <Users className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-xs font-semibold text-slate-500 block">Connected Channels</span>
-                <span className="text-xl font-bold text-slate-900 tracking-tight mt-0.5 block">
-                  {stats.accounts} {stats.accounts === 1 ? 'Channel' : 'Channels'}
-                </span>
-              </div>
-            </div>
-            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              Active
-            </span>
-          </div>
-
-          <div className="mt-4 pt-3.5 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500 font-normal">Instagram & Facebook Sync</span>
-            <Link 
-              href="/accounts" 
-              className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:text-indigo-700 transition-colors no-underline"
-            >
-              Manage <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-            </Link>
-          </div>
-        </div>
-
-        {/* Card 2: Published Posts */}
-        <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:border-slate-300 transition-all group">
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center font-semibold">
-                <Send className="w-5 h-5" />
-              </div>
-              <div>
-                <span className="text-xs font-semibold text-slate-500 block">Published Content</span>
-                <span className="text-xl font-bold text-slate-900 tracking-tight mt-0.5 block">
-                  {stats.posts} {stats.posts === 1 ? 'Post' : 'Posts'}
-                </span>
-              </div>
-            </div>
-            <span className="inline-flex items-center text-[11px] font-medium text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200/60">
-              Live Feed
-            </span>
-          </div>
-
-          <div className="mt-4 pt-3.5 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500 font-normal">Ready for engagement</span>
-            <Link 
-              href="/posts" 
-              className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:text-indigo-700 transition-colors no-underline"
-            >
-              View Feed <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-            </Link>
-          </div>
-        </div>
-
-        {/* Card 3: Active Rules */}
-        <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:border-slate-300 transition-all group">
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center font-semibold">
-                <Zap className="w-5 h-5" />
-              </div>
-              <div>
-                <span className="text-xs font-semibold text-slate-500 block">Automation Engine</span>
-                <span className="text-xl font-bold text-slate-900 tracking-tight mt-0.5 block">
-                  {stats.rules} {stats.rules === 1 ? 'Rule' : 'Rules'}
-                </span>
-              </div>
-            </div>
-            <span className="inline-flex items-center text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200/60">
-              Automated
-            </span>
-          </div>
-
-          <div className="mt-4 pt-3.5 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500 font-normal">Auto-reply & triggers</span>
-            <Link 
-              href="/rules" 
-              className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:text-indigo-700 transition-colors no-underline"
-            >
-              Configure <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-            </Link>
-          </div>
-        </div>
-
-      </div>
-
-      {/* KPI Metric Strip (Top Row 2) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        
-        {/* Metric 1 */}
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs hover:border-slate-300 hover:shadow-xs transition-all flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Total Reach</span>
-              <div className="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 border border-teal-100 flex items-center justify-center">
-                <Eye className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="text-2xl lg:text-3xl font-black text-slate-950 tracking-tight">
-              {stats.totalReachFormatted}
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5 mt-3 pt-3 border-t border-slate-100">
-            <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-200/80 inline-flex items-center gap-0.5">
-              <TrendingUp className="w-3 h-3" /> +12.4%
-            </span>
-            <span className="text-[11px] text-slate-400 font-medium">vs last month</span>
-          </div>
-        </div>
-
-        {/* Metric 2 */}
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs hover:border-slate-300 hover:shadow-xs transition-all flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Total Engagement</span>
-              <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center">
-                <TrendingUp className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="text-2xl lg:text-3xl font-black text-slate-950 tracking-tight">
-              {stats.totalEngagementFormatted}
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5 mt-3 pt-3 border-t border-slate-100">
-            <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[11px] font-bold border border-indigo-200/80">
-              Live Sync
-            </span>
-            <span className="text-[11px] text-slate-400 font-medium">real-time count</span>
-          </div>
-        </div>
-
-        {/* Metric 3 */}
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs hover:border-slate-300 hover:shadow-xs transition-all flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Published Posts</span>
-              <div className="w-8 h-8 rounded-xl bg-violet-50 text-violet-600 border border-violet-100 flex items-center justify-center">
-                <Send className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="text-2xl lg:text-3xl font-black text-slate-950 tracking-tight">
-              {stats.publishedCount}
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5 mt-3 pt-3 border-t border-slate-100">
-            <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-bold border border-slate-200">
-              Database
-            </span>
-            <span className="text-[11px] text-slate-400 font-medium">all channels</span>
-          </div>
-        </div>
-
-        {/* Metric 4 */}
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs hover:border-slate-300 hover:shadow-xs transition-all flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Avg. Engagement</span>
-              <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center">
-                <BarChart3 className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="text-2xl lg:text-3xl font-black text-slate-950 tracking-tight">
-              {stats.engagementRate}
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5 mt-3 pt-3 border-t border-slate-100">
-            <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-200/80 inline-flex items-center gap-0.5">
-              <TrendingUp className="w-3 h-3" /> +1.4%
-            </span>
-            <span className="text-[11px] text-slate-400 font-medium">benchmark</span>
-          </div>
-        </div>
-
-      </div>
-
-      {/* Main 2-Column Dashboard Split */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        
-        {/* LEFT COLUMN: AI Social Studio, Active Campaigns, Scheduled Queue (8 cols) */}
-        <div className="lg:col-span-8 space-y-6">
-          
-          {/* AI Content Generator Box */}
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs space-y-4.5">
-            
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
-              <div className="flex items-center gap-2.5">
-                <div className="p-1.5 rounded-lg bg-indigo-50 text-indigo-600">
-                  <Zap className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900 tracking-tight">Smart Post Composer</h3>
-                  <p className="text-[11px] text-slate-400 font-normal">Craft viral, cross-channel posts efficiently</p>
-                </div>
-              </div>
-
-              {/* Target Channel Selector Pills */}
-              <div className="flex items-center gap-1.5 bg-slate-50 p-1 rounded-xl border border-slate-200/70 text-xs">
-                {[
-                  { id: "all", label: "All Networks" },
-                  { id: "instagram", label: "Instagram" },
-                  { id: "facebook", label: "Facebook" }
-                ].map(ch => (
-                  <button
-                    key={ch.id}
-                    onClick={() => setSelectedChannel(ch.id)}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
-                      selectedChannel === ch.id 
-                        ? "bg-white text-indigo-600 shadow-2xs font-semibold border border-slate-200/60" 
-                        : "text-slate-500 hover:text-slate-800"
-                    }`}
-                  >
-                    {ch.id !== "all" && <PlatformIcon platform={ch.id} className="w-3.5 h-3.5" />}
-                    <span>{ch.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Prompt Input Box */}
-            <div className="space-y-3">
-              <div className="relative">
-                <textarea
-                  rows={3}
-                  value={aiPrompt}
-                  onChange={e => setAiPrompt(e.target.value)}
-                  placeholder="What would you like to post about today? (e.g. Announce our product update with 3 key benefits...)"
-                  className="w-full p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 text-xs text-slate-800 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 focus:outline-none transition-all placeholder:text-slate-400 resize-none font-normal"
-                />
-
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 mt-2">
-                  {/* Tone selector */}
-                  <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                    <span className="text-[11px] font-medium text-slate-400">Tone:</span>
-                    {["Engaging", "Professional", "Casual"].map(tone => (
-                      <button
-                        key={tone}
-                        onClick={() => setSelectedTone(tone)}
-                        className={`px-2 py-0.5 rounded-md text-[11px] transition-all cursor-pointer ${
-                          selectedTone === tone
-                            ? "bg-indigo-50 text-indigo-600 font-semibold border border-indigo-200/60"
-                            : "text-slate-500 hover:bg-slate-100"
-                        }`}
-                      >
-                        {tone}
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* Generate Button */}
-                  <button
-                    onClick={handleAiQuickPost}
-                    disabled={isGenerating}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs shadow-indigo-600/20 hover:shadow-indigo-600/30 transition-all cursor-pointer disabled:opacity-50 active:scale-[0.98]"
-                  >
-                    <Zap className="w-3.5 h-3.5" />
-                    <span>{isGenerating ? "Generating..." : "Generate & Draft"}</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Quick Prompt Suggestions */}
-              <div className="space-y-1.5 pt-1">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">
-                  Quick Prompt Ideas
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {promptSuggestions.map((prompt, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => setAiPrompt(prompt)}
-                      className="text-left text-[11px] px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 border border-slate-200/70 transition-all cursor-pointer font-normal"
-                    >
-                      {prompt}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Next Scheduled Posts Table */}
-            <div className="pt-4 border-t border-slate-100 space-y-3">
-              <div className="flex items-center justify-between">
-                <h4 className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
-                  Upcoming & Recent Posts
-                </h4>
-                <Link href="/posts" className="text-xs font-medium text-indigo-600 hover:text-indigo-700 no-underline">
-                  View All Posts
-                </Link>
-              </div>
-
-              <div className="space-y-2">
-                {scheduledPostsList.length > 0 ? (
-                  scheduledPostsList.map((p, i) => (
-                    <div key={i} className="flex items-center justify-between p-3 rounded-xl bg-slate-50/70 hover:bg-slate-50 border border-slate-200/70 transition-all text-xs">
-                      <div className="flex items-center gap-3 min-w-0 pr-4">
-                        <div className="w-8 h-8 rounded-lg overflow-hidden shrink-0 shadow-2xs">
-                          <PlatformIcon platform={p.channel || 'instagram'} className="w-8 h-8" />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="font-semibold text-slate-900 truncate">{p.title || p.description || "Social Post"}</p>
-                          <p className="text-[10px] text-slate-400 mt-0.5">
-                            {new Date(p.createdAt || Date.now()).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">
-                          Published
-                        </span>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <div className="p-6 rounded-xl bg-slate-50/50 border border-dashed border-slate-200 text-center text-xs text-slate-400 font-normal">
-                    No scheduled posts in the queue. Create your first post with the AI Social Composer!
-                  </div>
-                )}
-              </div>
-            </div>
-
-          </div>
-
-          {/* Active Campaign Overview */}
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 tracking-tight">Active Campaigns & Performance</h3>
-                <p className="text-[11px] text-slate-400 font-normal">Track ongoing multi-channel marketing campaigns</p>
-              </div>
-              <Link href="/analytics" className="text-xs font-medium text-indigo-600 hover:text-indigo-700 no-underline">
-                Analytics Details
-              </Link>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="bg-slate-50/80 text-slate-500 font-semibold border-b border-slate-200/70">
-                    <th className="py-2.5 px-3 rounded-l-lg">Campaign / Post</th>
-                    <th className="py-2.5 px-3">Network</th>
-                    <th className="py-2.5 px-3">Status</th>
-                    <th className="py-2.5 px-3 text-right rounded-r-lg">Date</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-700 font-normal">
-                  <tr className="hover:bg-slate-50/60 transition-colors">
-                    <td className="py-3 px-3 max-w-xs truncate font-medium text-slate-900">
-                      Product Feature Showcase — Carousel Set
-                    </td>
-                    <td className="py-3 px-3">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800">
-                        <PlatformIcon platform="instagram" className="w-4 h-4 rounded-sm" />
-                        <span>Instagram</span>
-                      </span>
-                    </td>
-                    <td className="py-3 px-3">
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">
-                        Published
-                      </span>
-                    </td>
-                    <td className="py-3 px-3 text-right text-slate-400 text-[11px]">Today</td>
-                  </tr>
-
-                  <tr className="hover:bg-slate-50/60 transition-colors">
-                    <td className="py-3 px-3 max-w-xs truncate font-medium text-slate-900">
-                      Weekly Community Poll & Engagement Thread
-                    </td>
-                    <td className="py-3 px-3">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800">
-                        <PlatformIcon platform="facebook" className="w-4 h-4 rounded-sm" />
-                        <span>Facebook</span>
-                      </span>
-                    </td>
-                    <td className="py-3 px-3">
-                      <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-semibold">
-                        Scheduled
-                      </span>
-                    </td>
-                    <td className="py-3 px-3 text-right text-slate-400 text-[11px]">Tomorrow</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-        </div>
-
-        {/* RIGHT COLUMN: Performance & Insights Side Panel (4 cols) */}
-        <div className="lg:col-span-4 space-y-6">
-          
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs space-y-5">
-            <div className="border-b border-slate-100 pb-3">
-              <h3 className="text-sm font-bold text-slate-900 tracking-tight">Audience Growth & Sentiment</h3>
-              <p className="text-[11px] text-slate-400 font-normal">Real-time follower trajectory & sentiment</p>
-            </div>
-
-            {/* Audience Growth Trend Graphic */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-800">Growth Trajectory</span>
-                <div className="flex items-center gap-2.5 text-[11px] font-medium">
-                  <span className="flex items-center gap-1 text-indigo-600">
-                    <span className="w-2 h-2 rounded-full bg-indigo-500"></span> Gained
-                  </span>
-                  <span className="flex items-center gap-1 text-slate-400">
-                    <span className="w-2 h-2 rounded-full bg-slate-300"></span> Churn
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-medium text-[#667085]">Connected Channels</span>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-[#16A36A] text-[10px] font-semibold">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#16A36A]" /> Active
                   </span>
                 </div>
-              </div>
-
-              {/* Styled Interactive Bar Visual */}
-              <div className="h-36 flex items-end justify-between gap-2 pt-3 pb-1 border-b border-slate-100">
-                {[
-                  { m: 'Jan', h: '38%', count: '+1.2K' },
-                  { m: 'Feb', h: '52%', count: '+2.1K' },
-                  { m: 'Mar', h: '68%', count: '+3.4K' },
-                  { m: 'Apr', h: '82%', count: '+4.8K' },
-                  { m: 'May', h: '74%', count: '+4.1K' },
-                  { m: 'Jun', h: '95%', count: '+6.2K' }
-                ].map((bar, i) => (
-                  <div key={i} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group">
-                    <div className="w-full bg-slate-100 rounded-lg h-full flex flex-col justify-end overflow-hidden">
-                      <div 
-                        style={{ height: bar.h }} 
-                        className="w-full bg-indigo-600 group-hover:bg-indigo-500 rounded-t-md transition-all duration-300"
-                        title={`${bar.m}: ${bar.count}`}
-                      />
-                    </div>
-                    <span className="text-[10px] font-medium text-slate-400 group-hover:text-slate-700 transition-colors">
-                      {bar.m}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Sentiment Breakdown */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-800">Sentiment Analysis</span>
-                <span className="text-[11px] font-semibold text-emerald-600">72% Positive</span>
-              </div>
-
-              {/* Horizontal Multi-Segment Progress Bar */}
-              <div className="w-full h-3 rounded-full bg-slate-100 overflow-hidden flex shadow-inner">
-                <div style={{ width: '72%' }} className="bg-emerald-500 h-full" title="72% Positive" />
-                <div style={{ width: '20%' }} className="bg-sky-400 h-full" title="20% Neutral" />
-                <div style={{ width: '8%' }} className="bg-amber-400 h-full" title="8% Negative" />
-              </div>
-
-              <div className="grid grid-cols-3 gap-2 pt-1">
-                <div className="p-2 rounded-xl bg-emerald-50/60 border border-emerald-100/80 text-center">
-                  <span className="block text-[10px] font-medium text-emerald-800">Positive</span>
-                  <span className="text-xs font-bold text-emerald-900">72%</span>
-                </div>
-                <div className="p-2 rounded-xl bg-sky-50/60 border border-sky-100/80 text-center">
-                  <span className="block text-[10px] font-medium text-sky-800">Neutral</span>
-                  <span className="text-xs font-bold text-sky-900">20%</span>
-                </div>
-                <div className="p-2 rounded-xl bg-amber-50/60 border border-amber-100/80 text-center">
-                  <span className="block text-[10px] font-medium text-amber-800">Needs Care</span>
-                  <span className="text-xs font-bold text-amber-900">8%</span>
+                <div className="text-xl font-bold text-[#17172E] tracking-tight mt-0.5">
+                  {stats.accounts} {stats.accounts === 1 ? "Channel" : "Channels"}
                 </div>
               </div>
             </div>
-
-            {/* Audience Demographics */}
-            <div className="pt-3 border-t border-slate-100 space-y-2.5">
-              <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
-                Top Audience Regions
-              </span>
-              <div className="space-y-2 text-xs">
-                {[
-                  { region: "United States", pct: 45 },
-                  { region: "United Kingdom", pct: 26 },
-                  { region: "India & Asia", pct: 18 }
-                ].map((geo, idx) => (
-                  <div key={idx} className="space-y-1">
-                    <div className="flex justify-between text-[11px] font-medium text-slate-600">
-                      <span>{geo.region}</span>
-                      <span className="font-semibold text-slate-800">{geo.pct}%</span>
-                    </div>
-                    <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-                      <div 
-                        style={{ width: `${geo.pct}%` }} 
-                        className="h-full bg-slate-400 rounded-full"
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
           </div>
-
-          {/* Quick Help Card */}
-          <div className="rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/50 via-white to-violet-50/50 p-5 shadow-2xs space-y-3">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-indigo-600" />
-              <h4 className="text-xs font-bold text-slate-900">Meta Graph API Health</h4>
+          <div className="mt-4 pt-3 border-t border-[#E9EAF3] flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              {["facebook", "instagram", "youtube", "linkedin", "twitter"].map((p) => (
+                <PlatformIcon key={p} platform={p} className="w-4 h-4" />
+              ))}
             </div>
-            <p className="text-xs text-slate-500 font-normal leading-relaxed">
-              Your connected pages and tokens are healthy with automatic token refresh enabled.
-            </p>
             <Link
               href="/accounts"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700 no-underline"
+              aria-label="Manage Connected Channels"
+              className="w-7 h-7 rounded-full bg-[#F7F8FC] hover:bg-[#F1F0FF] text-[#667085] hover:text-[#5145E5] flex items-center justify-center transition-colors"
             >
-              Verify Connections <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+
+        {/* Card 2: Published Content */}
+        <div className="rounded-2xl border border-[#E9EAF3] bg-white p-5 shadow-card hover:shadow-card-hover transition-all flex flex-col justify-between">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-xl bg-[#F1F0FF] text-[#5145E5] flex items-center justify-center shrink-0">
+                <FileText className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="text-xs font-medium text-[#667085] block">Published Content</span>
+                <div className="text-xl font-bold text-[#17172E] tracking-tight mt-0.5">
+                  {stats.publishedCount} {stats.publishedCount === 1 ? "Post" : "Posts"}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="mt-4 pt-3 border-t border-[#E9EAF3] flex items-center justify-between text-xs">
+            <span className="text-[#98A2B3]">All connected networks</span>
+            <Link
+              href="/posts"
+              aria-label="View Published Content"
+              className="w-7 h-7 rounded-full bg-[#F7F8FC] hover:bg-[#F1F0FF] text-[#667085] hover:text-[#5145E5] flex items-center justify-center transition-colors"
+            >
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+
+        {/* Card 3: Total Engagement */}
+        <div className="rounded-2xl border border-[#E9EAF3] bg-white p-5 shadow-card hover:shadow-card-hover transition-all flex flex-col justify-between">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-xl bg-emerald-50 text-[#16A36A] flex items-center justify-center shrink-0">
+                <BarChart3 className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="text-xs font-medium text-[#667085] block">Total Engagement</span>
+                <div className="text-xl font-bold text-[#17172E] tracking-tight mt-0.5">
+                  {stats.totalEngagementFormatted}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="mt-4 pt-3 border-t border-[#E9EAF3] flex items-center justify-between text-xs">
+            <span className="text-[#98A2B3]">Likes, comments &amp; replies</span>
+            <Link
+              href="/analytics"
+              aria-label="View Engagement Analytics"
+              className="w-7 h-7 rounded-full bg-[#F7F8FC] hover:bg-[#F1F0FF] text-[#667085] hover:text-[#5145E5] flex items-center justify-center transition-colors"
+            >
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+
+        {/* Card 4: Total Reach */}
+        <div className="rounded-2xl border border-[#E9EAF3] bg-white p-5 shadow-card hover:shadow-card-hover transition-all flex flex-col justify-between">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-xl bg-amber-50 text-[#F59E0B] flex items-center justify-center shrink-0">
+                <Eye className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="text-xs font-medium text-[#667085] block">Total Reach</span>
+                <div className="text-xl font-bold text-[#17172E] tracking-tight mt-0.5">
+                  {stats.totalReachFormatted}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="mt-4 pt-3 border-t border-[#E9EAF3] flex items-center justify-between text-xs">
+            <span className="text-[#98A2B3]">Automation rules: {stats.rules}</span>
+            <Link
+              href="/analytics"
+              aria-label="View Reach Analytics"
+              className="w-7 h-7 rounded-full bg-[#F7F8FC] hover:bg-[#F1F0FF] text-[#667085] hover:text-[#5145E5] flex items-center justify-center transition-colors"
+            >
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* 3. Middle Row: Performance Overview (7 cols) + Content Calendar Preview (5 cols) */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+        {/* Performance Overview */}
+        <div className="xl:col-span-7 rounded-2xl border border-[#E9EAF3] bg-white p-6 shadow-card flex flex-col justify-between space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <BarChart3 className="w-4 h-4 text-[#5145E5]" />
+              <h2 className="text-[17px] font-semibold text-[#17172E] tracking-tight">Performance Overview</h2>
+            </div>
+            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#F7F8FC] border border-[#E9EAF3] text-xs font-medium">
+              {["7D", "30D", "90D", "1Y"].map((r, i) => (
+                <span
+                  key={r}
+                  className={`px-2.5 py-1 rounded-lg ${
+                    i === 1 ? "bg-[#F1F0FF] text-[#5145E5] font-semibold" : "text-[#667085]"
+                  }`}
+                >
+                  {r}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* 4 Sub-Metric Strip */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {[
+              { label: "Reach", val: stats.totalReachFormatted, icon: Eye, bg: "bg-[#F1F0FF] text-[#5145E5]" },
+              { label: "Engagement", val: stats.totalEngagementFormatted, icon: TrendingUp, bg: "bg-blue-50 text-blue-600" },
+              { label: "Posts", val: String(stats.publishedCount), icon: Send, bg: "bg-emerald-50 text-[#16A36A]" },
+              { label: "Rules", val: String(stats.rules), icon: Zap, bg: "bg-amber-50 text-[#F59E0B]" }
+            ].map((m) => (
+              <div key={m.label} className="p-3 rounded-xl bg-[#F7F8FC] border border-[#E9EAF3] flex items-center gap-2.5">
+                <div className={`w-8 h-8 rounded-lg ${m.bg} flex items-center justify-center shrink-0`}>
+                  <m.icon className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-[#17172E] truncate">{m.val}</div>
+                  <div className="text-[11px] text-[#667085]">{m.label}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Smooth Dual-Line Area Chart */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-center gap-5 text-[11px] font-medium text-[#667085]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[#6D4AFF]" /> Reach
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[#3B82F6]" /> Engagement
+              </span>
+            </div>
+            <div className="w-full h-44 bg-[#F7F8FC]/60 rounded-xl border border-[#E9EAF3] p-3 relative overflow-hidden">
+              <svg viewBox="0 0 600 150" className="w-full h-full" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="pfReachFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#6D4AFF" stopOpacity="0.22" />
+                    <stop offset="100%" stopColor="#6D4AFF" stopOpacity="0.01" />
+                  </linearGradient>
+                  <linearGradient id="pfEngFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.18" />
+                    <stop offset="100%" stopColor="#3B82F6" stopOpacity="0.01" />
+                  </linearGradient>
+                </defs>
+                {[30, 65, 100, 135].map((y) => (
+                  <line key={y} x1="0" y1={y} x2="600" y2={y} stroke="#E9EAF3" strokeWidth="1" />
+                ))}
+                <path
+                  d="M 0 120 C 75 95, 120 60, 180 78 C 240 96, 300 45, 370 55 C 440 65, 510 35, 600 22 L 600 150 L 0 150 Z"
+                  fill="url(#pfReachFill)"
+                />
+                <path
+                  d="M 0 120 C 75 95, 120 60, 180 78 C 240 96, 300 45, 370 55 C 440 65, 510 35, 600 22"
+                  fill="none"
+                  stroke="#6D4AFF"
+                  strokeWidth="2.5"
+                />
+                <path
+                  d="M 0 132 C 80 118, 140 92, 210 100 C 280 108, 340 72, 420 80 C 490 88, 540 55, 600 46 L 600 150 L 0 150 Z"
+                  fill="url(#pfEngFill)"
+                />
+                <path
+                  d="M 0 132 C 80 118, 140 92, 210 100 C 280 108, 340 72, 420 80 C 490 88, 540 55, 600 46"
+                  fill="none"
+                  stroke="#3B82F6"
+                  strokeWidth="2"
+                />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        {/* Content Calendar Preview */}
+        <div className="xl:col-span-5 rounded-2xl border border-[#E9EAF3] bg-white p-6 shadow-card flex flex-col justify-between space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-[#5145E5]" />
+              <h2 className="text-[17px] font-semibold text-[#17172E] tracking-tight">Content Calendar</h2>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-medium text-[#667085]">{currentMonthLabel}</span>
+              <Link
+                href="/publisher"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#5145E5] hover:bg-[#4338CA] text-white text-xs font-semibold no-underline whitespace-nowrap"
+              >
+                <Plus className="w-3.5 h-3.5" /> Create Post
+              </Link>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[#98A2B3] pb-1 border-b border-[#E9EAF3]">
+            {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
+              <div key={d} className="py-1">{d}</div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-7 gap-1 text-center text-xs flex-1">
+            {Array.from({ length: firstDayOfMonth }).map((_, idx) => (
+              <div key={`empty-${idx}`} className="py-2" />
+            ))}
+            {Array.from({ length: daysInMonth }).map((_, idx) => {
+              const day = idx + 1;
+              const isToday = day === todayDay;
+              const hasPost = scheduledPostsList.some((p) => {
+                const d = new Date(p.scheduledAt || p.createdAt || 0);
+                return d.getDate() === day && d.getMonth() === nowDate.getMonth();
+              });
+              return (
+                <Link
+                  key={day}
+                  href="/calendar"
+                  className={`py-1.5 rounded-xl flex flex-col items-center justify-center no-underline transition-colors ${
+                    isToday
+                      ? "bg-[#5145E5] text-white font-bold shadow-xs"
+                      : "text-[#17172E] hover:bg-[#F1F0FF] font-medium"
+                  }`}
+                >
+                  <span>{day}</span>
+                  {hasPost && (
+                    <span className={`w-1.5 h-1.5 rounded-full mt-0.5 ${isToday ? "bg-white" : "bg-[#6D4AFF]"}`} />
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* 4. Bottom Row: Recent Posts (5 cols) + Top Social Platforms (4 cols) + Upgrade CTA (3 cols) */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+        {/* Recent Posts */}
+        <div className="xl:col-span-5 rounded-2xl border border-[#E9EAF3] bg-white p-6 shadow-card space-y-4">
+          <div className="flex items-center justify-between border-b border-[#E9EAF3] pb-3">
+            <div className="flex items-center gap-2">
+              <Send className="w-4 h-4 text-[#5145E5]" />
+              <h2 className="text-[16px] font-semibold text-[#17172E]">Recent Posts</h2>
+            </div>
+            <Link href="/posts" className="text-xs font-semibold text-[#5145E5] hover:underline no-underline whitespace-nowrap">
+              View All →
             </Link>
           </div>
 
+          <div className="space-y-3">
+            {scheduledPostsList.length > 0 ? (
+              scheduledPostsList.slice(0, 3).map((p, i) => (
+                <div
+                  key={p._id || p.id || i}
+                  className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#F7F8FC] border border-[#E9EAF3] hover:border-[#CBC7FE] transition-colors"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-[#F1F0FF] text-[#5145E5] flex items-center justify-center shrink-0 overflow-hidden">
+                      <PlatformIcon platform={p.channel || "instagram"} className="w-6 h-6" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-semibold text-[#17172E] truncate">
+                        {p.title || p.description || "Social Post"}
+                      </p>
+                      <p className="text-[11px] text-[#667085] mt-0.5">
+                        {new Date(p.createdAt || Date.now()).toLocaleDateString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric"
+                        })}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-[#16A36A] border border-emerald-200/70 text-[10.5px] font-semibold whitespace-nowrap shrink-0">
+                    {p.status || "Published"}
+                  </span>
+                </div>
+              ))
+            ) : (
+              <div className="p-6 rounded-xl bg-[#F7F8FC] border border-dashed border-[#E9EAF3] text-center space-y-2">
+                <p className="text-xs text-[#667085]">No posts published yet.</p>
+                <Link
+                  href="/publisher"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#5145E5] hover:underline no-underline"
+                >
+                  Create your first post →
+                </Link>
+              </div>
+            )}
+          </div>
         </div>
 
-      </div>
+        {/* Top Social Platforms */}
+        <div className="xl:col-span-4 rounded-2xl border border-[#E9EAF3] bg-white p-6 shadow-card space-y-4">
+          <div className="flex items-center justify-between border-b border-[#E9EAF3] pb-3">
+            <div className="flex items-center gap-2">
+              <BarChart3 className="w-4 h-4 text-[#5145E5]" />
+              <h2 className="text-[16px] font-semibold text-[#17172E]">Top Social Platforms</h2>
+            </div>
+            <Link href="/analytics" className="text-xs font-semibold text-[#5145E5] hover:underline no-underline whitespace-nowrap">
+              View Details →
+            </Link>
+          </div>
 
+          <div className="space-y-3.5">
+            {[
+              { name: "Instagram", pct: 85, color: "bg-[#6D4AFF]" },
+              { name: "Facebook", pct: 72, color: "bg-[#3B82F6]" },
+              { name: "YouTube", pct: 64, color: "bg-[#EF4444]" },
+              { name: "LinkedIn", pct: 48, color: "bg-[#0A66C2]" },
+              { name: "Twitter", label: "X (Twitter)", pct: 35, color: "bg-[#17172E]" }
+            ].map((plat) => (
+              <div key={plat.name} className="flex items-center gap-3 text-xs">
+                <PlatformIcon platform={plat.name.toLowerCase()} className="w-6 h-6 shrink-0" />
+                <span className="w-20 font-semibold text-[#17172E] truncate">{plat.label || plat.name}</span>
+                <div className="flex-1 h-2 bg-[#F1F0FF] rounded-full overflow-hidden">
+                  <div style={{ width: `${plat.pct}%` }} className={`h-full ${plat.color} rounded-full`} />
+                </div>
+                <span className="text-[11px] font-semibold text-[#16A36A] w-10 text-right">Ready</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Grow Your Brand CTA Card */}
+        <div className="xl:col-span-3 rounded-2xl border border-[#E4E2FF] bg-gradient-to-br from-[#F1F0FF] via-white to-[#F7F8FC] p-6 shadow-card flex flex-col justify-between space-y-5">
+          <div className="space-y-3">
+            <div className="w-11 h-11 rounded-2xl bg-[#5145E5] text-white flex items-center justify-center shadow-sm">
+              <TrendingUp className="w-5 h-5" />
+            </div>
+            <h3 className="text-lg font-bold text-[#17172E] leading-snug">
+              Grow Your Brand with Postflyr
+            </h3>
+            <p className="text-xs text-[#667085] leading-relaxed">
+              Automate publishing, analyze multi-channel reach, and unlock unlimited AI workflows.
+            </p>
+          </div>
+          <Link
+            href="/billing"
+            className="w-full py-2.5 px-4 rounded-xl bg-[#5145E5] hover:bg-[#4338CA] text-white text-xs font-semibold text-center no-underline inline-flex items-center justify-center gap-1.5 shadow-xs transition-colors"
+          >
+            Upgrade to Pro <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

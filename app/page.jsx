@@ -1,36 +1,14 @@
-"use client";
-
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import SaaSLandingPage from "@/components/landing/SaaSLandingPage";
 
+export const dynamic = "force-static";
+
+export const metadata = {
+  title: "Postflyr — Social Media Management, Multi-Channel Publisher & Automation SaaS",
+  description:
+    "Automate social media publishing, content creation, copyright scanning, DM/comment auto-replies, and unified analytics across 7+ platforms in one multi-tenant workspace.",
+  alternates: { canonical: "/" }
+};
+
 export default function RootHomePage() {
-  const router = useRouter();
-  const [checking, setChecking] = useState(true);
-
-  useEffect(() => {
-    try {
-      const userStr = localStorage.getItem("socialflow_user") || localStorage.getItem("yt_user");
-      if (userStr) {
-        const u = JSON.parse(userStr);
-        if (u && u.userId) {
-          router.replace("/dashboard");
-          return;
-        }
-      }
-    } catch (e) {
-      console.error(e);
-    }
-    setChecking(false);
-  }, [router]);
-
-  if (checking) {
-    return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
-        <div className="w-8 h-8 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
-      </div>
-    );
-  }
-
   return <SaaSLandingPage />;
 }

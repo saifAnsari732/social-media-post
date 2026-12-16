@@ -18,7 +18,7 @@ import {
   Building,
   Clock,
   Globe,
-  Sparkles,
+  ShieldCheck as Sparkles,
   CreditCard,
   Scale,
   Ban,
@@ -507,18 +507,6 @@ export default function TermsOfServicePage() {
           </div>
         </div>
       </footer>
-
-      {/* ── Floating WhatsApp Support Button ── */}
-      <a
-        href="https://wa.me/919511450914?text=Hi%20Postfly%20Support,%20I%20have%20a%20query%20about%20your%20terms%20of%20service."
-        target="_blank"
-        rel="noopener noreferrer"
-        className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 bg-[#25D366] hover:bg-[#20ba5a] text-white px-4 py-3 rounded-full shadow-2xl shadow-emerald-500/40 border border-emerald-400/30 transition-all transform hover:scale-105 active:scale-95 no-underline group"
-        title="Chat with WhatsApp Support"
-      >
-        <span className="w-2.5 h-2.5 rounded-full bg-white animate-pulse" />
-        <span className="text-xs font-bold tracking-wide">Live Support</span>
-      </a>
     </div>
   );
 }

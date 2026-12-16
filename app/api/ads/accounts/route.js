@@ -7,8 +7,9 @@ export async function GET(req) {
   try {
     let userId = req.headers.get("x-user-id") || req.nextUrl.searchParams.get("userId") || null;
     if (userId === "undefined" || userId === "null" || !userId?.trim()) {
-      userId = null;
+      return NextResponse.json({ error: "Unauthorized", accounts: [] }, { status: 401 });
     }
+    userId = userId.trim();
 
     // 1. Fetch user profile from DB
     let userDoc = null;

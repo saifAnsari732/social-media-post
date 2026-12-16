@@ -11,11 +11,19 @@ export async function POST(req) {
 
     const user = await authenticateUser({ email, password, name });
 
-    return NextResponse.json({
+    const res = NextResponse.json({
       success: true,
       message: "Login successful!",
       user
     });
+    if (user?.userId) {
+      res.cookies.set("postfly_uid", user.userId, {
+        path: "/",
+        sameSite: "lax",
+        maxAge: 60 * 60 * 24 * 30
+      });
+    }
+    return res;
   } catch (error) {
     console.error("Login Error:", error);
     return NextResponse.json(

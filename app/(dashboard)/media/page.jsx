@@ -52,17 +52,17 @@ export default function MediaPage() {
       if (itemsMap.size === 0) {
         itemsMap.set("sample_1", {
           id: "s1",
-          name: "Brand_Banner_Asset.png",
+          name: "Creator_Campaign_Hero.jpg",
           type: "Image",
-          date: "Sep 24, 2026",
-          url: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=80"
+          date: "Dec 16, 2026",
+          url: "/images/hero-creator-3d.jpg"
         });
         itemsMap.set("sample_2", {
           id: "s2",
-          name: "Promo_Teaser_Short.mp4",
-          type: "Video",
-          date: "Sep 22, 2026",
-          url: "https://ik.imagekit.io/saifdeveloper/sample.mp4"
+          name: "Automation_Workflow_Visual.jpg",
+          type: "Image",
+          date: "Dec 16, 2026",
+          url: "/images/automation-workflow-3d.jpg"
         });
       }
 
@@ -190,7 +190,7 @@ export default function MediaPage() {
             </button>
           </div>
 
-          <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 text-white font-bold text-xs shadow-md shadow-violet-600/20 hover:bg-violet-700 transition-all cursor-pointer disabled:opacity-50">
+          <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#5145E5] text-white font-semibold text-xs shadow-sm hover:bg-[#4338CA] transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap">
             {uploading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
             <span>{uploading ? "Uploading to ImageKit..." : "Upload Media to ImageKit"}</span>
             <input type="file" accept="image/*,video/*" className="hidden" onChange={handleUploadMedia} disabled={uploading} />

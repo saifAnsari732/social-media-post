@@ -57,12 +57,12 @@ import {
   FileCheck,
   Camera,
   Cpu,
-  Bot,
+  Terminal as Bot,
   FolderPlus,
   Folder,
   Music,
   Mic,
-  Sparkles,
+  Sliders as Sparkles,
   Fingerprint
 } from "lucide-react";
 import toast from "react-hot-toast";
@@ -1791,11 +1791,11 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
         </div>
       )}
 
-      {/* 3-Column Studio Layout with Expansive Responsive Width */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 xl:grid-cols-12 gap-6 items-start">
+      {/* Adaptive Responsive Studio Layout: spacious 2-col on laptop, balanced 3-col on 2xl */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         
-        {/* COLUMN 1: CONTENT EDITOR & AI (Expanded to 6 columns for spacious high-end workspace) */}
-        <div className="lg:col-span-6 xl:col-span-6 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 lg:p-7 shadow-2xs space-y-6">
+        {/* COLUMN 1: CONTENT EDITOR & AI */}
+        <div className="lg:col-span-7 2xl:col-span-5 min-w-0 rounded-2xl border border-[#E9EAF3] bg-white p-5 sm:p-6 shadow-2xs space-y-6">
           
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div>
@@ -1807,27 +1807,27 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                 Design viral copy, attach high-res media, and optimize for multi-channel reach.
               </p>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full border border-indigo-200">
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-[11px] font-semibold text-[#5145E5] bg-[#F1F0FF] px-2.5 py-1 rounded-full border border-[#E4E2FF] whitespace-nowrap">
                 Step 1 of 3
               </span>
             </div>
           </div>
 
           {/* Studio Content Engine Box with Configurable Controls & Tone Selector */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-indigo-50/90 via-slate-50 to-violet-50/70 border border-indigo-200/90 space-y-4 shadow-2xs">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-xs font-black text-indigo-950">
-                <Sliders className="w-4 h-4 text-indigo-600" />
-                <span>Content & Caption Studio Engine</span>
+          <div className="p-4 sm:p-5 rounded-2xl bg-[#F7F8FC] border border-[#E9EAF3] space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#17172E]">
+                <Sliders className="w-4 h-4 text-[#5145E5]" />
+                <span>Content &amp; Caption Studio Engine</span>
               </div>
-              <span className="text-[10.5px] font-bold text-indigo-700 uppercase tracking-wider bg-white px-2.5 py-0.5 rounded-full border border-indigo-200 shadow-2xs">
+              <span className="text-[10.5px] font-semibold text-[#5145E5] uppercase tracking-wider bg-[#F1F0FF] px-2.5 py-1 rounded-full border border-[#E4E2FF] whitespace-nowrap shrink-0">
                 Studio Generator
               </span>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-2">
-              <div className="relative flex-1">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
+              <div className="relative flex-1 min-w-[200px]">
                 <input
                   type="text"
                   placeholder="Enter raw idea, keywords or topic (e.g. Kisan fertilizer offers, Organic growth hack)..."
@@ -1878,10 +1878,10 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
 
 
             {/* Configurable Generation Options (Length & Hashtags) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-indigo-100/80">
-              <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-indigo-100/80">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[11px] font-bold text-indigo-950">Length:</span>
-                <div className="flex items-center gap-1">
+                <div className="flex flex-wrap items-center gap-1">
                   {[
                     { id: "short", label: "Punchy (50w)" },
                     { id: "medium", label: "Standard (100w)" },
@@ -1891,7 +1891,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                       key={l.id}
                       type="button"
                       onClick={() => setSelectedLength(l.id)}
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all cursor-pointer ${
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all cursor-pointer whitespace-nowrap ${
                         selectedLength === l.id
                           ? "bg-indigo-600 text-white shadow-2xs"
                           : "bg-white text-slate-700 hover:bg-indigo-50 border border-slate-200"
@@ -1903,7 +1903,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                 </div>
               </div>
 
-              <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
                 <span className="text-[11px] font-bold text-indigo-950">Tags:</span>
                 <div className="flex items-center gap-1">
                   {[5, 15, 25, 30].map(cnt => (
@@ -3096,30 +3096,30 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
 
         </div>
 
-        {/* COLUMN 2: LIVE PREVIEW STUDIO (3 cols on lg/xl) */}
-        <div className="lg:col-span-3 xl:col-span-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-2xs space-y-4">
+        {/* COLUMN 2: LIVE PREVIEW STUDIO */}
+        <div className="lg:col-span-5 2xl:col-span-4 min-w-0 rounded-2xl border border-[#E9EAF3] bg-white p-5 shadow-2xs space-y-4">
           
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h2 className="text-sm font-bold text-slate-950">2. Live Channel Preview</h2>
-            <span className="text-[11px] font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full border border-indigo-200">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E9EAF3] pb-3">
+            <h2 className="text-sm font-semibold text-[#17172E]">2. Live Channel Preview</h2>
+            <span className="text-[11px] font-semibold text-[#5145E5] bg-[#F1F0FF] px-2.5 py-0.5 rounded-full border border-[#5145E5]/20 whitespace-nowrap">
               Real-time Rendering
             </span>
           </div>
 
           {/* Platform Switcher Tabs */}
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/80 overflow-x-auto custom-scrollbar">
+          <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#F7F8FC] border border-[#E9EAF3]">
             {["instagram", "facebook", "youtube", "linkedin", "twitter", "tiktok", "pinterest"].map((p) => (
               <button
                 key={p}
                 type="button"
                 onClick={() => setPreviewTab(p)}
-                className={`py-1.5 px-2.5 rounded-lg text-[11px] font-bold transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap capitalize ${
+                className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap capitalize ${
                   previewTab === p
-                    ? "bg-white text-slate-900 shadow-2xs border border-slate-200/80"
-                    : "text-slate-500 hover:text-slate-900"
+                    ? "bg-[#F1F0FF] text-[#5145E5] border border-[#E4E2FF]"
+                    : "text-[#667085] hover:text-[#17172E]"
                 }`}
               >
-                <PlatformIcon platform={p} className="w-3.5 h-3.5" />
+                <PlatformIcon platform={p} className="w-3.5 h-3.5 shrink-0" />
                 <span className="capitalize">{p}</span>
               </button>
             ))}
@@ -3484,12 +3484,12 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
 
         </div>
 
-        {/* COLUMN 3: TARGET CHANNELS & PUBLISH (3 cols on lg/xl) */}
-        <div className="lg:col-span-3 xl:col-span-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-2xs space-y-5">
+        {/* COLUMN 3: TARGET CHANNELS & PUBLISH */}
+        <div className="lg:col-span-12 2xl:col-span-3 min-w-0 rounded-2xl border border-[#E9EAF3] bg-white p-5 shadow-2xs space-y-5">
           
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div className="flex items-center justify-between border-b border-[#E9EAF3] pb-3">
             <div>
-              <h2 className="text-sm font-bold text-slate-950">3. Target Channels</h2>
+              <h2 className="text-sm font-semibold text-[#17172E]">3. Target Channels</h2>
               <span className="text-[11px] font-semibold text-slate-500">
                 {selectedIds.length} of {accounts.length} Selected
               </span>
@@ -3851,7 +3851,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
           {/* Publishing Mode Radio Tabs */}
           <div className="space-y-2 pt-2 border-t border-slate-100">
             <label className="text-xs font-bold text-slate-900">PUBLISHING MODE</label>
-            <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200/80 text-xs font-bold">
+            <div className="flex flex-wrap gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200/80 text-xs font-bold">
               {[
                 { id: "now", label: "Publish Now" },
                 { id: "schedule", label: "Schedule" },
@@ -3861,7 +3861,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                   key={m.id}
                   type="button"
                   onClick={() => setPublishMode(m.id)}
-                  className={`py-2 rounded-lg transition-all text-center cursor-pointer ${
+                  className={`flex-1 min-w-[78px] py-2 px-2 rounded-lg transition-all text-center cursor-pointer whitespace-nowrap text-[11px] ${
                     publishMode === m.id
                       ? "bg-indigo-600 text-white shadow-2xs"
                       : "text-slate-600 hover:text-slate-900"

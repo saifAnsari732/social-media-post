@@ -19,13 +19,14 @@ export const revalidate = 0;
 export async function GET(req) {
   try {
     let userId = req.headers.get("x-user-id");
-    if (!userId || userId === "undefined" || userId === "null") {
-      userId = null;
+    if (!userId || userId === "undefined" || userId === "null" || !userId.trim()) {
+      return NextResponse.json({ error: "Unauthorized", posts: [] }, { status: 401 });
     }
+    userId = userId.trim();
 
     const url = new URL(req.url);
     const forceFresh = url.searchParams.has("t") || url.searchParams.has("fresh");
-    const cacheKey = `posts:${userId || 'all'}`;
+    const cacheKey = `posts:${userId}`;
 
     if (!forceFresh) {
       const cachedPosts = serverCache.get(cacheKey);
@@ -291,9 +292,10 @@ export async function POST(req) {
   let instagramShareToFeed = true;
   let facebookPlacement = "reels_video";
   let rawUserId = req.headers.get("x-user-id");
-  let userId = (rawUserId && rawUserId !== "undefined" && rawUserId !== "null" && rawUserId.trim() !== "") 
-    ? rawUserId.trim() 
-    : "eb994f0c8e6f7fb4c2629561";
+  if (!rawUserId || rawUserId === "undefined" || rawUserId === "null" || !rawUserId.trim()) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  let userId = rawUserId.trim();
 
   // SaaS Subscription Guard: Block posting if trial has expired
   if (userId) {
@@ -727,9 +729,10 @@ export async function POST(req) {
 export async function PUT(req) {
   try {
     let rawUserId = req.headers.get("x-user-id");
-    let userId = (rawUserId && rawUserId !== "undefined" && rawUserId !== "null" && rawUserId.trim() !== "") 
-      ? rawUserId.trim() 
-      : "eb994f0c8e6f7fb4c2629561";
+    if (!rawUserId || rawUserId === "undefined" || rawUserId === "null" || !rawUserId.trim()) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    let userId = rawUserId.trim();
 
     const user = await getUserById(userId);
     if (user && isUserTrialExpired(user)) {
@@ -748,7 +751,8 @@ export async function PUT(req) {
       const updated = await updatePost(postId, {
         status: "Published",
         publishedAt: new Date().toISOString()
-      });
+      }, userId);
+      if (!updated) return NextResponse.json({ error: "Post not found" }, { status: 404 });
 
       // Invalidate cache immediately on post status change
       try {
@@ -779,7 +783,8 @@ export async function PUT(req) {
       if (body.instagramShareToFeed !== undefined) updatePayload.instagramShareToFeed = Boolean(body.instagramShareToFeed);
       if (body.facebookPlacement !== undefined) updatePayload.facebookPlacement = body.facebookPlacement;
 
-      const updated = await updatePost(postId, updatePayload);
+      const updated = await updatePost(postId, updatePayload, userId);
+      if (!updated) return NextResponse.json({ error: "Post not found" }, { status: 404 });
       try {
         serverCache.delete(`posts:${userId || 'all'}`);
         serverCache.invalidateTag("posts");

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Settings as SettingsIcon, Save, Key, User, Building, Bell, Shield, Cpu, Globe } from "lucide-react";
 import toast from "react-hot-toast";
+import { getStoredUser } from "@/lib/user";
 
 export default function SettingsPage() {
   const [activeSection, setActiveSection] = useState("API & AI");
@@ -13,7 +14,10 @@ export default function SettingsPage() {
   useEffect(() => {
     const fetchSettings = async () => {
       try {
-        const res = await fetch("/api/settings");
+        const user = getStoredUser();
+        const res = await fetch("/api/settings", {
+          headers: { "x-user-id": user?.userId || "" }
+        });
         if (res.ok) {
           const data = await res.json();
           if (data.settings?.geminiApiKey) {
@@ -32,9 +36,13 @@ export default function SettingsPage() {
   const handleSave = async () => {
     setSaving(true);
     try {
+      const user = getStoredUser();
       const res = await fetch("/api/settings", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-id": user?.userId || ""
+        },
         body: JSON.stringify({ geminiApiKey: apiKey })
       });
       if (res.ok) {
@@ -111,7 +119,7 @@ export default function SettingsPage() {
                     <button 
                       onClick={handleSave}
                       disabled={saving || loading}
-                      className="bg-violet-600 text-white px-5 py-3 rounded-xl font-bold text-xs shadow-md shadow-violet-600/20 hover:bg-violet-700 transition-colors flex items-center gap-2 disabled:opacity-50"
+                      className="bg-[#5145E5] text-white px-5 py-3 rounded-xl font-semibold text-xs shadow-sm hover:bg-[#4338CA] transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer whitespace-nowrap"
                     >
                       <Save className="w-4 h-4" /> {saving ? "Saving..." : "Save Key"}
                     </button>

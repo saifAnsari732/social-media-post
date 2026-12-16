@@ -67,7 +67,7 @@ export default function InvoiceModal({ invoice, isOpen, onClose }) {
         {/* Welcome Callout Banner inside Modal */}
         <div className="p-4 rounded-2xl bg-indigo-50/80 border border-indigo-200/80 text-indigo-950 space-y-1">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-indigo-600 shrink-0" />
+            <ShieldCheck className="w-4 h-4 text-indigo-600 shrink-0" />
             <h4 className="text-xs font-extrabold text-indigo-950 uppercase tracking-wide">
               Subscriber Welcome & Active Workspace
             </h4>

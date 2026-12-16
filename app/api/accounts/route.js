@@ -8,10 +8,11 @@ export const revalidate = 0;
 
 export async function GET(req) {
   let userId = req.headers.get("x-user-id") || null;
-  if (userId === "undefined" || userId === "null" || !userId.trim()) {
-    userId = null;
+  if (userId === "undefined" || userId === "null" || !userId?.trim()) {
+    return NextResponse.json({ error: "Unauthorized", accounts: [] }, { status: 401 });
   }
-  const cacheKey = `accounts:${userId || 'all'}`;
+  userId = userId.trim();
+  const cacheKey = `accounts:${userId}`;
 
   // Check advanced server cache (TTL: 30 seconds, tagged with user)
   const cachedAccounts = serverCache.get(cacheKey);
@@ -86,11 +87,14 @@ export async function GET(req) {
 
 export async function DELETE(req) {
   const { id } = await req.json();
-  const userId = req.headers.get("x-user-id") || null;
-  await removeAccount(id, userId);
+  const userId = req.headers.get("x-user-id");
+  if (!userId || userId === "undefined" || userId === "null" || !userId.trim()) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  await removeAccount(id, userId.trim());
 
   // Invalidate cache immediately on account removal
-  serverCache.revalidateTag(`user:${userId}`);
+  serverCache.revalidateTag(`user:${userId.trim()}`);
   serverCache.revalidateTag("accounts");
 
   return NextResponse.json({ success: true });

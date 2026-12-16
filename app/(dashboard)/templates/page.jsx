@@ -76,20 +76,20 @@ export default function TemplatesPage() {
           <div key={t.id} className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
             <div className="h-44 bg-slate-100 relative overflow-hidden">
               <img src={t.image} alt={t.name} className="w-full h-full object-cover" />
-              <span className="absolute top-3 left-3 text-[10px] font-extrabold uppercase tracking-wider bg-violet-600 text-white px-2.5 py-1 rounded-full shadow-sm">
+              <span className="absolute top-3 left-3 text-[10px] font-bold uppercase tracking-wider bg-[#5145E5] text-white px-2.5 py-1 rounded-full shadow-sm">
                 {t.category}
               </span>
             </div>
 
             <div className="p-5 flex-1 flex flex-col justify-between">
               <div>
-                <h3 className="text-sm font-bold text-slate-900 mb-2">{t.name}</h3>
-                <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed mb-4">{t.previewText}</p>
+                <h3 className="text-sm font-semibold text-[#17172E] mb-2">{t.name}</h3>
+                <p className="text-xs text-[#667085] line-clamp-2 leading-relaxed mb-4">{t.previewText}</p>
               </div>
 
               <button
                 onClick={() => handleUseTemplate(t)}
-                className="w-full py-2.5 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-2"
+                className="w-full py-2.5 px-4 rounded-xl bg-[#5145E5] hover:bg-[#4338CA] text-white font-semibold text-xs shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
                 Use Template <ArrowRight className="w-3.5 h-3.5" />
               </button>

@@ -1,43 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Users, UserPlus, ShieldCheck, Mail, CheckCircle2, MoreVertical, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
+import { getStoredUser } from "@/lib/user";
 
 export default function TeamPage() {
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState("Editor");
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [teamMembers, setTeamMembers] = useState([]);
 
-  const teamMembers = [
-    {
-      id: 1,
-      name: "Saifuddin Ansari",
-      email: "ansarisaifuddin732@gmail.com",
-      role: "Owner",
-      status: "Active",
-      lastActive: "Just Now",
-      posts: "128"
-    },
-    {
-      id: 2,
-      name: "Brooklyn Simmons",
-      email: "brook.sim@example.com",
-      role: "Admin",
-      status: "Active",
-      lastActive: "2 hours ago",
-      posts: "45"
-    },
-    {
-      id: 3,
-      name: "Dwayne Tatum",
-      email: "dwayne.t@agency.com",
-      role: "Manager",
-      status: "Active",
-      lastActive: "1 day ago",
-      posts: "22"
-    }
-  ];
+  useEffect(() => {
+    const u = getStoredUser();
+    setTeamMembers([
+      {
+        id: u?.userId || 1,
+        name: u?.name || "Workspace Owner",
+        email: u?.email || "owner@workspace.local",
+        role: u?.role === "admin" ? "Owner (Admin)" : "Owner",
+        status: "Active",
+        lastActive: "Just Now",
+        posts: "0"
+      }
+    ]);
+  }, []);
 
   const handleInvite = (e) => {
     e.preventDefault();
@@ -59,7 +46,7 @@ export default function TeamPage() {
 
         <button
           onClick={() => setIsModalOpen(true)}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-violet-600 text-white font-bold text-xs shadow-md shadow-violet-600/20 hover:bg-violet-700 transition-all"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#5145E5] text-white font-semibold text-xs shadow-sm hover:bg-[#4338CA] transition-all cursor-pointer whitespace-nowrap"
         >
           <UserPlus className="w-4 h-4" /> Invite Member
         </button>
@@ -83,8 +70,8 @@ export default function TeamPage() {
               <tr key={member.id} className="hover:bg-slate-50/60 transition-colors">
                 <td className="py-4 px-6">
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-violet-600 to-indigo-600 text-white flex items-center justify-center font-bold text-xs">
-                      {member.name.slice(0, 2).toUpperCase()}
+                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#5145E5] to-[#6D4AFF] text-white flex items-center justify-center font-bold text-xs">
+                      {member.name.trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "U"}
                     </div>
                     <div>
                       <h4 className="text-xs font-bold text-slate-900">{member.name}</h4>

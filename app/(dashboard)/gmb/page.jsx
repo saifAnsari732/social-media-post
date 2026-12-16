@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { getStoredUser, getUserPlanLimits } from '@/lib/user';
 import toast from 'react-hot-toast';
 import {
-  MapPin, Building2, Star, TrendingUp, Sparkles, Search, Globe,
+  MapPin, Building2, Star, TrendingUp, Sliders as Sparkles, Search, Globe,
   Camera, MessageSquare, BarChart3, Clock, CheckCircle2, AlertCircle,
   Zap, ArrowRight, ChevronRight, Eye, Users, Phone, Navigation,
   ShieldCheck, Target, Lightbulb, RefreshCw, Send, BrainCircuit,
@@ -13,7 +13,7 @@ import {
   Check, UserCheck, Settings, Database, Sliders, Activity, ShieldAlert,
   Terminal, HelpCircle, History, Filter, CheckSquare, Square,
   LogIn, Link2, Unlink, MoreHorizontal, ArrowUpRight, Pencil,
-  CalendarDays, Image, Languages, Megaphone, Shield, Bot, Workflow,
+  CalendarDays, Image, Languages, Megaphone, Shield, Terminal as Bot, Workflow,
   CircleDot, Play, LayoutGrid, List, ChevronUp, Gauge, BarChart2,
   Mail, Globe2, MapPinned, BadgeCheck, Cpu, Wrench, FileSearch
 } from 'lucide-react';
@@ -620,7 +620,7 @@ export default function GMBPage() {
         </div>
 
         {/* ━━━ NAVIGATION TABS ━━━ */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+        <div className="flex flex-wrap items-center gap-2 pb-1">
           <TabBtn active={activeTab === "overview"} icon={LayoutGrid} label="Overview" onClick={() => setActiveTab("overview")} />
           <TabBtn active={activeTab === "accounts"} icon={Users} label="Accounts" count={accountsList.length} onClick={() => setActiveTab("accounts")} />
           <TabBtn active={activeTab === "locations"} icon={Building2} label="Locations" count={locationsList.length} onClick={() => setActiveTab("locations")} />
@@ -643,7 +643,7 @@ export default function GMBPage() {
                 <div className="space-y-1.5 max-w-md mx-auto">
                   <h3 className="text-lg font-bold text-slate-900">No Google Business Profile Connected</h3>
                   <p className="text-xs text-slate-500 leading-relaxed">
-                    Aapka koi Google Business Profile connect ya create nahi hai. Authorize with Google OAuth to sync existing locations, or create a new business profile location directly.
+                    No Google Business Profile connected or created yet. Authorize with Google OAuth to sync existing locations, or create a new business profile location directly.
                   </p>
                 </div>
 

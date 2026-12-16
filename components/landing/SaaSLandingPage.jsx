@@ -4,11 +4,13 @@ import React, { useState, useEffect, Fragment } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import ClientReviewsSlider from "@/components/landing/ClientReviewsSlider";
+import { PublicNavbar, PublicFooter } from "@/components/landing/PublicShell";
+import TechminePricingBlock from "@/components/landing/TechminePricingBlock";
 import { PlatformIcon } from "@/components/ui/SocialIcons";
 import CustomCursor from "@/components/ui/CustomCursor";
 import ScrollProgressBar from "@/components/ui/ScrollProgressBar";
 import { 
-  Sparkles, 
+  Zap as Sparkles, 
   ArrowRight, 
   Check, 
   Send, 
@@ -19,7 +21,7 @@ import {
   ShieldCheck, 
   Layers, 
   Globe, 
-  Bot,
+  Cpu as Bot,
   Play,
   ChevronDown,
   CheckCircle2,
@@ -42,6 +44,7 @@ import {
   Lock,
   ArrowUpRight,
   Minus,
+  Menu,
   X
 } from "lucide-react";
 
@@ -51,6 +54,7 @@ export default function SaaSLandingPage() {
   const [emailInput, setEmailInput] = useState("");
   const [subscribed, setSubscribed] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -219,9 +223,9 @@ export default function SaaSLandingPage() {
       popular: true,
       monthlyPrice: 4999,
       yearlyPrice: 4749,
-      accentBg: "bg-gradient-to-b from-indigo-50/50 to-white",
-      border: "border-2 border-indigo-600 shadow-xl shadow-indigo-600/10 hover:shadow-2xl hover:shadow-indigo-600/15 transition-all relative",
-      btnBg: "bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/25",
+      accentBg: "bg-gradient-to-b from-emerald-50/60 to-white",
+      border: "border-2 border-emerald-600 shadow-xl shadow-emerald-600/10 hover:shadow-2xl hover:shadow-emerald-600/15 transition-all relative",
+      btnBg: "bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/25",
       features: [
         "6 Connected Social Accounts",
         "🛡️ ✨ 200 Deep Gemini 2.5 AI Copyright Scans / mo",
@@ -245,13 +249,13 @@ export default function SaaSLandingPage() {
       monthlyPrice: 7999,
       yearlyPrice: 7599,
       accentBg: "bg-slate-50",
-      border: "border border-slate-200/90 shadow-2xs hover:border-purple-300 hover:shadow-md transition-all",
-      btnBg: "bg-purple-600 hover:bg-purple-700 text-white shadow-xs",
+      border: "border border-slate-200/90 shadow-2xs hover:border-emerald-300 hover:shadow-md transition-all",
+      btnBg: "bg-slate-900 hover:bg-slate-800 text-white shadow-xs",
       features: [
         "Unlimited Connected Social Accounts",
         "🛡️ ✨ UNLIMITED Gemini 2.5 AI Copyright & Strike Scans",
         "🛡️ Commercial Label & Fair Use Clearance",
-        "🎯 Meta Ads Manager & 1-Click Post Booster",
+        "Google Business Profile & Review Automation",
         "✅ Unlimited AI Credits & All AI Tools",
         "Unlimited Scheduled Posts & Queues",
         "Smart Auto-Reply Comment Bot Rules",
@@ -342,144 +346,128 @@ export default function SaaSLandingPage() {
       <CustomCursor />
       <ScrollProgressBar />
       
-      {/* ── Top Header ── */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-6 py-2.5 sm:py-3 shadow-2xs">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <Link href="/" className="flex items-center no-underline group">
-            <img src="/postflyLOGO.png" alt="Postfly" className="h-12 sm:h-14 md:h-16 w-auto max-w-[260px] sm:max-w-[300px] md:max-w-[340px] object-contain group-hover:scale-105 transition-transform" />
-          </Link>
+      <PublicNavbar />
 
-          <nav className="hidden md:flex items-center gap-7 text-xs font-semibold text-slate-600">
-            <a href="#features" className="hover:text-slate-900 transition-colors no-underline">Features</a>
-            <a href="#channels" className="hover:text-slate-900 transition-colors no-underline">Social Channels</a>
-            <a href="#ai-tools" className="hover:text-slate-900 transition-colors no-underline">AI Tools</a>
-            <a href="#reviews" className="hover:text-slate-900 transition-colors no-underline text-emerald-700 font-bold">Client Stories ★</a>
-            <a href="#pricing" className="hover:text-slate-900 transition-colors no-underline">Pricing</a>
-            <a href="#faq" className="hover:text-slate-900 transition-colors no-underline">FAQ</a>
-          </nav>
+      {/* ── HERO SECTION (2-Column Split Layout inspired by Techmine CRM) ── */}
+      <section id="top" className="relative overflow-hidden bg-gradient-to-br from-white via-emerald-50/25 to-emerald-100/45 pt-6 pb-12 sm:pt-8 sm:pb-16 px-4 sm:px-6 border-b border-slate-200/70">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+          
+          {/* Left Column: Value Proposition & CTAs */}
+          <div className="lg:col-span-6 text-left space-y-5 lg:pt-1">
+            {/* Bold Left-Aligned Headline */}
+            <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-black text-slate-900 tracking-tight leading-[1.08]">
+              Official Multi-Channel Social &amp; AI Automation Platform
+            </h1>
 
-          <div className="flex items-center gap-3">
-            {isLoggedIn ? (
-              <Link href="/dashboard" className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs transition-all no-underline">
-                Go to Dashboard →
+            {/* Supporting Subtitle */}
+            <p className="text-base sm:text-lg text-slate-600 font-normal leading-relaxed max-w-xl">
+              Publish posts, Reels, and Shorts across 7+ networks, run copyright safety scans, automate DMs &amp; comments, and track unified analytics — all in one workspace.
+            </p>
+
+            {/* 3 Trust Chips */}
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/70 text-xs font-semibold whitespace-nowrap">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" /> No Credit Card
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/70 text-xs font-semibold whitespace-nowrap">
+                <Zap className="w-3.5 h-3.5 text-emerald-600 shrink-0" /> Setup in Minutes
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/70 text-xs font-semibold whitespace-nowrap">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" /> 5-Day Free Trial
+              </span>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex flex-wrap items-center gap-3.5 pt-2">
+              <Link
+                href="/login"
+                className="px-7 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg shadow-emerald-600/20 transition-all inline-flex items-center justify-center gap-2 no-underline whitespace-nowrap"
+              >
+                Start for FREE <ArrowRight className="w-4 h-4 stroke-[2.5]" />
               </Link>
-            ) : (
-              <>
-                <Link href="/login" className="text-xs font-bold text-slate-600 hover:text-slate-900 transition-colors no-underline px-3 py-2">
-                  Sign In
-                </Link>
-                <Link href="/login" className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs transition-all no-underline">
-                  Get Started
-                </Link>
-              </>
-            )}
-          </div>
-        </div>
-      </header>
-
-      {/* ── FULL HERO VIDEO DISPLAY WITH BALANCED PADDING ON ALL 4 SIDES ── */}
-      <section className="relative w-full p-4 sm:p-6 lg:p-8">
-        <div className="w-full rounded-2xl sm:rounded-3xl overflow-hidden shadow-xl border border-slate-200/90 bg-black">
-          <video
-            src="/video-hero/hero-video.mp4"
-            autoPlay
-            loop
-            muted
-            playsInline
-            controls
-            className="w-full h-auto min-h-[480px] max-h-[88vh] object-cover block rounded-2xl sm:rounded-3xl"
-          />
-        </div>
-      </section>
-
-      {/* ── HIGH-IMPACT LARGE TEXT STATEMENT SECTION ── */}
-      <section className="scroll-reveal opacity-0 translate-y-8 transition-all duration-700 ease-out relative py-16 sm:py-24 px-6 max-w-6xl mx-auto text-center">
-        
-        {/* Top Floating Pill */}
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-50 border border-indigo-200/80 text-indigo-700 text-xs font-bold shadow-2xs mb-6 hover:bg-indigo-100/70 transition-colors">
-          <span className="w-2 h-2 rounded-full bg-indigo-600 animate-ping"></span>
-          <span>NEXT-GEN SOCIAL AUTOMATION SUITE</span>
-          <span className="text-slate-300">|</span>
-          <span className="text-slate-600 font-semibold">Postfly v2.5</span>
-        </div>
-
-        {/* Big Bold Headline */}
-        <h2 className="text-4xl sm:text-6xl lg:text-7xl font-black text-slate-950 tracking-tight leading-[1.08] max-w-5xl mx-auto">
-          Publish Once. <br className="hidden sm:inline" />
-          <span className="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
-            Reach Everyone Everywhere.
-          </span>
-        </h2>
-
-        {/* Large Supporting Subtitle */}
-        <p className="mt-6 text-base sm:text-xl lg:text-2xl text-slate-600 font-normal leading-relaxed max-w-3xl mx-auto">
-          Connect your Instagram, Facebook, YouTube, LinkedIn, X/Twitter, Threads & Pinterest. Schedule unlimited content, generate AI captions, and automate comment replies seamlessly from one unified hub.
-        </p>
-
-        {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-8">
-          <Link
-            href="/login"
-            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-xl shadow-indigo-600/30 transition-all flex items-center justify-center gap-2 no-underline transform active:scale-98"
-          >
-            Start 5-Day Free Trial <ArrowRight className="w-4 h-4 stroke-[2.5]" />
-          </Link>
-          <a
-            href="#pricing"
-            className="w-full sm:w-auto px-7 py-4 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 font-bold text-sm shadow-2xs transition-all flex items-center justify-center gap-2 no-underline"
-          >
-            View Pricing (From ₹2,999/mo)
-          </a>
-        </div>
-
-        {/* 4 Feature Value Badges Strip */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-12 max-w-4xl mx-auto text-left">
-          <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-2xs flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-              <Zap className="w-5 h-5" />
-            </div>
-            <div>
-              <h4 className="text-xs font-bold text-slate-950">1-Click Publish</h4>
-              <p className="text-[11px] text-slate-500 font-normal">7 Channels at once</p>
+              <a
+                href="#demo-video"
+                className="px-6 py-3.5 rounded-xl bg-white border border-slate-300 hover:border-slate-400 hover:bg-slate-50 text-slate-800 font-semibold text-sm shadow-2xs transition-all inline-flex items-center justify-center gap-2 no-underline whitespace-nowrap"
+              >
+                Explore Studio &amp; Demo <Play className="w-3.5 h-3.5 fill-slate-800" />
+              </a>
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-2xs flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-              <Sparkles className="w-5 h-5" />
+          {/* Right Column: Interactive Metrics + 3D Character & Studio Preview */}
+          <div className="lg:col-span-6 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-stretch">
+              {/* 3D Character Card */}
+              <div className="sm:col-span-5 rounded-2xl bg-white/95 border border-emerald-200/70 p-2 shadow-lg shadow-emerald-900/5 overflow-hidden flex items-center justify-center">
+                <img
+                  src="/images/hero-creator-3d.jpg"
+                  alt="Postfly Social Media Automation Character"
+                  className="w-full h-full max-h-[190px] object-cover rounded-xl"
+                />
+              </div>
+
+              <div className="sm:col-span-7 flex flex-col gap-4 justify-between">
+                {/* Floating Stat Card 1 */}
+                <div className="rounded-2xl bg-white/95 backdrop-blur-sm border border-slate-200/90 p-3.5 shadow-lg shadow-slate-900/5 space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-slate-700">Posts Published</span>
+                    <span className="font-bold text-emerald-600">+32%</span>
+                  </div>
+                  <div className="flex items-end gap-1.5 h-8 pt-1">
+                    {[35, 50, 42, 65, 58, 82, 74, 95].map((h, i) => (
+                      <div key={i} className="flex-1 bg-emerald-100 rounded-t-sm overflow-hidden h-full flex items-end">
+                        <div style={{ height: `${h}%` }} className="w-full bg-emerald-500 rounded-t-sm" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Floating Stat Card 2 */}
+                <div className="rounded-2xl bg-white/95 backdrop-blur-sm border border-slate-200/90 p-3.5 shadow-lg shadow-slate-900/5 flex items-center justify-between">
+                  <div>
+                    <span className="text-xs font-medium text-slate-500 block">Delivery Rate</span>
+                    <span className="text-xl font-black text-emerald-600 tracking-tight">98.2%</span>
+                    <span className="text-[11px] text-slate-500 block">7 Connected Networks</span>
+                  </div>
+                  <div className="flex items-end gap-1 h-10">
+                    {[40, 60, 55, 80, 100].map((h, i) => (
+                      <div key={i} style={{ height: `${h}%` }} className="w-2 rounded-full bg-emerald-500" />
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
-            <div>
-              <h4 className="text-xs font-bold text-slate-950">Gemini 3.5 AI</h4>
-              <p className="text-[11px] text-slate-500 font-normal">Auto-captions & tags</p>
+
+            {/* Framed Live Studio Video Showcase */}
+            <div id="demo-video" className="rounded-2xl overflow-hidden shadow-2xl border border-slate-200/90 bg-slate-950">
+              <div className="flex items-center justify-between px-4 py-2 bg-slate-900 border-b border-slate-800 text-left">
+                <div className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/80" />
+                </div>
+                <span className="text-[11px] font-medium text-slate-400">postflyr.kisandigital.org — Live Studio</span>
+                <span className="text-[10px] font-semibold text-emerald-400">ONLINE</span>
+              </div>
+              <video
+                src="/video-hero/hero-video.mp4"
+                autoPlay
+                loop
+                muted
+                playsInline
+                controls
+                className="w-full h-auto max-h-[340px] object-cover block"
+              />
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-2xs flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-              <MessageCircle className="w-5 h-5" />
-            </div>
-            <div>
-              <h4 className="text-xs font-bold text-slate-950">Auto-Reply Bots</h4>
-              <p className="text-[11px] text-slate-500 font-normal">24/7 comment replies</p>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-2xs flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-            <div>
-              <h4 className="text-xs font-bold text-slate-950">Meta & YouTube API</h4>
-              <p className="text-[11px] text-slate-500 font-normal">100% OAuth compliant</p>
-            </div>
-          </div>
         </div>
 
         {/* Supported Channels Pills */}
-        <div className="pt-8 flex flex-wrap items-center justify-center gap-2">
+        <div className="pt-8 flex flex-wrap items-center justify-center gap-3">
           {socialPlatforms.map((p) => (
-            <span key={p.name} className="flex items-center gap-2 bg-white px-3.5 py-1.5 rounded-xl border border-slate-200/80 shadow-2xs text-xs font-bold text-slate-700 hover:border-indigo-300 transition-all cursor-pointer">
-              <PlatformIcon platform={p.name} className="w-4 h-4" />
+            <span key={p.name} className="flex items-center gap-2.5 bg-white px-4 py-2.5 rounded-2xl border border-slate-200/90 shadow-sm text-sm font-semibold text-slate-800 hover:border-[#5145E5]/40 hover:shadow-md transition-all cursor-pointer">
+              <PlatformIcon platform={p.name} className="w-6 h-6 shrink-0" />
               {p.name}
             </span>
           ))}
@@ -488,7 +476,7 @@ export default function SaaSLandingPage() {
       </section>
 
       {/* ── Realistic Product Preview ── */}
-      <section id="preview" className="scroll-reveal opacity-0 translate-y-8 transition-all duration-700 ease-out px-6 py-16 max-w-5xl mx-auto">
+      <section id="preview" className="scroll-reveal opacity-100 translate-y-0 transition-all duration-700 ease-out px-6 py-16 max-w-5xl mx-auto">
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl shadow-indigo-600/10 p-5 sm:p-6 space-y-6">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
             <div className="flex items-center gap-2">
@@ -528,7 +516,7 @@ export default function SaaSLandingPage() {
       </section>
 
       {/* ── 12 Feature Grid Section ── */}
-      <section id="features" className="scroll-reveal opacity-0 translate-y-8 transition-all duration-700 ease-out py-24 sm:py-32 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-slate-50/80 via-white to-slate-50/60 border-t border-slate-200/80 relative overflow-hidden">
+      <section id="features" className="scroll-reveal opacity-100 translate-y-0 transition-all duration-700 ease-out py-24 sm:py-32 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-slate-50/80 via-white to-slate-50/60 border-t border-slate-200/80 relative overflow-hidden">
         {/* Soft Ambient Background Glows */}
         <div className="absolute top-1/4 -left-36 w-96 h-96 bg-indigo-200/20 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-1/4 -right-36 w-96 h-96 bg-purple-200/20 rounded-full blur-3xl pointer-events-none" />
@@ -554,40 +542,40 @@ export default function SaaSLandingPage() {
             {featuresList.map((f, i) => (
               <div 
                 key={i} 
-                className="group relative bg-white rounded-2xl p-7 sm:p-8 border border-slate-200/90 shadow-sm hover:shadow-2xl hover:border-indigo-300 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden"
+                className="group relative bg-white rounded-2xl p-7 sm:p-8 border border-slate-200/90 shadow-sm hover:shadow-xl hover:border-emerald-300 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden"
               >
                 {/* Top Subtle Gradient Accent Line on Hover */}
-                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                 
                 <div>
                   {/* Top Row: Icon + Tag & Number */}
                   <div className="flex items-center justify-between gap-4 mb-6">
-                    <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${f.gradient} shadow-lg transition-transform duration-300 group-hover:scale-110`}>
+                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${f.gradient} shadow-md transition-transform duration-300 group-hover:scale-105`}>
                       {f.icon}
                     </div>
                     <div className="flex items-center gap-2.5">
-                      <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-slate-100/90 text-slate-600 group-hover:bg-indigo-50 group-hover:text-indigo-600 transition-colors border border-slate-200/60 group-hover:border-indigo-100">
+                      <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-slate-100/90 text-slate-600 group-hover:bg-emerald-50 group-hover:text-emerald-700 transition-colors border border-slate-200/60 group-hover:border-emerald-200">
                         {f.tag}
                       </span>
-                      <span className="text-xs font-black font-mono text-slate-300 group-hover:text-indigo-500 transition-colors">
+                      <span className="text-xs font-black font-mono text-slate-300 group-hover:text-emerald-600 transition-colors">
                         #{f.num}
                       </span>
                     </div>
                   </div>
 
                   {/* Title */}
-                  <h3 className="text-lg sm:text-xl font-bold text-slate-900 group-hover:text-indigo-600 transition-colors mb-2.5">
+                  <h3 className="text-lg sm:text-xl font-bold text-slate-900 group-hover:text-emerald-700 transition-colors mb-2.5">
                     {f.title}
                   </h3>
 
                   {/* Description */}
-                  <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed font-normal">
+                  <p className="text-sm text-slate-600 leading-relaxed font-normal">
                     {f.desc}
                   </p>
                 </div>
 
                 {/* Bottom Highlight */}
-                <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-slate-400 group-hover:text-indigo-600 transition-colors">
+                <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-slate-500 group-hover:text-emerald-700 transition-colors">
                   <span>{f.highlight}</span>
                   <ArrowRight className="w-4 h-4 transform group-hover:translate-x-1 transition-transform" />
                 </div>
@@ -599,28 +587,28 @@ export default function SaaSLandingPage() {
       </section>
 
       {/* ── Social Channels Section ── */}
-      <section id="channels" className="scroll-reveal opacity-0 translate-y-8 transition-all duration-700 ease-out py-20 px-6 max-w-6xl mx-auto">
+      <section id="channels" className="scroll-reveal opacity-100 translate-y-0 transition-all duration-700 ease-out py-20 px-6 max-w-6xl mx-auto">
         <div className="text-center max-w-2xl mx-auto mb-12">
           <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">Connect All Your Social Channels</h2>
-          <p className="text-xs text-slate-500 mt-1">Manage and publish content across 8 major social networks seamlessly.</p>
+          <p className="text-sm text-slate-600 mt-2">Manage and publish content across 7 major social networks seamlessly.</p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {socialPlatforms.map((p, i) => (
-            <div key={i} className="saas-card p-5 flex flex-col justify-between space-y-4 hover:border-indigo-200 transition-all">
+            <div key={i} className="saas-card p-5 flex flex-col justify-between space-y-4 hover:border-emerald-300 transition-all">
               <div className="space-y-3">
                 <div className="flex items-center gap-2.5">
-                  <PlatformIcon platform={p.name} className="w-7 h-7 shrink-0" />
+                  <PlatformIcon platform={p.name} className="w-8 h-8 shrink-0" />
                   <div>
                     <h4 className="text-sm font-bold text-slate-900">{p.name}</h4>
-                    <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100">
+                    <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/70">
                       API Verified
                     </span>
                   </div>
                 </div>
-                <p className="text-xs text-slate-500 leading-relaxed font-normal">{p.desc}</p>
+                <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed font-normal">{p.desc}</p>
               </div>
-              <Link href="/login" className="w-full py-2 px-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 text-slate-900 font-bold text-xs text-center no-underline transition-all">
+              <Link href="/login" className="w-full py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 text-slate-900 font-semibold text-xs text-center no-underline transition-all">
                 Connect Channel
               </Link>
             </div>
@@ -628,21 +616,35 @@ export default function SaaSLandingPage() {
         </div>
       </section>
 
-      {/* ── AI Tools Section ── */}
+      {/* ── AI Tools & Automation Showcase Section ── */}
       <section id="ai-tools" className="py-20 px-6 bg-white border-t border-slate-200/80">
-        <div className="max-w-5xl mx-auto">
-          <div className="text-center max-w-2xl mx-auto mb-10">
-            <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider">AI Productivity</span>
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">Create Better Content, Faster</h2>
-            <p className="text-xs text-slate-500 mt-1">Professional AI tools integrated directly into your publishing workflow.</p>
+        <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <div className="lg:col-span-6 space-y-5">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-xs font-bold text-emerald-700 uppercase tracking-wider">
+              <Zap className="w-3.5 h-3.5 text-emerald-600" /> Automation &amp; Productivity
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Create Better Content, Faster</h2>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Generate high-converting captions, hashtags, and safety scans directly inside your publishing workflow — powered by Gemini 2.5 and multi-channel automation rules.
+            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-2">
+              {aiFeatures.map((tool, i) => (
+                <div key={i} className="bg-slate-50 p-3 rounded-xl border border-slate-200/80 font-semibold text-xs text-slate-800 flex items-center gap-2 hover:border-emerald-300 hover:bg-emerald-50/50 transition-colors">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span className="truncate">{tool}</span>
+                </div>
+              ))}
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 max-w-3xl mx-auto">
-            {aiFeatures.map((tool, i) => (
-              <div key={i} className="bg-slate-50 p-3 rounded-xl border border-slate-200/80 text-center font-bold text-xs text-slate-800 flex items-center justify-center gap-1.5 hover:border-indigo-300 hover:bg-indigo-50/50 transition-colors">
-                <Sparkles className="w-3.5 h-3.5 text-indigo-600 shrink-0" /> {tool}
-              </div>
-            ))}
+          <div className="lg:col-span-6">
+            <div className="rounded-3xl bg-gradient-to-br from-emerald-50/70 to-white border border-emerald-200/70 p-4 shadow-xl shadow-emerald-900/5">
+              <img
+                src="/images/automation-workflow-3d.jpg"
+                alt="Automated Multi-Channel Publishing Workflow"
+                className="w-full h-auto max-h-[360px] object-cover rounded-2xl"
+              />
+            </div>
           </div>
         </div>
       </section>
@@ -660,10 +662,10 @@ export default function SaaSLandingPage() {
             { step: "03", title: "Schedule & Publish", desc: "Pick dates, times, or publish instantly everywhere." },
             { step: "04", title: "Analyze Results", desc: "Track performance, reach, and audience growth." }
           ].map((w, i) => (
-            <div key={i} className="saas-card p-6 text-center space-y-2 relative">
-              <span className="text-2xl font-black text-indigo-600">{w.step}</span>
+            <div key={i} className="saas-card p-6 text-center space-y-2.5 relative hover:border-emerald-300">
+              <span className="text-2xl font-black text-emerald-600">{w.step}</span>
               <h4 className="text-sm font-bold text-slate-900">{w.title}</h4>
-              <p className="text-xs text-slate-500 leading-relaxed font-normal">{w.desc}</p>
+              <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed font-normal">{w.desc}</p>
             </div>
           ))}
         </div>
@@ -675,181 +677,43 @@ export default function SaaSLandingPage() {
       </div>
 
       {/* ── CUSTOMIZED PAID PRICING SECTION (3 PLANS) ── */}
-      <section id="pricing" className="scroll-reveal opacity-0 translate-y-8 transition-all duration-700 ease-out py-24 px-6 bg-white border-t border-slate-200/80 relative">
+      <section id="pricing" className="scroll-reveal opacity-100 translate-y-0 transition-all duration-700 ease-out py-24 px-6 bg-white border-t border-slate-200/80 relative">
         <div className="max-w-6xl mx-auto space-y-16">
           
           {/* Section Header */}
           <div className="text-center max-w-3xl mx-auto space-y-4">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-bold uppercase tracking-wider">
-              <Layers className="w-3.5 h-3.5 text-indigo-600" /> Transparent India SaaS Pricing • Razorpay INR (₹)
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-xs font-bold uppercase tracking-wider">
+              <Layers className="w-3.5 h-3.5 text-emerald-600" /> Transparent India SaaS Pricing • Razorpay INR (₹)
             </div>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
               Simple Paid Pricing Plans
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 max-w-xl mx-auto font-normal leading-relaxed">
-              Choose the right tier for your accounts and AI automation needs. Upgrade, downgrade, or cancel anytime.
+              Choose the right tier for your accounts and automation needs. Upgrade, downgrade, or cancel anytime.
             </p>
-
-            {/* Toggle Switch */}
-            <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
-              <div className="inline-flex items-center p-1.5 rounded-2xl bg-slate-100 border border-slate-200/80 text-xs font-bold shadow-2xs">
-                <button
-                  onClick={() => setYearly(false)}
-                  className={`px-5 py-2 rounded-xl transition-all ${
-                    !yearly
-                      ? "bg-white text-slate-900 shadow-xs"
-                      : "text-slate-500 hover:text-slate-900"
-                  }`}
-                >
-                  Monthly Billed
-                </button>
-                <button
-                  onClick={() => setYearly(true)}
-                  className={`px-5 py-2 rounded-xl transition-all flex items-center gap-1.5 ${
-                    yearly
-                      ? "bg-indigo-600 text-white shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  <span>Annual Billed</span>
-                  <span className={`text-[10px] px-2 py-0.5 rounded-full font-extrabold ${yearly ? "bg-white/20 text-white" : "bg-emerald-100 text-emerald-800"}`}>
-                    SAVE 5% OFF
-                  </span>
-                </button>
-              </div>
-            </div>
-
-            {/* AI Safety & Copyright Protection Highlight Banner */}
-            <div className="pt-3">
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-rose-50 via-pink-50 to-indigo-50 border border-rose-200 text-rose-950 text-xs font-semibold shadow-2xs">
-                <ShieldCheck className="w-4 h-4 text-rose-600 shrink-0" />
-                <span>
-                  <strong className="text-rose-700 font-extrabold uppercase tracking-wide">Included in all plans:</strong> Deep Gemini 2.5 AI Copyright & Platform Policy Safety Scanner!
-                </span>
-              </div>
-            </div>
           </div>
 
-          {/* 3 Custom Paid Pricing Cards Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch max-w-5xl mx-auto">
-            {pricingPlans.map((plan) => (
-              <div
-                key={plan.id}
-                className={`${plan.accentBg} ${plan.border} p-6 sm:p-7 rounded-2xl flex flex-col justify-between space-y-6 relative`}
-              >
-                {/* Popular Pill Badge */}
-                {plan.popular && (
-                  <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-[10px] font-extrabold uppercase tracking-widest px-3.5 py-1 rounded-full shadow-xs flex items-center gap-1">
-                    <Star className="w-3 h-3 fill-white" /> MOST POPULAR FOR CREATORS
-                  </span>
-                )}
-
-                <div className="space-y-5">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="text-xl font-bold text-slate-900 tracking-tight">{plan.name}</h3>
-                      <p className="text-xs text-slate-500 mt-0.5 leading-snug">{plan.tagline}</p>
-                    </div>
-                    {plan.badge && !plan.popular && (
-                      <span className="text-[9px] font-extrabold text-slate-500 bg-slate-200/70 px-2.5 py-1 rounded-md uppercase tracking-wider">
-                        {plan.badge}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Pricing Display */}
-                  <div className="py-3 border-y border-slate-100">
-                    <div className="flex items-baseline gap-1">
-                      <span className="text-3xl sm:text-4xl font-black text-slate-900">
-                        ₹{(yearly ? plan.yearlyPrice : plan.monthlyPrice).toLocaleString("en-IN")}
-                      </span>
-                      <span className="text-xs font-semibold text-slate-500">/month</span>
-                    </div>
-                    {yearly && (
-                      <p className="text-[11px] font-semibold text-emerald-600 mt-1">
-                        Billed annually (₹{(plan.yearlyPrice * 12).toLocaleString("en-IN")}/yr)
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Included / Excluded Features List */}
-                  <div className="space-y-3">
-                    <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Included Features:</p>
-                    <ul className="space-y-2.5 text-xs font-medium">
-                      {plan.features.map((feat, idx) => {
-                        const isExcluded = feat.startsWith("❌");
-                        const isAiScan = feat.includes("🛡️") || feat.toLowerCase().includes("copyright") || feat.toLowerCase().includes("safe harbor") || feat.toLowerCase().includes("fair use");
-                        return (
-                          <li
-                            key={idx}
-                            className={`flex items-start gap-2.5 ${
-                              isAiScan
-                                ? "p-2 rounded-xl bg-gradient-to-r from-rose-50 via-rose-100/60 to-pink-50 border border-rose-200/90 shadow-2xs"
-                                : ""
-                            }`}
-                          >
-                            {isExcluded ? (
-                              <X className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
-                            ) : isAiScan ? (
-                              <ShieldCheck className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                            ) : (
-                              <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                            )}
-                            <div className="flex-1 min-w-0">
-                              <span
-                                className={
-                                  isExcluded
-                                    ? "text-slate-500 font-bold"
-                                    : isAiScan
-                                    ? "text-rose-950 font-bold flex items-center gap-1.5 flex-wrap"
-                                    : "text-slate-800"
-                                }
-                              >
-                                {feat.replace("❌ ", "").replace("✅ ", "").replace("🛡️ ✨ ", "").replace("🛡️ ", "")}
-                                {isAiScan && (
-                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-rose-600 text-white shadow-2xs">
-                                    AI SCANNER
-                                  </span>
-                                )}
-                              </span>
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-                </div>
-
-                {/* CTA Button */}
-                <Link
-                  href="/login"
-                  className={`w-full py-3 rounded-xl font-bold text-xs text-center no-underline transition-all flex items-center justify-center gap-1.5 ${plan.btnBg}`}
-                >
-                  Start 5-Day Free Trial <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-            ))}
-          </div>
+          <TechminePricingBlock />
 
           {/* Guarantee & Trust Badges */}
           <div className="bg-slate-50 rounded-2xl border border-slate-200/80 p-6 grid grid-cols-2 md:grid-cols-4 gap-4 text-center max-w-5xl mx-auto">
             <div className="space-y-1">
-              <ShieldCheck className="w-6 h-6 text-indigo-600 mx-auto" />
+              <ShieldCheck className="w-6 h-6 text-emerald-600 mx-auto" />
               <h4 className="text-xs font-bold text-slate-900">5-Day Free Trial</h4>
               <p className="text-[11px] text-slate-500">No credit card required to start.</p>
             </div>
             <div className="space-y-1">
-              <Zap className="w-6 h-6 text-indigo-600 mx-auto" />
+              <Zap className="w-6 h-6 text-emerald-600 mx-auto" />
               <h4 className="text-xs font-bold text-slate-900">Instant Activation</h4>
               <p className="text-[11px] text-slate-500">Connect 3 to Unlimited accounts.</p>
             </div>
             <div className="space-y-1">
-              <CreditCard className="w-6 h-6 text-indigo-600 mx-auto" />
+              <CreditCard className="w-6 h-6 text-emerald-600 mx-auto" />
               <h4 className="text-xs font-bold text-slate-900">Razorpay Secure</h4>
               <p className="text-[11px] text-slate-500">UPI, Cards & Netbanking in ₹.</p>
             </div>
             <div className="space-y-1">
-              <CheckCircle2 className="w-6 h-6 text-indigo-600 mx-auto" />
+              <CheckCircle2 className="w-6 h-6 text-emerald-600 mx-auto" />
               <h4 className="text-xs font-bold text-slate-900">Cancel Anytime</h4>
               <p className="text-[11px] text-slate-500">No contracts or hidden fees.</p>
             </div>
@@ -873,7 +737,7 @@ export default function SaaSLandingPage() {
                 <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200/80">
                   <th className="p-4 w-2/5">Feature Overview</th>
                   <th className="p-4 text-center">Starter (₹2,999/mo)</th>
-                  <th className="p-4 text-center bg-indigo-50/50 text-indigo-950 font-extrabold">Growth (₹4,999/mo) ★</th>
+                  <th className="p-4 text-center bg-emerald-50/70 text-emerald-950 font-extrabold">Growth (₹4,999/mo) ★</th>
                   <th className="p-4 text-center">Pro Unlimited (₹7,999/mo)</th>
                 </tr>
               </thead>
@@ -881,7 +745,7 @@ export default function SaaSLandingPage() {
                 {comparisonCategories.map((cat, catIdx) => (
                   <Fragment key={`cat-frag-${catIdx}`}>
                     <tr className="bg-slate-100/70 text-slate-900 font-bold">
-                      <td colSpan={4} className="px-4 py-2.5 text-[11px] uppercase tracking-wider text-indigo-700 bg-indigo-50/50">
+                      <td colSpan={4} className="px-4 py-2.5 text-[11px] uppercase tracking-wider text-emerald-800 bg-emerald-50/60">
                         {cat.category}
                       </td>
                     </tr>
@@ -889,13 +753,13 @@ export default function SaaSLandingPage() {
                       <tr key={`row-${catIdx}-${rIdx}`} className="hover:bg-slate-50/60 transition-colors">
                         <td className="p-4 font-bold text-slate-900">{r.name}</td>
                         <td className="p-4 text-center font-semibold text-slate-700">
-                          {r.starter === "✓" ? <Check className="w-4 h-4 text-emerald-600 mx-auto" /> : r.starter === "—" || r.starter === "— (NO AI)" ? <span className="text-rose-500 font-bold">❌ No AI</span> : r.starter}
+                          {r.starter === "✓" ? <Check className="w-4 h-4 text-emerald-600 mx-auto" /> : r.starter === "—" || r.starter === "— (NO AI)" ? <Minus className="w-4 h-4 text-slate-300 mx-auto" /> : r.starter}
                         </td>
-                        <td className="p-4 text-center font-bold text-indigo-900 bg-indigo-50/20">
-                          {r.growth === "✓" || r.growth === "✓ Included" ? <span className="flex items-center justify-center gap-1 text-emerald-600 font-bold"><Check className="w-4 h-4" /> AI Included</span> : r.growth === "—" ? <Minus className="w-4 h-4 text-slate-300 mx-auto" /> : r.growth}
+                        <td className="p-4 text-center font-bold text-emerald-950 bg-emerald-50/20">
+                          {r.growth === "✓" || r.growth === "✓ Included" ? <Check className="w-4 h-4 text-emerald-600 mx-auto" /> : r.growth === "—" ? <Minus className="w-4 h-4 text-slate-300 mx-auto" /> : r.growth}
                         </td>
                         <td className="p-4 text-center font-semibold text-slate-700">
-                          {r.pro === "✓" || r.pro === "✓ Unlimited AI" ? <span className="flex items-center justify-center gap-1 text-purple-700 font-bold"><Check className="w-4 h-4 text-purple-600" /> Unlimited AI</span> : r.pro === "—" ? <Minus className="w-4 h-4 text-slate-300 mx-auto" /> : r.pro}
+                          {r.pro === "✓" || r.pro === "✓ Unlimited AI" ? <Check className="w-4 h-4 text-emerald-600 mx-auto" /> : r.pro === "—" ? <Minus className="w-4 h-4 text-slate-300 mx-auto" /> : r.pro}
                         </td>
                       </tr>
                     ))}
@@ -935,176 +799,29 @@ export default function SaaSLandingPage() {
       </section>
 
       {/* ── Final CTA Banner (Clean Light SaaS Theme) ── */}
-      <section className="py-20 sm:py-24 px-6 bg-gradient-to-b from-white via-indigo-50/40 to-slate-50 border-t border-slate-200/80 relative text-center overflow-hidden">
-        <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-        
+      <section className="py-20 sm:py-24 px-6 bg-gradient-to-b from-white via-emerald-50/40 to-slate-50 border-t border-slate-200/80 relative text-center overflow-hidden">
         <div className="max-w-4xl mx-auto space-y-6 relative z-10">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 border border-indigo-200/90 text-indigo-700 text-xs font-bold shadow-2xs">
-            <Layers className="w-4 h-4 text-indigo-600" /> Start Your 5-Day Free Trial Today
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/90 text-emerald-700 text-xs font-bold shadow-2xs">
+            <Layers className="w-4 h-4 text-emerald-600" /> Start Your 5-Day Free Trial Today
           </div>
           <h2 className="text-3xl sm:text-5xl font-black text-slate-950 tracking-tight leading-tight">
             Ready to Supercharge Your Social Media?
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 max-w-xl mx-auto leading-relaxed font-normal">
-            Join thousands of creators, brands, and digital agencies using Postfly to create, schedule, and scale their content strategy.
+            Join creators, brands, and digital agencies using Postfly to create, schedule, and scale their content strategy.
           </p>
           <div className="flex flex-col sm:flex-row justify-center gap-3 pt-3">
-            <Link href="/login" className="px-7 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-lg shadow-indigo-600/25 no-underline transition-all flex items-center justify-center gap-2 transform active:scale-98 cursor-pointer">
+            <Link href="/login" className="px-7 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-lg shadow-emerald-600/20 no-underline transition-all flex items-center justify-center gap-2 cursor-pointer">
               Get Started for Free <ArrowRight className="w-4 h-4" />
             </Link>
-            <a href="#pricing" className="px-7 py-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs shadow-2xs no-underline transition-all flex items-center justify-center gap-2 cursor-pointer">
+            <Link href="/pricing" className="px-7 py-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs shadow-2xs no-underline transition-all flex items-center justify-center gap-2 cursor-pointer">
               View Pricing Plans
-            </a>
+            </Link>
           </div>
         </div>
       </section>
 
-      {/* ── ENHANCED ULTRA-MODERN LIGHT FOOTER ── */}
-      <footer className="bg-white text-slate-600 text-xs pt-16 pb-12 px-6 border-t border-slate-200/90">
-        <div className="max-w-7xl mx-auto space-y-12">
-          
-          {/* Top Newsletter & Brand Card */}
-          <div className="bg-slate-50 rounded-2xl border border-slate-200/90 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-2xs">
-            <div className="space-y-2 max-w-xl text-center md:text-left">
-              <div className="flex items-center justify-center md:justify-start gap-2.5">
-                <img src="/postflyLOGO.png" alt="Postfly" className="h-11 sm:h-12 w-auto max-w-[220px] object-contain" />
-                <span className="text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full flex items-center gap-1.5 ml-2">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Systems Operational
-                </span>
-              </div>
-              <p className="text-slate-500 text-xs leading-relaxed font-normal">
-                Subscribe to Postfly Pulse for the latest AI prompt updates, social media growth hacks, and product releases.
-              </p>
-            </div>
-
-            {/* Newsletter Form */}
-            <form onSubmit={handleSubscribe} className="w-full md:w-auto flex items-center gap-2 max-w-md">
-              <div className="relative flex-1">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="email"
-                  required
-                  value={emailInput}
-                  onChange={(e) => setEmailInput(e.target.value)}
-                  placeholder="Enter your email"
-                  className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 text-xs placeholder:text-slate-400 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/10 transition-all shadow-2xs"
-                />
-              </div>
-              <button
-                type="submit"
-                className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition-colors shrink-0 shadow-xs cursor-pointer"
-              >
-                {subscribed ? "Subscribed! ✓" : "Subscribe"}
-              </button>
-            </form>
-          </div>
-
-          {/* 4 Multi-Column Footer Links Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 pt-4">
-            
-            {/* Column 1: Product */}
-            <div className="space-y-3">
-              <h5 className="font-bold text-slate-950 uppercase tracking-wider text-[11px]">Product Capabilities</h5>
-              <ul className="space-y-2 font-normal text-slate-600">
-                <li><a href="#features" className="hover:text-indigo-600 transition-colors">Multi-Platform Publisher</a></li>
-                <li><a href="#features" className="hover:text-indigo-600 transition-colors">Visual Content Calendar</a></li>
-                <li><a href="#ai-tools" className="hover:text-indigo-600 transition-colors">AI Caption Generator</a></li>
-                <li><a href="#features" className="hover:text-indigo-600 transition-colors">Social Inbox & DMs</a></li>
-                <li><a href="#features" className="hover:text-indigo-600 transition-colors">Auto-Reply Comment Bot</a></li>
-                <li><a href="#features" className="hover:text-indigo-600 transition-colors">Analytics & Reporting</a></li>
-                <li><a href="#pricing" className="hover:text-indigo-600 transition-colors">Pricing Plans</a></li>
-              </ul>
-            </div>
-
-            {/* Column 2: Channels Supported */}
-            <div className="space-y-3">
-              <h5 className="font-bold text-slate-950 uppercase tracking-wider text-[11px]">Supported Platforms</h5>
-              <ul className="space-y-2 font-normal text-slate-600">
-                <li className="flex items-center gap-2"><PlatformIcon platform="instagram" className="w-3.5 h-3.5" /><a href="#channels" className="hover:text-indigo-600 transition-colors">Instagram Posts & Reels</a></li>
-                <li className="flex items-center gap-2"><PlatformIcon platform="facebook" className="w-3.5 h-3.5" /><a href="#channels" className="hover:text-indigo-600 transition-colors">Facebook Pages & Groups</a></li>
-                <li className="flex items-center gap-2"><PlatformIcon platform="linkedin" className="w-3.5 h-3.5" /><a href="#channels" className="hover:text-indigo-600 transition-colors">LinkedIn Posts & Articles</a></li>
-                <li className="flex items-center gap-2"><PlatformIcon platform="x" className="w-3.5 h-3.5" /><a href="#channels" className="hover:text-indigo-600 transition-colors">Twitter / X Threads</a></li>
-                <li className="flex items-center gap-2"><PlatformIcon platform="youtube" className="w-3.5 h-3.5" /><a href="#channels" className="hover:text-indigo-600 transition-colors">YouTube Shorts & Videos</a></li>
-                <li className="flex items-center gap-2"><PlatformIcon platform="threads" className="w-3.5 h-3.5" /><a href="#channels" className="hover:text-indigo-600 transition-colors">Threads & Pinterest</a></li>
-              </ul>
-            </div>
-
-            {/* Column 3: Resources & Docs */}
-            <div className="space-y-3">
-              <h5 className="font-bold text-slate-950 uppercase tracking-wider text-[11px]">Resources & Help</h5>
-              <ul className="space-y-2 font-normal text-slate-600">
-                <li><a href="#" className="hover:text-indigo-600 transition-colors">Help Center & FAQs</a></li>
-                <li><a href="#" className="hover:text-indigo-600 transition-colors">API Documentation</a></li>
-                <li><a href="#" className="hover:text-indigo-600 transition-colors">Social Growth Playbook</a></li>
-                <li><a href="#" className="hover:text-indigo-600 transition-colors">API Status Page</a></li>
-                <li><a href="#" className="hover:text-indigo-600 transition-colors">Community Forum</a></li>
-                <li><a href="#" className="hover:text-indigo-600 transition-colors">Security & Compliance</a></li>
-              </ul>
-            </div>
-
-            {/* Column 4: Company & Legal */}
-            <div className="space-y-3">
-              <h5 className="font-bold text-slate-950 uppercase tracking-wider text-[11px]">Company & Legal</h5>
-              <ul className="space-y-2 font-normal text-slate-600">
-                <li><a href="#" className="hover:text-indigo-600 transition-colors">About Postfly</a></li>
-                <li><a href="#" className="hover:text-indigo-600 transition-colors">Contact Support</a></li>
-                <li><Link href="/privacy" className="hover:text-indigo-600 transition-colors">Privacy Policy</Link></li>
-                <li><Link href="/terms" className="hover:text-indigo-600 transition-colors">Terms of Service</Link></li>
-                <li><a href="#" className="hover:text-indigo-600 transition-colors">Refund & Cancellation Policy</a></li>
-              </ul>
-            </div>
-
-          </div>
-
-          {/* Social Platform Badges Bar */}
-          <div className="pt-6 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mr-2">Connect:</span>
-              {["Instagram", "Facebook", "LinkedIn", "YouTube", "Twitter", "Threads", "Pinterest"].map((plat) => (
-                <span key={plat} className="p-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 border border-slate-200 text-slate-600 hover:text-indigo-600 transition-all cursor-pointer">
-                  <PlatformIcon platform={plat} className="w-4 h-4" />
-                </span>
-              ))}
-            </div>
-            
-            <div className="flex items-center gap-2 text-slate-600 font-semibold text-[11px]">
-              <span className="px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200">🇮🇳 INR ₹ (India)</span>
-              <span className="px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200">🔒 SSL Encrypted</span>
-            </div>
-          </div>
-
-          {/* Bottom Copyright */}
-          <div className="pt-6 border-t border-slate-200/80 flex flex-col sm:flex-row justify-between items-center gap-3 text-slate-500 text-[11px]">
-            <span>© 2026 Postfly Inc. All rights reserved.</span>
-            <span>Empowering creators & businesses worldwide with AI social automation.</span>
-          </div>
-
-        </div>
-      </footer>
-
-      {/* ── FLOATING WHATSAPP SUPPORT BUTTON (9511450914) ── */}
-      <a
-        href="https://wa.me/919511450914?text=Hi%20Postfly%20Support,%20I%20have%20a%20query%20about%20your%20social%20media%20plans."
-        target="_blank"
-        rel="noopener noreferrer"
-        className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 bg-[#25D366] hover:bg-[#20ba5a] text-white px-4 py-3 rounded-full shadow-2xl shadow-emerald-500/40 border border-emerald-400/30 transition-all transform hover:scale-105 active:scale-95 no-underline group"
-        title="Chat with Live Support on WhatsApp (9511450914)"
-      >
-        <div className="relative">
-          <svg className="w-6 h-6 fill-current text-white" viewBox="0 0 24 24">
-            <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/>
-          </svg>
-          <span className="absolute -top-1 -right-1 flex h-3 w-3">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-3 w-3 bg-white"></span>
-          </span>
-        </div>
-
-        <div className="flex flex-col text-left">
-          <span className="text-[10px] uppercase font-extrabold tracking-wider text-emerald-100 leading-none">Live Support</span>
-          <span className="text-xs font-black tracking-tight leading-tight">9511450914</span>
-        </div>
-      </a>
+      <PublicFooter />
 
     </div>
   );

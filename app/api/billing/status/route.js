@@ -27,7 +27,7 @@ export async function GET(req) {
       !userPlanLower.includes("trial");
 
     const isPaid = hasPaidHistory || isPaidPlanName;
-    const activePlan = isPaid ? user.plan : "5-Day Trial";
+    const activePlan = isPaid ? (user?.plan || "Active Paid Plan") : "5-Day Trial";
 
     return NextResponse.json({
       success: true,

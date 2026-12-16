@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
+import { getUserById, isAdminUser } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +36,15 @@ export async function POST(req) {
 
 export async function GET(req) {
   try {
+    const userId = req.headers.get("x-user-id");
+    if (!userId || userId === "undefined" || userId === "null") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const currentUser = await getUserById(userId);
+    if (!isAdminUser(currentUser, userId)) {
+      return NextResponse.json({ error: "Access Denied: Admin Privileges Required" }, { status: 403 });
+    }
+
     const client = await clientPromise;
     const db = client.db();
 

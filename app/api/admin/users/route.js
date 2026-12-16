@@ -1,27 +1,24 @@
 import { NextResponse } from "next/server";
-import { getAllUsers, getAdminStats, getUserById, adminUpdateUser, adminCreateUser, adminDeleteUser, addSystemLog } from "@/lib/db";
+import { getAllUsers, getAdminStats, getUserById, adminUpdateUser, adminCreateUser, adminDeleteUser, addSystemLog, isAdminUser } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
+async function requireAdmin(req) {
+  const userId = req.headers.get("x-user-id");
+  if (!userId || userId === "undefined" || userId === "null") {
+    return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
+  }
+  const currentUser = await getUserById(userId);
+  if (!isAdminUser(currentUser, userId)) {
+    return { error: NextResponse.json({ error: "Access Denied: Admin Privileges Required" }, { status: 403 }) };
+  }
+  return { userId, currentUser };
+}
+
 export async function GET(req) {
   try {
-    const userId = req.headers.get("x-user-id");
-    if (!userId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const isRoot = userId === "eb994f0c8e6f7fb4c2629561" || userId === "super_admin";
-    const currentUser = await getUserById(userId);
-    const isAdmin = isRoot || currentUser?.role === "admin" || 
-      (currentUser?.email && (
-        currentUser.email.includes("ansari") || 
-        currentUser.email.includes("saif") || 
-        currentUser.email.includes("admin")
-      ));
-
-    if (!isAdmin) {
-      return NextResponse.json({ error: "Access Denied: Admin Privileges Required" }, { status: 403 });
-    }
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
 
     const [users, stats] = await Promise.all([
       getAllUsers(),
@@ -37,23 +34,8 @@ export async function GET(req) {
 
 export async function PATCH(req) {
   try {
-    const userId = req.headers.get("x-user-id");
-    if (!userId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const isRoot = userId === "eb994f0c8e6f7fb4c2629561" || userId === "super_admin";
-    const currentUser = await getUserById(userId);
-    const isAdmin = isRoot || currentUser?.role === "admin" || 
-      (currentUser?.email && (
-        currentUser.email.includes("ansari") || 
-        currentUser.email.includes("saif") || 
-        currentUser.email.includes("admin")
-      ));
-
-    if (!isAdmin) {
-      return NextResponse.json({ error: "Access Denied: Admin Privileges Required" }, { status: 403 });
-    }
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
 
     const body = await req.json();
     const { targetUserId, updates } = body;
@@ -80,23 +62,8 @@ export async function PATCH(req) {
 
 export async function POST(req) {
   try {
-    const userId = req.headers.get("x-user-id");
-    if (!userId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const isRoot = userId === "eb994f0c8e6f7fb4c2629561" || userId === "super_admin";
-    const currentUser = await getUserById(userId);
-    const isAdmin = isRoot || currentUser?.role === "admin" || 
-      (currentUser?.email && (
-        currentUser.email.includes("ansari") || 
-        currentUser.email.includes("saif") || 
-        currentUser.email.includes("admin")
-      ));
-
-    if (!isAdmin) {
-      return NextResponse.json({ error: "Access Denied: Admin Privileges Required" }, { status: 403 });
-    }
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
 
     const body = await req.json();
     const { name, email, plan, role } = body;
@@ -123,23 +90,8 @@ export async function POST(req) {
 
 export async function DELETE(req) {
   try {
-    const userId = req.headers.get("x-user-id");
-    if (!userId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const isRoot = userId === "eb994f0c8e6f7fb4c2629561" || userId === "super_admin";
-    const currentUser = await getUserById(userId);
-    const isAdmin = isRoot || currentUser?.role === "admin" || 
-      (currentUser?.email && (
-        currentUser.email.includes("ansari") || 
-        currentUser.email.includes("saif") || 
-        currentUser.email.includes("admin")
-      ));
-
-    if (!isAdmin) {
-      return NextResponse.json({ error: "Access Denied: Admin Privileges Required" }, { status: 403 });
-    }
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
 
     const body = await req.json();
     const { targetUserId } = body;

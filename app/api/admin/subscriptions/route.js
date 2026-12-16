@@ -1,18 +1,17 @@
 import { NextResponse } from "next/server";
-import { getAllInvoices, getUserById } from "@/lib/db";
+import { getAllInvoices, getUserById, isAdminUser } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req) {
   try {
     const userIdHeader = req.headers.get("x-user-id");
-    if (userIdHeader) {
-      const requestingUser = await getUserById(userIdHeader);
-      const emailLower = (requestingUser?.email || "").toLowerCase();
-      const isAdmin = requestingUser?.role === "admin" || emailLower.includes("ansari") || emailLower.includes("saif") || emailLower.includes("admin");
-      if (!isAdmin) {
-        return NextResponse.json({ error: "Forbidden. Admin access required." }, { status: 403 });
-      }
+    if (!userIdHeader || userIdHeader === "undefined" || userIdHeader === "null") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const requestingUser = await getUserById(userIdHeader);
+    if (!isAdminUser(requestingUser, userIdHeader)) {
+      return NextResponse.json({ error: "Forbidden. Admin access required." }, { status: 403 });
     }
 
     const invoices = await getAllInvoices();

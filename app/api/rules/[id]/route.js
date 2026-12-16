@@ -8,8 +8,12 @@ export const revalidate = 0;
 
 export async function GET(req, { params }) {
   try {
+    const userId = req.headers.get("x-user-id");
+    if (!userId || userId === "undefined" || userId === "null") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
     const { id } = params;
-    const rule = await getRuleById(id);
+    const rule = await getRuleById(id, userId);
     if (!rule) return NextResponse.json({ error: "Rule not found" }, { status: 404 });
     return NextResponse.json({ rule });
   } catch (error) {
@@ -19,11 +23,17 @@ export async function GET(req, { params }) {
 
 export async function PUT(req, { params }) {
   try {
+    const userId = req.headers.get("x-user-id");
+    if (!userId || userId === "undefined" || userId === "null") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
     const { id } = params;
     const updates = await req.json();
-    const updatedRule = await updateRule(id, updates);
+    const updatedRule = await updateRule(id, updates, userId);
+    if (!updatedRule) return NextResponse.json({ error: "Rule not found" }, { status: 404 });
 
     // Invalidate cache
+    serverCache.revalidateTag(`user:${userId}`);
     serverCache.revalidateTag("rules");
 
     return NextResponse.json({ rule: updatedRule });
@@ -34,10 +44,18 @@ export async function PUT(req, { params }) {
 
 export async function DELETE(req, { params }) {
   try {
+    const userId = req.headers.get("x-user-id");
+    if (!userId || userId === "undefined" || userId === "null") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
     const { id } = params;
-    await deleteRule(id);
+    const res = await deleteRule(id, userId);
+    if (res?.deletedCount === 0) {
+      return NextResponse.json({ error: "Rule not found" }, { status: 404 });
+    }
 
     // Invalidate cache
+    serverCache.revalidateTag(`user:${userId}`);
     serverCache.revalidateTag("rules");
 
     return NextResponse.json({ success: true });

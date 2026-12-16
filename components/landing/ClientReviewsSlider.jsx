@@ -7,7 +7,7 @@ import {
   Quote, 
   ChevronLeft, 
   ChevronRight, 
-  Sparkles, 
+  Zap as Sparkles, 
   TrendingUp, 
   ShieldCheck, 
   HeartHandshake,
@@ -29,7 +29,7 @@ export default function ClientReviewsSlider() {
       company: "Zeeshan Organics",
       category: "ecommerce",
       avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80",
-      quote: "Postfly completely transformed our social selling. Automated comment-to-DM triggers generated ₹3.4L in sales within our first month alone.",
+      quote: "Postflyr completely transformed our social selling. Automated comment-to-DM triggers generated ₹3.4L in sales within our first month alone.",
       rating: 5,
       impact: "+₹3.4L Sales in 30 Days",
       channels: "Instagram + Facebook",
@@ -57,7 +57,7 @@ export default function ClientReviewsSlider() {
       company: "Rajesh Foods & Sweets",
       category: "retail",
       avatar: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=300&q=80",
-      quote: "Our festival campaigns went viral across Instagram, Facebook, and YouTube Shorts simultaneously. Postfly made scheduling effortless.",
+      quote: "Our festival campaigns went viral across Instagram, Facebook, and YouTube Shorts simultaneously. Postflyr made scheduling effortless.",
       rating: 5,
       impact: "1.2M Organic Views",
       channels: "Instagram + YouTube",
@@ -99,7 +99,7 @@ export default function ClientReviewsSlider() {
       company: "Creator Scale Academy",
       category: "creators",
       avatar: "https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=300&q=80",
-      quote: "Postfly is the backbone of my personal brand. I schedule YouTube Shorts, LinkedIn articles, and Instagram Reels all in one go.",
+      quote: "Postflyr is the backbone of my personal brand. I schedule YouTube Shorts, LinkedIn articles, and Instagram Reels all in one go.",
       rating: 5,
       impact: "+180% Community Reach",
       channels: "LinkedIn + YouTube + Reels",
@@ -223,16 +223,16 @@ export default function ClientReviewsSlider() {
             </div>
             <span className="font-bold text-slate-900">4.9 / 5.0</span>
             <span className="text-slate-300">•</span>
-            <span className="text-indigo-600 font-semibold">2,400+ Verified Client Reviews</span>
+            <span className="text-emerald-700 font-semibold">2,400+ Verified Client Reviews</span>
           </div>
 
           {/* Main Title */}
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-tight">
-            Loved by Growing <span className="bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent">Brands & Creators</span>
+            Loved by Growing <span className="text-emerald-600">Brands &amp; Creators</span>
           </h2>
 
           <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto font-normal leading-relaxed">
-            See how founders, agencies, and social media managers automate publishing, engage audiences, and scale organic reach with Postfly.
+            See how founders, agencies, and social media managers automate publishing, engage audiences, and scale organic reach with Postflyr.
           </p>
 
           {/* Category Filter Pills */}
@@ -243,7 +243,7 @@ export default function ClientReviewsSlider() {
                 onClick={() => setSelectedCategory(cat.id)}
                 className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-200 cursor-pointer ${
                   selectedCategory === cat.id
-                    ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/25 border border-indigo-500 scale-105"
+                    ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/20 border border-emerald-500"
                     : "bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200/80 shadow-xs"
                 }`}
               >
@@ -354,11 +354,18 @@ export default function ClientReviewsSlider() {
 
 // ── Single Review Card Component ──
 function ReviewCard({ review }) {
+  const initials = (review.name || "PF")
+    .split(/\s+/)
+    .map((n) => n[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
   return (
-    <div className="w-[340px] sm:w-[390px] shrink-0 p-6 rounded-2xl bg-white border border-slate-200/90 hover:border-indigo-400 shadow-sm hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1.5 flex flex-col justify-between space-y-4 group relative overflow-hidden">
+    <div className="w-[340px] sm:w-[390px] shrink-0 p-6 rounded-2xl bg-white border border-slate-200/90 hover:border-emerald-400 shadow-sm hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 flex flex-col justify-between space-y-4 group relative overflow-hidden">
       
       {/* Top Subtle Gradient Accent Line on Hover */}
-      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 
       {/* Card Header: Rating Stars + Impact Pill */}
       <div className="flex items-center justify-between gap-2">
@@ -377,7 +384,7 @@ function ReviewCard({ review }) {
 
       {/* Quote Body */}
       <div className="relative py-1">
-        <Quote className="w-6 h-6 text-indigo-100 absolute -top-2 -left-1 pointer-events-none group-hover:text-indigo-200 transition-colors" />
+        <Quote className="w-6 h-6 text-emerald-100 absolute -top-2 -left-1 pointer-events-none group-hover:text-emerald-200 transition-colors" />
         <p className="text-xs sm:text-[13.5px] text-slate-600 font-normal leading-relaxed pl-3 group-hover:text-slate-900 transition-colors">
           "{review.quote}"
         </p>
@@ -387,12 +394,9 @@ function ReviewCard({ review }) {
       <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <div className="relative shrink-0">
-            <img 
-              src={review.avatar} 
-              alt={review.name}
-              className="w-10 h-10 rounded-full object-cover ring-2 ring-indigo-100 group-hover:ring-indigo-300 transition-all"
-              loading="lazy"
-            />
+            <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center ring-2 ring-emerald-50 group-hover:ring-emerald-200 transition-all">
+              {initials}
+            </div>
             {review.verified && (
               <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center ring-2 ring-white" title="Verified Client">
                 <CheckCircle2 className="w-3.5 h-3.5 fill-emerald-500 text-white" />
@@ -400,7 +404,7 @@ function ReviewCard({ review }) {
             )}
           </div>
           <div className="min-w-0">
-            <h4 className="text-xs font-bold text-slate-900 truncate group-hover:text-indigo-600 transition-colors">
+            <h4 className="text-xs font-bold text-slate-900 truncate group-hover:text-emerald-700 transition-colors">
               {review.name}
             </h4>
             <p className="text-[11px] text-slate-500 truncate">
@@ -410,7 +414,7 @@ function ReviewCard({ review }) {
         </div>
 
         {/* Channels Tag */}
-        <span className="shrink-0 text-[10px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2.5 py-1 rounded-md">
+        <span className="shrink-0 text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2.5 py-1 rounded-md">
           {review.channels}
         </span>
       </div>

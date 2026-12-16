@@ -9,11 +9,12 @@ export const revalidate = 0;
 export async function GET(req) {
   try {
     let userId = req.headers.get("x-user-id");
-    if (!userId || userId === "undefined" || userId === "null") {
-      userId = null;
+    if (!userId || userId === "undefined" || userId === "null" || !userId.trim()) {
+      return NextResponse.json({ error: "Unauthorized", rules: [] }, { status: 401 });
     }
+    userId = userId.trim();
 
-    const cacheKey = `rules:${userId || 'all'}`;
+    const cacheKey = `rules:${userId}`;
     const cachedRules = serverCache.get(cacheKey);
     if (cachedRules) {
       return NextResponse.json({ rules: cachedRules, cached: true }, {

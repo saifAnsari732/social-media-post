@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb, getAdAccounts, getAdCampaigns, upsertAdCampaign, removeAdCampaign, getUserById } from "@/lib/db";
+import { getAdAccounts, getAdCampaigns, upsertAdCampaign, removeAdCampaign, getUserById } from "@/lib/db";
 import clientPromise from "@/lib/mongodb";
 
 export const dynamic = "force-dynamic";
@@ -10,8 +10,9 @@ export async function GET(req) {
     const accountId = searchParams.get("accountId");
     let userId = req.headers.get("x-user-id") || searchParams.get("userId") || null;
     if (userId === "undefined" || userId === "null" || !userId?.trim()) {
-      userId = null;
+      return NextResponse.json({ error: "Unauthorized", campaigns: [] }, { status: 401 });
     }
+    userId = userId.trim();
 
     if (!accountId) {
       return NextResponse.json({ success: true, campaigns: [] });

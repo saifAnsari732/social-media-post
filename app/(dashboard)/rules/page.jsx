@@ -63,11 +63,15 @@ export default function RulesPage() {
     const newStatus = currentStatus === 'active' ? 'paused' : 'active';
     try {
       setRules(rules.map(r => r._id === ruleId ? { ...r, status: newStatus } : r));
-      await fetch(`/api/rules/${ruleId}`, {
+      const res = await fetch(`/api/rules/${ruleId}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-id": user?.userId || ""
+        },
         body: JSON.stringify({ status: newStatus })
       });
+      if (!res.ok) throw new Error("Failed");
       toast.success(`Rule ${newStatus === 'active' ? 'Activated' : 'Paused'}`);
     } catch (err) {
       console.error("Failed to toggle status", err);
@@ -79,9 +83,11 @@ export default function RulesPage() {
   async function deleteRule(ruleId, ruleName) {
     if (!confirm(`Are you sure you want to delete "${ruleName}"?`)) return;
     try {
-      await fetch(`/api/rules/${ruleId}`, {
-        method: "DELETE"
+      const res = await fetch(`/api/rules/${ruleId}`, {
+        method: "DELETE",
+        headers: { "x-user-id": user?.userId || "" }
       });
+      if (!res.ok) throw new Error("Failed");
       setRules(rules.filter(r => r._id !== ruleId));
       toast.success("Rule deleted successfully");
     } catch (err) {
@@ -118,9 +124,9 @@ export default function RulesPage() {
 
         <Link 
           href="/rules/new"
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs shadow-indigo-600/20 hover:shadow-indigo-600/35 transition-all no-underline cursor-pointer active:scale-[0.98]"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs shadow-indigo-600/20 hover:shadow-indigo-600/35 transition-all no-underline cursor-pointer active:scale-[0.98] whitespace-nowrap shrink-0"
         >
-          <Plus className="w-4 h-4 stroke-[2.5]" /> Create Automation Rule
+          <Plus className="w-4 h-4 stroke-[2.5] shrink-0" /> Create Automation Rule
         </Link>
       </div>
 

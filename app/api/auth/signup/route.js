@@ -14,11 +14,19 @@ export async function POST(req) {
 
     const user = await registerUser({ name, email, password });
 
-    return NextResponse.json({
+    const res = NextResponse.json({
       success: true,
       message: "Account created successfully!",
       user
     }, { status: 201 });
+    if (user?.userId) {
+      res.cookies.set("postfly_uid", user.userId, {
+        path: "/",
+        sameSite: "lax",
+        maxAge: 60 * 60 * 24 * 30
+      });
+    }
+    return res;
 
   } catch (error) {
     console.error("Signup Error:", error);

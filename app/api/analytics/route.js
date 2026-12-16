@@ -10,11 +10,12 @@ export const revalidate = 0;
 export async function GET(req) {
   try {
     let userId = req.headers.get("x-user-id");
-    if (!userId || userId === "undefined" || userId === "null") {
-      userId = null;
+    if (!userId || userId === "undefined" || userId === "null" || !userId.trim()) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+    userId = userId.trim();
 
-    const cacheKey = `analytics:${userId || 'all'}`;
+    const cacheKey = `analytics:${userId}`;
     const cachedAnalytics = serverCache.get(cacheKey);
     if (cachedAnalytics) {
       return NextResponse.json(cachedAnalytics, {
@@ -59,12 +60,7 @@ export async function GET(req) {
       totalFollowers += (acc.followers || acc.followersCount || 1250);
     });
 
-    // If no followers yet, default to active channel estimation
-    if (totalFollowers === 0) {
-      totalFollowers = Math.max(accounts.length * 2400, 1200);
-    }
-
-    const totalReach = publishedCount > 0 ? (totalFollowers * 0.45 * publishedCount) : Math.round(totalFollowers * 0.35);
+    const totalReach = accounts.length === 0 ? 0 : (publishedCount > 0 ? (totalFollowers * 0.45 * publishedCount) : Math.round(totalFollowers * 0.35));
     const totalEngagement = Math.round(totalReach * 0.082) + totalRepliesSent + (conversations.length * 3);
     const totalImpressions = Math.round(totalReach * 1.8);
 

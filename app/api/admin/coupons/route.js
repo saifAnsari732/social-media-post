@@ -1,26 +1,24 @@
 import { NextResponse } from "next/server";
-import { getAllCoupons, createCoupon, updateCoupon, deleteCoupon, getUserById } from "@/lib/db";
+import { getAllCoupons, createCoupon, updateCoupon, deleteCoupon, getUserById, isAdminUser } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
+async function requireAdmin(req) {
+  const userId = req.headers.get("x-user-id");
+  if (!userId || userId === "undefined" || userId === "null") {
+    return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
+  }
+  const currentUser = await getUserById(userId);
+  if (!isAdminUser(currentUser, userId)) {
+    return { error: NextResponse.json({ error: "Access Denied: Admin Privileges Required" }, { status: 403 }) };
+  }
+  return { userId, currentUser };
+}
+
 export async function GET(req) {
   try {
-    const userId = req.headers.get("x-user-id");
-    if (!userId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const currentUser = await getUserById(userId);
-    const isAdmin = currentUser?.role === "admin" || 
-      (currentUser?.email && (
-        currentUser.email.includes("ansari") || 
-        currentUser.email.includes("saif") || 
-        currentUser.email.includes("admin")
-      ));
-
-    if (!isAdmin) {
-      return NextResponse.json({ error: "Access Denied: Admin Privileges Required" }, { status: 403 });
-    }
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
 
     const coupons = await getAllCoupons();
     return NextResponse.json({ success: true, coupons });
@@ -32,22 +30,8 @@ export async function GET(req) {
 
 export async function POST(req) {
   try {
-    const userId = req.headers.get("x-user-id");
-    if (!userId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const currentUser = await getUserById(userId);
-    const isAdmin = currentUser?.role === "admin" || 
-      (currentUser?.email && (
-        currentUser.email.includes("ansari") || 
-        currentUser.email.includes("saif") || 
-        currentUser.email.includes("admin")
-      ));
-
-    if (!isAdmin) {
-      return NextResponse.json({ error: "Access Denied: Admin Privileges Required" }, { status: 403 });
-    }
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
 
     const body = await req.json();
     if (!body.code) {
@@ -67,22 +51,8 @@ export async function POST(req) {
 
 export async function PATCH(req) {
   try {
-    const userId = req.headers.get("x-user-id");
-    if (!userId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const currentUser = await getUserById(userId);
-    const isAdmin = currentUser?.role === "admin" || 
-      (currentUser?.email && (
-        currentUser.email.includes("ansari") || 
-        currentUser.email.includes("saif") || 
-        currentUser.email.includes("admin")
-      ));
-
-    if (!isAdmin) {
-      return NextResponse.json({ error: "Access Denied: Admin Privileges Required" }, { status: 403 });
-    }
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
 
     const body = await req.json();
     const { couponId, updates } = body;
@@ -100,22 +70,8 @@ export async function PATCH(req) {
 
 export async function DELETE(req) {
   try {
-    const userId = req.headers.get("x-user-id");
-    if (!userId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const currentUser = await getUserById(userId);
-    const isAdmin = currentUser?.role === "admin" || 
-      (currentUser?.email && (
-        currentUser.email.includes("ansari") || 
-        currentUser.email.includes("saif") || 
-        currentUser.email.includes("admin")
-      ));
-
-    if (!isAdmin) {
-      return NextResponse.json({ error: "Access Denied: Admin Privileges Required" }, { status: 403 });
-    }
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
 
     const { searchParams } = new URL(req.url);
     const couponId = searchParams.get("couponId");
