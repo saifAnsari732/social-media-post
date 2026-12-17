@@ -30,7 +30,7 @@ async function handle(req,action) {
     if (!auth.organizationId) return json({error:"Workspace required."},403);
     const callback = process.env.GOOGLE_ADS_REDIRECT_URI;
     if (!process.env.DATABASE_URL || !process.env.GOOGLE_ADS_CLIENT_ID || !process.env.GOOGLE_ADS_CLIENT_SECRET ||
-        !process.env.GOOGLE_ADS_DEVELOPER_TOKEN || !callback ||
+        !callback ||
         (process.env.NODE_ENV === "production" && !process.env.ENCRYPTION_MASTER_KEY && !process.env.TOKEN_ENCRYPTION_KEY)) {
       throw new Error("Google Ads server configuration is incomplete.");
     }

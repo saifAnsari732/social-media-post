@@ -14,3 +14,18 @@ test("Google Ads requests use the developer token, scoped account path, and GAQL
   assert.equal(data.results[0].campaign.id,"1");
   await assert.rejects(adsRequest("customers/../invalid","access",null,null,()=>assert.fail("Unexpected network call")),/Invalid/);
 });
+
+test("Google Ads requests support Cloud project access without a developer token", async () => {
+  const previous = process.env.GOOGLE_ADS_DEVELOPER_TOKEN;
+  delete process.env.GOOGLE_ADS_DEVELOPER_TOKEN;
+  try {
+    await adsRequest("customers:listAccessibleCustomers", "access", null, null, async (_url, options) => {
+      assert.equal(options.headers.Authorization, "Bearer access");
+      assert.equal("developer-token" in options.headers, false);
+      return Response.json({ resourceNames: [] });
+    });
+  } finally {
+    if (previous === undefined) delete process.env.GOOGLE_ADS_DEVELOPER_TOKEN;
+    else process.env.GOOGLE_ADS_DEVELOPER_TOKEN = previous;
+  }
+});
