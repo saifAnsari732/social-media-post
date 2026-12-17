@@ -1,0 +1,16 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { adsRequest } from "../lib/googleAds.mjs";
+
+test("Google Ads requests use the developer token, scoped account path, and GAQL payload", async () => {
+  process.env.GOOGLE_ADS_DEVELOPER_TOKEN = "test-developer-token";
+  const data = await adsRequest("customers/1234567890/googleAds:search","access",{query:"SELECT campaign.id FROM campaign"},null,async (url,options)=>{
+    assert.equal(url,"https://googleads.googleapis.com/v26/customers/1234567890/googleAds:search");
+    assert.equal(options.headers.Authorization,"Bearer access");
+    assert.equal(options.headers["developer-token"],"test-developer-token");
+    assert.equal(options.method,"POST");
+    return Response.json({results:[{campaign:{id:"1"}}]});
+  });
+  assert.equal(data.results[0].campaign.id,"1");
+  await assert.rejects(adsRequest("customers/../invalid","access",null,null,()=>assert.fail("Unexpected network call")),/Invalid/);
+});

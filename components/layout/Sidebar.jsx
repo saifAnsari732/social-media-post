@@ -142,6 +142,7 @@ export default function Sidebar({
       title: "PERFORMANCE",
       items: [
         { name: "Analytics", href: "/analytics", icon: BarChart3 },
+        { name: "Google Ads", href: "/google-ads", icon: BarChart3 },
         { name: "Google My Business", href: "/gmb", icon: MapPin }
       ]
     },

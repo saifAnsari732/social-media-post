@@ -1,5 +1,7 @@
 # Meta social workspace
 
+The read-only Google Ads workspace lives at `/google-ads`. Configure `GOOGLE_ADS_CLIENT_ID`, `GOOGLE_ADS_CLIENT_SECRET`, `GOOGLE_ADS_DEVELOPER_TOKEN`, and `GOOGLE_ADS_REDIRECT_URI` on the server. Register the exact HTTPS callback ending in `/api/google-ads/callback` with the Google OAuth client. The OAuth client must allow the Google Ads scope and the developer token must have access to the relevant Google Ads accounts. The current workspace lists directly accessible customers and up to 100 campaigns for the last 30 days. See [Google Ads OAuth](https://developers.google.com/google-ads/api/docs/oauth/overview) and [API release notes](https://developers.google.com/google-ads/api/docs/release-notes).
+
 ## Scheduled publishing
 
 Set the same random `SCHEDULE_DISPATCH_SECRET` of at least 32 bytes on the web server and the publishing worker. Set `SCHEDULE_DISPATCH_ORIGIN` on the worker to the app's HTTPS origin and run `npm run social:schedule` as a supervised process. It polls for due posts about every 15 seconds. The worker needs the same running web app and MongoDB-backed workspace used by the composer.
