@@ -3,6 +3,7 @@ import { upsertAccount, upsertAdAccount } from "@/lib/db";
 import { serverCache } from "@/lib/cache";
 import { consumeOAuthState, auditSocialConnection } from "@/lib/security/socialIntegration";
 import { graphList } from "@/lib/social/meta.mjs";
+import { GET as googleAdsCallback } from "@/app/api/google-ads/[action]/route";
 
 function getPublicOrigin(req) {
   const proto = req?.headers?.get("x-forwarded-proto") || (req?.nextUrl?.protocol ? req.nextUrl.protocol.replace(":", "") : "https");
@@ -518,6 +519,12 @@ async function fetchAllLinkedInOrganizations(accessToken, personalSub = null) {
 
 export async function GET(req, { params }) {
   const { provider } = params;
+  // A registered Google redirect URI can serve both flows. Only dispatch when
+  // the browser's Ads cookie matches the single-use Ads state parameter.
+  const adsState = req.cookies.get("google_ads_oauth")?.value;
+  if (provider === "youtube" && adsState && adsState === req.nextUrl.searchParams.get("state")) {
+    return googleAdsCallback(req, { params: { action: "callback" } });
+  }
   if (provider === "tiktok") return NextResponse.json({ error:"This integration is no longer available." },{ status:410 });
   const code = req.nextUrl.searchParams.get("code");
   const stateParam = req.nextUrl.searchParams.get("state");

@@ -48,7 +48,7 @@ async function handle(req,action) {
         response_type:"code",scope:googleAdsScope,access_type:"offline",prompt:"consent",state:state.stateToken,
         code_challenge:state.codeChallenge,code_challenge_method:"S256"});
       const response = NextResponse.redirect(authorize);
-      response.cookies.set("google_ads_oauth",state.stateToken,{ httpOnly:true,secure:origin.startsWith("https:"),sameSite:"lax",path:"/api/google-ads/callback",maxAge:600 });
+      response.cookies.set("google_ads_oauth",state.stateToken,{ httpOnly:true,secure:origin.startsWith("https:"),sameSite:"lax",path:"/api",maxAge:600 });
       return response;
     }
     if (action === "callback") {
@@ -65,7 +65,7 @@ async function handle(req,action) {
         $set:{refreshToken:encryptSecret(token.refresh_token),connectedAt:new Date()}
       },{upsert:true});
       const response = redirect(origin,"Google Ads connected.");
-      response.cookies.set("google_ads_oauth","",{path:"/api/google-ads/callback",maxAge:0});
+      response.cookies.set("google_ads_oauth","",{path:"/api",maxAge:0});
       return response;
     }
     const connection = await collection.findOne(filter);
