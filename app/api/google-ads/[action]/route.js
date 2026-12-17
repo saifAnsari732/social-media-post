@@ -4,18 +4,27 @@ import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
 import { createOAuthState,consumeOAuthState } from "@/lib/security/socialIntegration";
 import { encryptSecret,decryptSecret } from "@/lib/security/crypto";
-import { adsCustomers,adsRequest,googleAdsToken,googleAdsScope } from "@/lib/googleAds.mjs";
+import { adsCustomers,adsRequest,googleAdsToken,googleAdsScope,pausedSearchCampaign } from "@/lib/googleAds.mjs";
 
 export const dynamic = "force-dynamic";
 const json = (body,status=200)=>NextResponse.json(body,{ status,headers:{"Cache-Control":"no-store"} });
 const redirect = (origin,message)=>NextResponse.redirect(new URL(`/google-ads?message=${encodeURIComponent(message)}`,origin));
 
 export async function GET(req,{params}) {
-  const action = params.action;
-  if (!["connect","callback","accounts","campaigns"].includes(action)) return json({error:"Not found"},404);
+  if (!["connect","callback","accounts","campaigns"].includes(params.action)) return json({error:"Not found"},404);
+  return handle(req,params.action);
+}
+
+export async function POST(req,{params}) {
+  if (!["create-campaign","sync-leads"].includes(params.action)) return json({error:"Not found"},404);
+  return handle(req,params.action);
+}
+
+async function handle(req,action) {
   const linking = ["connect","callback"].includes(action);
+  const writing = req.method === "POST";
   try {
-    const auth = await requireAuth(req,{ permission:linking ? PERMISSIONS.MANAGE_INTEGRATIONS : PERMISSIONS.READ });
+    const auth = await requireAuth(req,{ permission:linking || writing ? PERMISSIONS.MANAGE_INTEGRATIONS : PERMISSIONS.READ });
     if (auth.error) return auth.error;
     if (!auth.organizationId) return json({error:"Workspace required."},403);
     const callback = process.env.GOOGLE_ADS_REDIRECT_URI;
@@ -25,9 +34,11 @@ export async function GET(req,{params}) {
       throw new Error("Google Ads server configuration is incomplete.");
     }
     const origin = new URL(callback).origin;
+    if (writing && req.headers.get("origin") !== origin) return json({error:"Invalid request origin."},403);
     const url = new URL(req.url);
     const filter = { organizationId:auth.organizationId,userId:auth.userId };
-    const collection = (await clientPromise).db("postfly").collection("google_ads_connections");
+    const db = (await clientPromise).db("postfly");
+    const collection = db.collection("google_ads_connections");
     if (action === "connect") {
       const state = await createOAuthState({ ...filter,provider:"google_ads" });
       const authorize = new URL("https://accounts.google.com/o/oauth2/v2/auth");
@@ -56,16 +67,55 @@ export async function GET(req,{params}) {
       return response;
     }
     const connection = await collection.findOne(filter);
-    if (!connection) return json({connected:false,items:[]});
+    if (!connection) return writing ? json({error:"Connect Google Ads first."},409) : json({connected:false,items:[]});
     const token = await googleAdsToken({grant_type:"refresh_token",refresh_token:decryptSecret(connection.refreshToken)});
     const customers = await adsCustomers(token.access_token);
     if (action === "accounts") {
       return json({connected:true,items:customers.map(({id,name,manager}) => ({id,name,manager}))});
     }
-    const id = url.searchParams.get("customer");
+    const input = writing ? await req.json().catch(() => null) : null;
+    if (writing && !input) return json({error:"Invalid request body."},400);
+    const id = writing ? input.customer : url.searchParams.get("customer");
     const customer = customers.find(account => account.id === id);
     if (!customer) return json({error:"Google Ads customer is not accessible."},403);
-    if (customer.manager) return json({error:"Select a client account to view campaigns."},400);
+    if (customer.manager) return json({error:"Select a Google Ads client account."},400);
+    if (action === "create-campaign") {
+      if (input.confirmNonPolitical !== true) return json({error:"Confirm that this campaign contains no EU political advertising."},400);
+      let mutation;
+      try {
+        mutation = pausedSearchCampaign(id,input.name,input.dailyBudget);
+      } catch (error) {
+        return json({error:error.message},400);
+      }
+      const result = await adsRequest(`customers/${id}/googleAds:mutate`,token.access_token,mutation,customer.loginCustomerId);
+      return json({campaign:result.mutateOperationResponses?.[1]?.campaignResult?.resourceName},201);
+    }
+    if (action === "sync-leads") {
+      const leads = db.collection("google_ads_leads");
+      let pageToken;
+      let imported = 0;
+      do {
+        const page = await adsRequest(`customers/${id}/googleAds:search`,token.access_token,{
+          query:"SELECT lead_form_submission_data.resource_name, lead_form_submission_data.campaign, lead_form_submission_data.submission_date_time, lead_form_submission_data.lead_form_submission_fields, lead_form_submission_data.custom_lead_form_submission_fields FROM lead_form_submission_data",
+          ...(pageToken ? {pageToken} : {})
+        },customer.loginCustomerId);
+        for (const {leadFormSubmissionData: lead} of page.results || []) {
+          if (!lead?.resourceName?.startsWith(`customers/${id}/leadFormSubmissionData/`)) continue;
+          const saved = await leads.updateOne({
+            _id:`${auth.organizationId}:${lead.resourceName}`,
+            organizationId:auth.organizationId
+          },{
+            $setOnInsert:{
+              customerId:id,campaign:lead.campaign || null,submittedAt:lead.submissionDateTime || null,
+              payload:encryptSecret(JSON.stringify(lead)),importedAt:new Date()
+            }
+          },{upsert:true});
+          imported += saved.upsertedCount;
+        }
+        pageToken = page.nextPageToken;
+      } while (pageToken);
+      return json({imported});
+    }
     const data = await adsRequest(`customers/${id}/googleAds:search`,token.access_token,{
       query:"SELECT campaign.id, campaign.name, campaign.status, metrics.impressions, metrics.clicks, metrics.cost_micros, customer.currency_code FROM campaign WHERE segments.date DURING LAST_30_DAYS LIMIT 100"
     },customer.loginCustomerId);

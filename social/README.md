@@ -1,6 +1,8 @@
 # Meta social workspace
 
-The read-only Google Ads workspace lives at `/google-ads`. Configure `GOOGLE_ADS_CLIENT_ID`, `GOOGLE_ADS_CLIENT_SECRET`, `GOOGLE_ADS_DEVELOPER_TOKEN`, and `GOOGLE_ADS_REDIRECT_URI` on the server. Register the exact HTTPS callback ending in `/api/google-ads/callback` with the Google OAuth client. The OAuth client must allow the Google Ads scope and the developer token must have access to the relevant Google Ads accounts. The current workspace lists directly accessible customers and up to 100 campaigns for the last 30 days. See [Google Ads OAuth](https://developers.google.com/google-ads/api/docs/oauth/overview) and [API release notes](https://developers.google.com/google-ads/api/docs/release-notes).
+The Google Ads workspace lives at `/google-ads`. Configure `GOOGLE_ADS_CLIENT_ID`, `GOOGLE_ADS_CLIENT_SECRET`, `GOOGLE_ADS_DEVELOPER_TOKEN`, and `GOOGLE_ADS_REDIRECT_URI` on the server. Register the exact HTTPS callback ending in `/api/google-ads/callback` with the Google OAuth client. The OAuth client must allow the Google Ads scope and the developer token must have access to the relevant Google Ads accounts.
+
+The workspace lists directly accessible customers and clients under accessible manager accounts. Users with integration management permission can create paused Search campaigns with a daily budget in the account currency, then configure ads and activate the campaign in Google Ads. The same permission allows on-demand import of available lead form submissions. The import stores encrypted payloads in `google_ads_leads` and deduplicates submissions within each workspace. See [Google Ads OAuth](https://developers.google.com/google-ads/api/docs/oauth/overview) and [API release notes](https://developers.google.com/google-ads/api/docs/release-notes).
 
 ## Scheduled publishing
 
