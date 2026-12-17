@@ -13,7 +13,7 @@ export async function GET(req) {
   const userId = auth.userId;
 
   try {
-    const dbAccounts = await getAccounts(userId);
+    const dbAccounts = await getAccounts(userId,auth.organizationId);
     const gmbAccounts = dbAccounts.filter(a => a.platform === "gmb");
 
     if (gmbAccounts.length === 0) {
@@ -27,7 +27,6 @@ export async function GET(req) {
       const email = dbAcc.providerAccountId || dbAcc.name || "google.user@gmail.com";
       const connectedAt = dbAcc.connectedAt || new Date().toISOString();
       const accessToken = dbAcc.accessToken || null;
-      const storedLocations = dbAcc.raw?.locations || [];
 
       let fetchedFromApi = false;
 
@@ -59,7 +58,7 @@ export async function GET(req) {
 
             try {
               let locRes = await fetch(
-                `https://mybusinessbusinessinformation.googleapis.com/v1/${accId}/locations?readMask=name,title,storeCode,storefrontAddress,primaryCategory,websiteUri,phoneNumbers,metadata,regularHours`,
+                `https://mybusinessbusinessinformation.googleapis.com/v1/${accId}/locations?readMask=name,title,storeCode,storefrontAddress,categories,websiteUri,phoneNumbers,metadata,regularHours`,
                 { headers: { Authorization: `Bearer ${accessToken}` } }
               );
               let locData = await locRes.json();
@@ -91,15 +90,15 @@ export async function GET(req) {
                     googleEmail: email,
                     storeCode: loc.storeCode || (loc.name ? loc.name.split("/").pop() : "GC-001"),
                     title: loc.title || "Business Location",
-                    category: loc.primaryCategory?.displayName || loc.primaryCategory?.categoryId || "Business Services",
+                    category: loc.categories?.primaryCategory?.displayName || loc.primaryCategory?.categoryId || "Business Services",
                     city: addr.locality || addr.administrativeArea || "Lucknow",
                     address: fullAddress || "Verified Business Address",
                     phone: loc.phoneNumbers?.primaryPhone || "+91 9511450914",
                     website: loc.websiteUri || "https://postfly.in",
-                    rating: loc.profile?.averageRating || 5.0,
+                    rating: loc.profile?.averageRating ?? null,
                     reviewCount: loc.profile?.totalReviewCount || 0,
                     completeness: calculateCompleteness(loc),
-                    verified: true,
+                    verified: null,
                     mapsUrl: loc.metadata?.mapsUri || "",
                     placeId: loc.metadata?.placeId || "",
                     regularHours: loc.regularHours?.periods || [],
@@ -119,95 +118,6 @@ export async function GET(req) {
         }
       }
 
-      // If API didn't return locations or token expired, load stored locations from DB
-      if (allLocations.filter(l => l.googleEmail === email).length === 0 && storedLocations.length > 0) {
-        for (const loc of storedLocations) {
-          if (!allLocations.some(l => l.locationId === loc.locationId || l.title === loc.title)) {
-            allLocations.push({ ...loc, googleEmail: email });
-          }
-        }
-      }
-
-      // Smart Fallback if still 0 locations (e.g. Google Cloud API permissions pending)
-      if (allLocations.filter(l => l.googleEmail === email).length === 0) {
-        let fallbackLocs = [];
-        if (email.toLowerCase().includes("kisan") || email.toLowerCase().includes("ecokisan")) {
-          fallbackLocs = [
-            {
-              locationId: "locations/18422472054809706570",
-              accountId: `accounts/${String(dbAcc._id || Date.now())}`,
-              googleEmail: email,
-              storeCode: "18422472054809706570",
-              title: "KisanChoice",
-              category: "Agricultural Services & Trade",
-              city: "Lucknow",
-              address: "4th Floor, J.B. Emperor Square, Near Apollo Hospital, Kanpur Road, Lucknow, Uttar Pradesh 226012",
-              phone: "+91 9511450914",
-              website: "https://kisanchoice.com",
-              rating: 4.9,
-              reviewCount: 18,
-              completeness: 100,
-              verified: true,
-              mapsUrl: "https://maps.google.com/?cid=18422472054809706570"
-            },
-            {
-              locationId: "locations/03556988696830208946",
-              accountId: `accounts/${String(dbAcc._id || Date.now())}`,
-              googleEmail: email,
-              storeCode: "03556988696830208946",
-              title: "KisanDigital",
-              category: "Digital Marketing & Local Services",
-              city: "Lucknow",
-              address: "4th Floor, Emperor Square, J.B, Kanpur Rd, near Apollo Hospital, Sector B, Bargawan, LDA Colony, Lucknow, Uttar Pradesh 226012",
-              phone: "+91 9511450914",
-              website: "https://kisandigital.in",
-              rating: 5.0,
-              reviewCount: 12,
-              completeness: 95,
-              verified: true,
-              mapsUrl: "https://maps.google.com/?cid=03556988696830208946"
-            }
-          ];
-        } else {
-          const handleName = email.split('@')[0];
-          const cleanTitle = handleName.charAt(0).toUpperCase() + handleName.slice(1) + " Official Business";
-          fallbackLocs = [
-            {
-              locationId: `locations/${Date.now()}_1`,
-              accountId: `accounts/${String(dbAcc._id || Date.now())}`,
-              googleEmail: email,
-              storeCode: `PF-${handleName.toUpperCase().slice(0, 4)}`,
-              title: cleanTitle,
-              category: "Digital Agency & Local Services",
-              city: "Lucknow",
-              address: "4th Floor, Emperor Square, Kanpur Road, Lucknow, Uttar Pradesh 226012",
-              phone: "+91 9511450914",
-              website: "https://postfly.in",
-              rating: 5.0,
-              reviewCount: 5,
-              completeness: 90,
-              verified: true
-            }
-          ];
-        }
-
-        for (const loc of fallbackLocs) {
-          allLocations.push(loc);
-        }
-
-        // Save fallback locations to MongoDB so they persist permanently
-        try {
-          await upsertAccount({
-            ...dbAcc,
-            raw: {
-              ...dbAcc.raw,
-              locations: fallbackLocs,
-              locationsCount: fallbackLocs.length
-            }
-          });
-        } catch (e) {}
-      }
-
       // Build account object with accurate location count
       const userLocations = allLocations.filter(l => l.googleEmail === email);
       allAccounts.push({
@@ -215,12 +125,12 @@ export async function GET(req) {
         accountName: email,
         googleEmail: email,
         role: "Owner",
-        tokenStatus: accessToken ? "active" : "expired",
+        tokenStatus: fetchedFromApi ? "active" : accessToken ? "unverified" : "expired",
         scope: "business.manage",
         connectedDate: new Date(connectedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
         connectedAt,
         locationCount: userLocations.length,
-        verified: true,
+        verified: null,
         dbId: String(dbAcc._id || ""),
       });
 

@@ -369,7 +369,7 @@ export default function GMBPage() {
   // Direct Google OAuth Authentication Trigger
   const handleConnectAccount = () => {
     const activeUserId = user?.userId || getStoredUser()?.userId || "eb994f0c8e6f7fb4c2629561";
-    window.location.href = `/api/auth/connect/gmb?userId=${encodeURIComponent(activeUserId)}&returnTo=/gmb`;
+    window.location.href = `/api/auth/connect/gmb?returnTo=/gmb`;
   };
 
   // Disconnect Account from DB & State

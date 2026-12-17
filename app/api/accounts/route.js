@@ -4,6 +4,7 @@ import { serverCache } from "@/lib/cache";
 import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
 import { assertTenantOwnership } from "@/lib/security/tenant";
+import { isActiveSocialPlatform } from "@/lib/socialPlatforms.mjs";
 import {
   auditSocialConnection,
   revokeProviderToken,
@@ -24,7 +25,7 @@ export async function GET(req) {
 
   const cachedAccounts = serverCache.get(cacheKey);
   if (cachedAccounts) {
-    return NextResponse.json({ accounts: cachedAccounts, cached: true }, {
+    return NextResponse.json({ accounts:cachedAccounts.filter(account=>isActiveSocialPlatform(account.platform)), cached:true }, {
       headers: {
         "Cache-Control": "private, no-cache, no-store, must-revalidate",
         "X-Cache-Status": "HIT"
@@ -34,7 +35,7 @@ export async function GET(req) {
 
   const dbAccounts = await getAccounts(userId, organizationId);
 
-  const accounts = dbAccounts.map((rawAcc) => {
+  const accounts = dbAccounts.filter(account=>isActiveSocialPlatform(account.platform)).map((rawAcc) => {
     // Strip ALL OAuth access/refresh tokens before mapping for client JS
     const a = sanitizeAccountForClient(rawAcc);
     let followers = a.followers || null;

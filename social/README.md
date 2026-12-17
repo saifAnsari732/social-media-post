@@ -1,5 +1,46 @@
 # Meta social workspace
 
+## Scheduled publishing
+
+Set the same random `SCHEDULE_DISPATCH_SECRET` of at least 32 bytes on the web server and the publishing worker. Set `SCHEDULE_DISPATCH_ORIGIN` on the worker to the app's HTTPS origin and run `npm run social:schedule` as a supervised process. It polls for due posts about every 15 seconds. The worker needs the same running web app and MongoDB-backed workspace used by the composer.
+
+Open and save older scheduled posts with a new future time to enroll them for dispatch. At dispatch, Postflyr checks the creator's current workspace permissions and, if enabled, the current content safety approval. A post held for review can be edited and scheduled again. For an unconfirmed send, check the destination platform before posting again.
+
+TikTok is retired as a publishing destination. Existing history is retained. Scheduled posts that still target a retired account require review and a new selection before dispatch.
+
+## Content safety providers
+
+The composer uses `GEMINI_API_KEY` and the optional `CONTENT_SAFETY_GEMINI_MODEL` for quality, brand, safety, and claims analysis. Workspace administrators can enable specialist scanning in Content Safety settings. That setting permits configured specialist providers to process uploaded media.
+
+Uploads start with Quick Scan, which uses file checks and Gemini without sending media to specialist providers. When specialist scanning is enabled, authors can choose Full Scan for provider checks on the same media. Administrators can require Full Scan for publishing approval. If a Full Scan exists, the gate checks its findings and approval as well, so switching to Quick Scan cannot override a critical result or a request for changes.
+
+Workspace administrators can configure a monthly scan credit limit and action costs in Brand guidelines. A limit of zero leaves scans unmetered. Credits reset at the start of a UTC calendar month. Cached reports use no additional credits. Scans with a usable AI or specialist finding consume credits, and scans that return only local checks release their reservation. Scan credits are an internal workspace allowance.
+
+In Brand guidelines, administrators can set colors, typography, voice, and restricted claims. The Brand reference images section accepts one logo, one product or packaging image, and one visual style image. Each slot accepts a JPEG, PNG, or WebP file up to 512 KB. Reference images are stored in the workspace and included only in the Gemini visual brand analysis. Changes to the guidelines or reference bytes require a fresh scan before the publishing gate can accept an approval.
+
+For findings tied to caption wording, the composer can preview an AI-suggested replacement. Authors choose whether to apply it and can undo the last applied edit while the caption is unchanged. A changed caption needs a new scan and, when required, a new approval.
+
+For an incompatible Instagram feed image, preview the suggested crop or JPEG conversion in the composer. Applying the preview uploads a separate rendition and runs a new scan. The original attachment stays selected if the revised upload fails.
+
+| Check | Server configuration | Coverage |
+| --- | --- | --- |
+| AI-origin estimate | `CONTENT_SAFETY_SIGHTENGINE_USER`, `CONTENT_SAFETY_SIGHTENGINE_SECRET` | Images and supported short MP4 videos |
+| Image and logo matches | `CONTENT_SAFETY_VISION_API_KEY` | Images and the first decoded MP4 frame when FFmpeg is configured |
+| Audio fingerprinting | `CONTENT_SAFETY_ACR_HOST`, `CONTENT_SAFETY_ACR_ACCESS_KEY`, `CONTENT_SAFETY_ACR_SECRET` | First 12 seconds of the first audio track in an MP4 |
+| Media extraction | `CONTENT_SAFETY_FFMPEG_PATH` | Path to the FFmpeg executable on the web server |
+| Video file inspection | `CONTENT_SAFETY_FFPROBE_PATH` | Path to FFprobe for dimensions, duration, codec, frame rate, and audio track presence |
+| Content Credentials verification | `CONTENT_SAFETY_C2PA_OFFLINE_COMMAND`, optional `CONTENT_SAFETY_C2PA_TRUST_PEM` | Absolute path to a network-isolated launcher for C2PA Tool 0.29.1 or newer. The optional trust PEM is a local public-certificate bundle. |
+
+The C2PA launcher must forward file and settings arguments to the CLI and preserve stdout, stderr, and the exit code. Isolate it from the network in production because identity assertions can contain external URLs. The scan disables remote manifests and certificate lookups in its verifier settings. Change `CONTENT_SAFETY_C2PA_POLICY_VERSION` when rotating the verifier or trust bundle so cached reports use the updated policy. A trusted credential verifies the signature and asset binding. Source declarations are presented separately from the AI detector estimate. See [C2PA validation states](https://opensource.contentauthenticity.org/docs/manifest/reading/manifest-validation/) and [C2PA Tool usage](https://github.com/contentauth/c2patool/blob/main/docs/usage.md).
+
+Missing credentials and incomplete provider responses appear as unavailable checks. A similarity result gives the reviewer sources to inspect. Detector confidence is displayed separately from the safety score. The publishing gate is opt-in per workspace.
+
+Set `CONTENT_SAFETY_BACKGROUND=true` on the web server and the scheduled publishing worker to queue hosted-media scans in MongoDB. The worker claims eligible jobs, checks current workspace access, and retries transient failures. Composer users can follow each scan's status, and finished reports remain in workspace scan history. Local file and caption-only scans continue through the synchronous route.
+
+The scanner checks exact duplicates within the current workspace, detects EXIF blocks in supported images, and reads file properties. EXIF presence gives no proof of camera origin. Selected compatibility rules follow [YouTube](https://developers.google.com/youtube/data/reference/rest/v3/videos), [Instagram](https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media), [LinkedIn Images](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/images-api?view=li-lms-2026-07).
+
+Provider references are available in the [Sightengine image guide](https://sightengine.com/docs/ai-generated-image-detection), [Sightengine video guide](https://sightengine.com/docs/ai-generated-video-detection), [Cloud Vision feature list](https://docs.cloud.google.com/vision/docs/features-list), and [ACRCloud identification reference](https://docs.acrcloud.com/reference/identification-api/identification-api).
+
 The dashboard is available at `/social`. It uses Facebook Login with a linked Instagram Professional account. Personal Instagram accounts and Facebook profiles are outside this integration. Existing publishing and scheduling routes remain available.
 
 ## Deployment

@@ -89,11 +89,15 @@ export default function PostsClient({ initialPosts = [] }) {
         body: JSON.stringify({ postId, action: "publish_now" })
       });
       const data = await res.json();
-      if (data.success) {
+      if (data.status === "Awaiting confirmation") {
+        toast("Submitted. Waiting for platform confirmation.");
+        fetchPosts();
+      } else if (data.success) {
         toast.success("Draft published successfully!");
         fetchPosts();
       } else {
-        toast.error("Failed to publish draft.");
+        toast.error(data.error || "Failed to publish draft.");
+        if (data.results) fetchPosts();
       }
     } catch (err) {
       toast.error("Error publishing draft");
@@ -401,10 +405,14 @@ export default function PostsClient({ initialPosts = [] }) {
                             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold text-[11px] border border-slate-300 shadow-2xs hover:bg-slate-200 transition-colors">
                               <Minus className="w-3 h-3" /> Canceled
                             </span>
-                          ) : post.failedCount > 0 && post.successCount === 0 ? (
+                          ) : ["Publishing","Review required","Unconfirmed","Awaiting confirmation"].includes(post.status) ? (
+                            <span title={post.dispatchError || undefined} className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">
+                              {post.status}
+                            </span>
+                          ) : post.status === "Failed" || (post.failedCount > 0 && post.successCount === 0) ? (
                             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 text-rose-700 font-bold text-[11px] border border-rose-300 shadow-2xs hover:bg-rose-100 transition-colors">
                               <XCircle className="w-3.5 h-3.5 text-rose-600" />
-                              Failed ({post.failedCount})
+                              <span title={post.dispatchError || undefined}>Failed{post.failedCount ? ` (${post.failedCount})` : ""}</span>
                             </span>
                           ) : post.failedCount > 0 && post.successCount > 0 ? (
                             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-800 font-bold text-[11px] border border-amber-300 shadow-2xs hover:bg-amber-100 transition-colors">

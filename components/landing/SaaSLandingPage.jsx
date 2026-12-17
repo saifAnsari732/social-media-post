@@ -79,7 +79,7 @@ export default function SaaSLandingPage() {
       num: "01",
       icon: <Send className="w-6 h-6 text-white" />, 
       title: "Multi-Platform Publishing", 
-      desc: "Publish tailored content across Instagram, Facebook, X, LinkedIn, YouTube, TikTok, and Threads simultaneously from one unified composer.",
+      desc: "Publish tailored content across Instagram, Facebook, X, LinkedIn, YouTube, and Threads simultaneously from one unified composer.",
       gradient: "bg-gradient-to-br from-indigo-500 to-blue-600 shadow-indigo-500/25",
       tag: "1-Click Sync",
       highlight: "Unified Composer & Preview"

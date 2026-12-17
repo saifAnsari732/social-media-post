@@ -178,7 +178,7 @@ function AccountsContent({ initialAccounts = [] }) {
     });
     if (allowed) {
       const provider = platformId === "twitter" ? "twitter" : platformId;
-      window.location.href = `/api/auth/connect/${provider}?userId=${activeUser?.userId}`;
+      window.location.href = `/api/auth/connect/${provider}`;
     }
   };
 

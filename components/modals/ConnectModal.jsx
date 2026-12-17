@@ -53,13 +53,13 @@ export default function ConnectModal({ isOpen, onClose, userId, onFinish }) {
   const handleSelectPlatform = (platform) => {
     setSelectedPlatform(platform);
     const provider = platform.id === "twitter" ? "twitter" : platform.id;
-    window.location.href = `/api/auth/connect/${provider}?userId=${userId}`;
+    window.location.href = `/api/auth/connect/${provider}`;
   };
 
   const handleAuthorize = () => {
     if (!selectedPlatform) return;
     const provider = selectedPlatform.id === "twitter" ? "twitter" : selectedPlatform.id;
-    window.location.href = `/api/auth/connect/${provider}?userId=${userId}`;
+    window.location.href = `/api/auth/connect/${provider}`;
   };
 
   const resetModal = () => {

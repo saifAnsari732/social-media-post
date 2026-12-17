@@ -98,7 +98,7 @@ export function middleware(req) {
     }
 
     // 2. Request Size Limit Check for non-upload JSON API routes
-    const isUploadRoute = UPLOAD_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+    const isUploadRoute = pathname === "/api/copyright-scan" || UPLOAD_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix));
     if (!isUploadRoute && ["POST", "PUT", "PATCH"].includes(req.method)) {
       const contentLength = Number(req.headers.get("content-length") || 0);
       if (contentLength > MAX_JSON_API_BYTES) {

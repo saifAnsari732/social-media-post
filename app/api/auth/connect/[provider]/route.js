@@ -21,7 +21,18 @@ function resolveRedirectUri(envUri, origin, fallbackPath) {
 
 export async function GET(req, { params }) {
   const { provider } = params;
+  if (provider === "tiktok") return NextResponse.json({ error:"This integration is no longer available." },{ status:410 });
   const origin = getPublicOrigin(req);
+  try {
+    return await connect(req,provider,origin);
+  } catch (error) {
+    console.error("[OAuth start] Connection initialization failed", { provider, type:error.name });
+    const dest = ["google","gmb"].includes(provider) ? "/gmb" : "/accounts";
+    return NextResponse.redirect(new URL(dest+"?error="+encodeURIComponent("Connection could not start. Contact your workspace administrator if this persists."),origin));
+  }
+}
+
+async function connect(req,provider,origin) {
 
   // Enforce authenticated session & MANAGE_INTEGRATIONS permission (prevents unauthenticated OAuth account linking)
   const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_INTEGRATIONS });
@@ -29,10 +40,15 @@ export async function GET(req, { params }) {
     return NextResponse.redirect(`${origin}/login?error=${encodeURIComponent("Please sign in before connecting social accounts.")}`);
   }
 
+  if (!process.env.DATABASE_URL || (process.env.NODE_ENV === "production" && !process.env.ENCRYPTION_MASTER_KEY && !process.env.TOKEN_ENCRYPTION_KEY)) {
+    const dest = ["google","gmb"].includes(provider) ? "/gmb" : "/accounts";
+    return NextResponse.redirect(new URL(dest+"?error="+encodeURIComponent("OAuth storage or encryption is not configured. Contact your workspace administrator."),origin));
+  }
+
   // Only allow safe relative returnTo paths (prevents open redirect)
   const rawReturnTo = req.nextUrl.searchParams.get("returnTo") || null;
   const safeReturnTo =
-    rawReturnTo && rawReturnTo.startsWith("/") && !rawReturnTo.startsWith("//")
+    rawReturnTo && ["/accounts", "/gmb"].includes(rawReturnTo)
       ? rawReturnTo
       : null;
 
@@ -145,19 +161,10 @@ export async function GET(req, { params }) {
       )}&response_type=code&scope=${encodeURIComponent(
         "boards:read,boards:write,pins:read,pins:write,user_accounts:read"
       )}&state=${state}`;
-    },
-    tiktok: () => {
-      const clientKey = process.env.TIKTOK_CLIENT_KEY || "";
-      if (!clientKey) {
-        return `${origin}/accounts?error=${encodeURIComponent("TikTok Client Key is not configured.")}`;
-      }
-      return `https://www.tiktok.com/v2/auth/authorize?client_key=${clientKey}&redirect_uri=${encodeURIComponent(
-        process.env.TIKTOK_REDIRECT_URI || `${origin}/api/auth/callback/tiktok`
-      )}&response_type=code&state=${state}&scope=video.publish`;
     }
   };
 
   const builder = AUTH_URLS[provider];
-  if (!builder) return NextResponse.json({ error: "Unknown provider" }, { status: 400 });
+  if (!Object.hasOwn(AUTH_URLS, provider) || !builder) return NextResponse.json({ error: "Unknown provider" }, { status: 400 });
   return NextResponse.redirect(builder());
 }

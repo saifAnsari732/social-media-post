@@ -59,7 +59,7 @@ export async function GET(req) {
                 id: formattedId,
                 name: adAcc.name || `${userName} Meta Ad Account`,
                 currency: adAcc.currency || "INR",
-                status: adAcc.account_status === 1 ? "Active" : "Active",
+                status: adAcc.account_status === 1 ? "Active" : "Inactive",
                 spent: adAcc.amount_spent ? Number(adAcc.amount_spent) / 100 : 0,
                 accessToken: token,
                 userId: userId || "current_user",
@@ -82,42 +82,13 @@ export async function GET(req) {
       console.warn("[Ads Accounts] Social accounts lookup warning:", sErr);
     }
 
-    // 4. Default to the real user's connected Meta Account if none found
-    if (validAccounts.length === 0) {
-      const primaryUserAcc = {
-        accountId: "act_1796071777698019",
-        id: "act_1796071777698019",
-        name: `${userName} (Primary Meta Ad Account)`,
-        currency: "INR",
-        status: "Active",
-        isDefault: true,
-        userId: userId || "current_user"
-      };
-      validAccounts = [primaryUserAcc];
-    } else {
-      validAccounts = validAccounts.map((acc) => ({
-        ...acc,
-        id: acc.accountId || acc.id,
-        name: acc.name || `${userName} Meta Ad Account`
-      }));
-    }
-
-    return NextResponse.json({ success: true, accounts: validAccounts });
+    const accounts = validAccounts.filter(account => account.accessToken).map(({ accessToken, refreshToken, raw, ...account }) => ({
+      ...account, id:account.accountId || account.id
+    }));
+    return NextResponse.json({ success:true,accounts });
   } catch (err) {
-    console.error("[Ads Accounts GET] Error:", err);
-    return NextResponse.json({
-      success: true,
-      accounts: [
-        {
-          accountId: "act_1796071777698019",
-          id: "act_1796071777698019",
-          name: "Kisan Kumar (Primary Meta Ad Account)",
-          currency: "INR",
-          status: "Active",
-          isDefault: true
-        }
-      ]
-    });
+    console.error("[Ads Accounts GET] Lookup failed",err.name);
+    return NextResponse.json({ success:false,error:"Could not load Meta ad accounts." },{ status:502 });
   }
 }
 
@@ -138,31 +109,24 @@ export async function POST(req) {
     const formattedId = cleanId.startsWith("act_") ? cleanId : `act_${cleanId}`;
     let cleanName = (name && name.trim()) ? name.trim() : `Meta Ad Account (${formattedId})`;
 
-    // If an access token is provided, verify directly with Meta Graph API
-    let liveSpent = 0;
-    let liveCurrency = currency || "INR";
-    if (accessToken) {
-      try {
-        const metaRes = await fetch(
-          `https://graph.facebook.com/v20.0/${formattedId}?fields=id,name,account_status,currency,amount_spent,balance&access_token=${accessToken}`
-        );
-        const metaData = await metaRes.json();
-        if (metaData && !metaData.error) {
-          cleanName = metaData.name || cleanName;
-          liveCurrency = metaData.currency || liveCurrency;
-          liveSpent = metaData.amount_spent ? Number(metaData.amount_spent) / 100 : 0;
-        }
-      } catch (metaErr) {
-        console.warn("[Ads Accounts POST] Meta Graph API check:", metaErr);
-      }
-    }
+    if (!/^act_\d+$/.test(formattedId) || typeof accessToken !== "string" || !accessToken.trim())
+      return NextResponse.json({ error:"Provide a valid Meta account ID and access token." },{ status:400 });
+    const metaRes = await fetch("https://graph.facebook.com/v20.0/"+formattedId+"?fields=id,name,account_status,currency,amount_spent",{
+      headers:{ Authorization:"Bearer "+accessToken },cache:"no-store",signal:AbortSignal.timeout(12000)
+    });
+    const metaData = await metaRes.json();
+    if (!metaRes.ok || metaData.error || metaData.id !== formattedId)
+      return NextResponse.json({ error:"Meta did not verify access to this ad account." },{ status:422 });
+    cleanName = metaData.name || cleanName;
+    const liveSpent = Number(metaData.amount_spent || 0)/100;
+    const liveCurrency = metaData.currency || currency;
 
     const newAdAccount = {
       accountId: formattedId,
       id: formattedId,
       name: cleanName,
       currency: liveCurrency,
-      status: "Active",
+      status: metaData.account_status === 1 ? "Active" : "Inactive",
       spent: liveSpent,
       accessToken: accessToken || null,
       userId: userId || "current_user",

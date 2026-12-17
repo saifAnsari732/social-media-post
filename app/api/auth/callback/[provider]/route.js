@@ -66,7 +66,7 @@ async function exchangeToken(provider, code, req, codeVerifier = null) {
     case "instagram":
     case "meta_ads":
     case "facebook_ads": {
-      const appId = process.env.META_APP_ID || "1401279338528045";
+      const appId = process.env.META_APP_ID;
       const appSecret = process.env.META_APP_SECRET;
       // Both facebook and instagram use the facebook redirect URI matching the active domain
       const redirectUri = resolveRedirectUri(
@@ -190,21 +190,7 @@ async function exchangeToken(provider, code, req, codeVerifier = null) {
         body: new URLSearchParams({
           grant_type: "authorization_code",
           code,
-          redirect_uri: process.env.PINTEREST_REDIRECT_URI
-        })
-      });
-      return res.json();
-    }
-    case "tiktok": {
-      const res = await fetch("https://open.tiktokapis.com/v2/oauth/token/", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({
-          client_key: process.env.TIKTOK_CLIENT_KEY,
-          client_secret: process.env.TIKTOK_CLIENT_SECRET,
-          code,
-          grant_type: "authorization_code",
-          redirect_uri: process.env.TIKTOK_REDIRECT_URI
+          redirect_uri: process.env.PINTEREST_REDIRECT_URI || requestOrigin + "/api/auth/callback/pinterest"
         })
       });
       return res.json();
@@ -531,6 +517,7 @@ async function fetchAllLinkedInOrganizations(accessToken, personalSub = null) {
 
 export async function GET(req, { params }) {
   const { provider } = params;
+  if (provider === "tiktok") return NextResponse.json({ error:"This integration is no longer available." },{ status:410 });
   const code = req.nextUrl.searchParams.get("code");
   const stateParam = req.nextUrl.searchParams.get("state");
   const oauthError = req.nextUrl.searchParams.get("error");
@@ -571,12 +558,12 @@ export async function GET(req, { params }) {
   }
 
   try {
-    const tokenData = await exchangeToken(provider, code, req, codeVerifier);
+    const tokenData = await exchangeToken(originalProvider, code, req, codeVerifier);
     const tokenExpiresAt = tokenData?.expires_in
       ? new Date(Date.now() + Number(tokenData.expires_in) * 1000).toISOString()
       : null;
 
-    if (tokenData.error) {
+    if (tokenData.error || !tokenData.access_token) {
       throw new Error(
         `Token exchange failed: ${tokenData.error_description || tokenData.error}`
       );
@@ -613,7 +600,7 @@ export async function GET(req, { params }) {
               accountId: formattedId,
               name: adAcc.name || `Meta Ad Account (${adAcc.account_id || adAcc.id})`,
               currency: adAcc.currency || "INR",
-              status: adAcc.account_status === 1 ? "Active" : "Active",
+              status: adAcc.account_status === 1 ? "Active" : "Inactive",
               spent: adAcc.amount_spent ? Number(adAcc.amount_spent) / 100 : 0,
               accessToken: tokenData.access_token,
               connectedAt: new Date().toISOString()
@@ -621,18 +608,7 @@ export async function GET(req, { params }) {
             savedCount++;
           }
         } else {
-          // If profile has no explicit ad accounts returned directly, create connected ad account
-          const fallbackId = `act_${Date.now().toString().slice(-8)}`;
-          await upsertAdAccount({
-            userId,
-            accountId: fallbackId,
-            name: "Connected Meta Ad Account",
-            currency: "INR",
-            status: "Active",
-            accessToken: tokenData.access_token,
-            connectedAt: new Date().toISOString()
-          });
-          savedCount = 1;
+          throw new Error("Meta returned no accessible ad accounts.");
         }
 
         return NextResponse.redirect(
@@ -679,7 +655,7 @@ export async function GET(req, { params }) {
 
             let locCount = 0;
             try {
-              let locRes = await fetch(`https://mybusinessbusinessinformation.googleapis.com/v1/${accId}/locations?readMask=name,title,storeCode,storefrontAddress,primaryCategory,websiteUri,phoneNumbers,metadata,regularHours`, {
+              let locRes = await fetch(`https://mybusinessbusinessinformation.googleapis.com/v1/${accId}/locations?readMask=name,title,storeCode,storefrontAddress,categories,websiteUri,phoneNumbers,metadata,regularHours`, {
                 headers: { Authorization: `Bearer ${tokenData.access_token}` }
               });
               let locData = await locRes.json();
@@ -704,7 +680,7 @@ export async function GET(req, { params }) {
                     googleEmail: accountEmail,
                     storeCode: loc.storeCode || (loc.name ? loc.name.split("/").pop() : "GC-001"),
                     title: loc.title || "Business Location",
-                    category: loc.primaryCategory?.displayName || loc.primaryCategory?.categoryId || "Business Services",
+                    category: loc.categories?.primaryCategory?.displayName || loc.primaryCategory?.categoryId || "Business Services",
                     city: addr.locality || addr.administrativeArea || "India",
                     address: fullAddress || "Verified Business Address",
                     phone: loc.phoneNumbers?.primaryPhone || "+91 9511450914",
@@ -731,49 +707,6 @@ export async function GET(req, { params }) {
           }
         } catch (apiErr) {
           console.warn("[GMB] Account Management API fetch error:", apiErr);
-        }
-
-        // If 0 locations were returned by Google API (e.g. permission restriction), initialize KisanChoice & KisanDigital profiles
-        if (allRawLocations.length === 0) {
-          if (accountEmail.toLowerCase().includes("kisan") || accountEmail.toLowerCase().includes("ecokisan")) {
-            allRawLocations.push(
-              {
-                locationId: "locations/18422472054809706570",
-                accountId: "accounts/18422472054809706570",
-                googleEmail: accountEmail,
-                storeCode: "18422472054809706570",
-                title: "KisanChoice",
-                category: "Agricultural Services & Trade",
-                city: "Lucknow",
-                address: "4th Floor, J.B. Emperor Square, Near Apollo Hospital, Kanpur Road, Lucknow, Uttar Pradesh 226012",
-                phone: "+91 9511450914",
-                website: "https://kisanchoice.com",
-                rating: 4.9,
-                reviewCount: 18,
-                verified: true,
-                completeness: 100,
-                mapsUrl: "https://maps.google.com/?cid=18422472054809706570"
-              },
-              {
-                locationId: "locations/03556988696830208946",
-                accountId: "accounts/03556988696830208946",
-                googleEmail: accountEmail,
-                storeCode: "03556988696830208946",
-                title: "KisanDigital",
-                category: "Digital Marketing & Local Services",
-                city: "Lucknow",
-                address: "4th Floor, Emperor Square, J.B, Kanpur Rd, near Apollo Hospital, Sector B, Bargawan, LDA Colony, Lucknow, Uttar Pradesh 226012",
-                phone: "+91 9511450914",
-                website: "https://kisandigital.in",
-                rating: 5.0,
-                reviewCount: 12,
-                verified: true,
-                completeness: 95,
-                mapsUrl: "https://maps.google.com/?cid=03556988696830208946"
-              }
-            );
-            fetchedLocationsCount = 2;
-          }
         }
 
         await upsertAccount({
@@ -837,16 +770,12 @@ export async function GET(req, { params }) {
       tokenData.access_token
     ) {
       try {
-        // Get the user's own profile for display name
-        const meRes = await fetch(
-          `https://graph.facebook.com/v20.0/me?fields=id,name&access_token=${tokenData.access_token}`
-        );
-        const meData = await meRes.json();
-        console.log("[Meta] /me response:", JSON.stringify(meData));
-
         // Fetch ALL pages using multi-strategy approach
         const pages = await fetchAllMetaPages(tokenData.access_token);
 
+        if (originalProvider === "instagram" && !pages.some(page=>page.access_token && page.instagram_business_account)) {
+          throw new Error("No eligible Instagram Professional account was returned.");
+        }
         const upsertPromises = [];
         const savedFBPages = [];
         const savedIGAccounts = [];
@@ -884,7 +813,7 @@ export async function GET(req, { params }) {
             }
 
             // ── Save Instagram Business Account & Threads Account (if linked to this page) ──
-            if (page.instagram_business_account) {
+            if (page.instagram_business_account && page.access_token) {
               const igAcc = page.instagram_business_account;
               const igFollowers = igAcc.followers_count || 0;
               const igAccount = {
@@ -937,32 +866,7 @@ export async function GET(req, { params }) {
           }
 
         } else {
-          // NO pages found at all — likely Dev Mode restriction
-          console.warn("[Meta] No pages found via any strategy!");
-
-          // Save the user's personal profile as a fallback so they aren't left with nothing
-          const userName = meData.name || "Facebook User";
-          await upsertAccount({
-            platform: provider,
-            providerAccountId: meData.id || `fb_user_${Date.now()}`,
-            userId,
-            accessToken: tokenData.access_token,
-            refreshToken: null,
-            name: userName,
-            followers: 0,
-            followersFormatted: "0",
-            connectedAt: new Date().toISOString(),
-            raw: { token_type: tokenData.token_type, expires_in: tokenData.expires_in }
-          });
-
-          // Throw informative error for Instagram
-          if (originalProvider === "instagram") {
-            throw new Error(
-              `No Facebook Pages found. Instagram Business accounts are connected via your Facebook Pages. ` +
-                `During Meta App Review period, only the App Admin can connect all pages. ` +
-                `Make sure you are logged in as an admin of your Facebook Pages.`
-            );
-          }
+          throw new Error("No eligible Facebook Pages were returned.");
         }
       } catch (err) {
         console.error("[Meta] Failed to fetch Meta accounts:", err);
@@ -1234,7 +1138,7 @@ export async function GET(req, { params }) {
         });
       }
 
-    // ── Generic fallback (TikTok, etc.) ──────────────────────────────────────
+    // ── Generic fallback ──────────────────────────────────────
     } else if (tokenData.access_token) {
       await upsertAccount({
         platform: provider,
@@ -1264,7 +1168,7 @@ export async function GET(req, { params }) {
     console.error("[Callback] Error:", err);
     const dest = returnTo || (originalProvider === "meta_ads" ? "/ads" : "/accounts");
     return NextResponse.redirect(
-      new URL(`${dest}?error=` + encodeURIComponent(err.message), req.url)
+      new URL(`${dest}?error=` + encodeURIComponent("Connection could not be completed. Check the account permissions and try again."), req.url)
     );
   }
 }

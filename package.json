@@ -9,6 +9,7 @@
     "lint": "next lint",
     "social:migrate": "node social/migrate.mjs",
     "social:worker": "node social/worker.mjs",
+    "social:schedule": "node social/scheduled-worker.mjs",
     "social:test": "node --test social/tests/*.test.mjs"
   },
   "dependencies": {
