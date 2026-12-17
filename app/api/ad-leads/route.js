@@ -3,7 +3,7 @@ import clientPromise from "@/lib/mongodb";
 import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
 import { encryptSecret, decryptSecret } from "@/lib/security/crypto";
-import { syncMetaLeads } from "@/lib/adLeadSync";
+import { syncMetaLeads, metaLeadSyncMessage } from "@/lib/adLeadSync";
 
 export const dynamic = "force-dynamic";
 const json = (body, status = 200) => NextResponse.json(body, {
@@ -87,7 +87,7 @@ export async function POST(req) {
     const db = (await clientPromise).db("postfly");
     const imported = await syncMetaLeads(db, auth.organizationId, auth.userId);
     return json({ imported });
-  } catch {
-    return json({ error: "Meta lead sync failed. Check Page lead access and leads_retrieval permission. Imported submissions are retained." }, 502);
+  } catch (error) {
+    return json({ error: metaLeadSyncMessage(error) }, 502);
   }
 }
