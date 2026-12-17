@@ -48,7 +48,7 @@ async function connect(req,provider,origin) {
   // Only allow safe relative returnTo paths (prevents open redirect)
   const rawReturnTo = req.nextUrl.searchParams.get("returnTo") || null;
   const safeReturnTo =
-    rawReturnTo && ["/accounts", "/gmb"].includes(rawReturnTo)
+    rawReturnTo && ["/accounts", "/gmb", "/ads"].includes(rawReturnTo)
       ? rawReturnTo
       : null;
 
@@ -108,6 +108,11 @@ async function connect(req,provider,origin) {
         return `${origin}/accounts?error=${encodeURIComponent("Meta App ID is not configured.")}`;
       }
       return `https://www.facebook.com/v20.0/dialog/oauth?client_id=${metaAppId}&redirect_uri=${encodeURIComponent(metaRedirectUri)}&state=${state}&auth_type=rerequest&scope=${encodeURIComponent(fbScopes)}`;
+    },
+    meta_ads: () => {
+      if (!metaAppId) return `${origin}/ads?error=${encodeURIComponent("Meta App ID is not configured.")}`;
+      const scopes = "ads_read,ads_management,leads_retrieval,pages_show_list,pages_read_engagement";
+      return `https://www.facebook.com/v23.0/dialog/oauth?client_id=${metaAppId}&redirect_uri=${encodeURIComponent(metaRedirectUri)}&state=${state}&auth_type=rerequest&scope=${encodeURIComponent(scopes)}`;
     },
     instagram: () => {
       if (!metaAppId) {

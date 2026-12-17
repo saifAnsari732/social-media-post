@@ -4,19 +4,19 @@ import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
 import { createOAuthState,consumeOAuthState } from "@/lib/security/socialIntegration";
 import { encryptSecret,decryptSecret } from "@/lib/security/crypto";
-import { adsCustomers,adsRequest,googleAdsToken,googleAdsScope,pausedSearchCampaign } from "@/lib/googleAds.mjs";
+import { adsCustomers,adsRequest,googleAdsToken,googleAdsScope,pausedSearchCampaign,leadFormAsset } from "@/lib/googleAds.mjs";
 
 export const dynamic = "force-dynamic";
 const json = (body,status=200)=>NextResponse.json(body,{ status,headers:{"Cache-Control":"no-store"} });
 const redirect = (origin,message)=>NextResponse.redirect(new URL(`/google-ads?message=${encodeURIComponent(message)}`,origin));
 
 export async function GET(req,{params}) {
-  if (!["connect","callback","accounts","campaigns"].includes(params.action)) return json({error:"Not found"},404);
+  if (!["connect","callback","accounts","campaigns","form-campaigns"].includes(params.action)) return json({error:"Not found"},404);
   return handle(req,params.action);
 }
 
 export async function POST(req,{params}) {
-  if (!["create-campaign","sync-leads"].includes(params.action)) return json({error:"Not found"},404);
+  if (!["create-campaign","create-lead-form","sync-leads"].includes(params.action)) return json({error:"Not found"},404);
   return handle(req,params.action);
 }
 
@@ -79,6 +79,32 @@ async function handle(req,action) {
     const customer = customers.find(account => account.id === id);
     if (!customer) return json({error:"Google Ads customer is not accessible."},403);
     if (customer.manager) return json({error:"Select a Google Ads client account."},400);
+    if (action === "form-campaigns") {
+      const items = [];
+      let pageToken;
+      do {
+        const page = await adsRequest(`customers/${id}/googleAds:search`,token.access_token,{
+          query:"SELECT campaign.id, campaign.name, campaign.advertising_channel_type FROM campaign WHERE campaign.advertising_channel_type = 'SEARCH' AND campaign.status != 'REMOVED'",
+          ...(pageToken ? {pageToken} : {})
+        },customer.loginCustomerId);
+        items.push(...(page.results || []));
+        pageToken = page.nextPageToken;
+      } while (pageToken);
+      return json({items});
+    }
+    if (action === "create-lead-form") {
+      let mutation;
+      try { mutation = leadFormAsset(id,input.campaign,input); }
+      catch (error) { return json({error:error.message},400); }
+      const campaign = await adsRequest(`customers/${id}/googleAds:search`,token.access_token,{
+        query:`SELECT campaign.id, campaign.advertising_channel_type FROM campaign WHERE campaign.id = ${input.campaign}`
+      },customer.loginCustomerId);
+      if (campaign.results?.[0]?.campaign?.advertisingChannelType !== "SEARCH") {
+        return json({error:"Select an accessible Search campaign."},400);
+      }
+      await adsRequest(`customers/${id}/googleAds:mutate`,token.access_token,mutation,customer.loginCustomerId);
+      return json({success:true},201);
+    }
     if (action === "create-campaign") {
       if (input.confirmNonPolitical !== true) return json({error:"Confirm that this campaign contains no EU political advertising."},400);
       let mutation;
@@ -117,7 +143,7 @@ async function handle(req,action) {
       return json({imported});
     }
     const data = await adsRequest(`customers/${id}/googleAds:search`,token.access_token,{
-      query:"SELECT campaign.id, campaign.name, campaign.status, metrics.impressions, metrics.clicks, metrics.cost_micros, customer.currency_code FROM campaign WHERE segments.date DURING LAST_30_DAYS LIMIT 100"
+      query:"SELECT campaign.id, campaign.name, campaign.status, campaign.advertising_channel_type, metrics.impressions, metrics.clicks, metrics.cost_micros, customer.currency_code FROM campaign WHERE segments.date DURING LAST_30_DAYS LIMIT 100"
     },customer.loginCustomerId);
     return json({connected:true,items:data.results || []});
   } catch (error) {

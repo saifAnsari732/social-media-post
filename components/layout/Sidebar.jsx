@@ -143,6 +143,8 @@ export default function Sidebar({
       items: [
         { name: "Analytics", href: "/analytics", icon: BarChart3 },
         { name: "Google Ads", href: "/google-ads", icon: BarChart3 },
+        { name: "Meta Ads", href: "/ads", icon: BarChart3 },
+        { name: "Ad leads", href: "/ad-leads", icon: BarChart3 },
         { name: "Google My Business", href: "/gmb", icon: MapPin }
       ]
     },

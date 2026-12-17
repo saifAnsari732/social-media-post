@@ -3,6 +3,7 @@ import { getAdAccounts, getAdCampaigns, upsertAdCampaign, removeAdCampaign, getU
 import clientPromise from "@/lib/mongodb";
 import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
+import { graph, graphList } from "@/lib/social/meta.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +11,7 @@ export async function GET(req) {
   try {
     const auth = await requireAuth(req, { permission: PERMISSIONS.READ });
     if (auth.error) return auth.error;
+    if (!auth.organizationId) return NextResponse.json({error:"Workspace required."},{status:403});
     const { searchParams } = new URL(req.url);
     const accountId = searchParams.get("accountId");
     const userId = auth.userId;
@@ -20,13 +22,16 @@ export async function GET(req) {
 
     const cleanAccountId = accountId.trim();
     const formattedAccountId = cleanAccountId.startsWith("act_") ? cleanAccountId : `act_${cleanAccountId}`;
+    if (!/^act_\d+$/.test(formattedAccountId)) {
+      return NextResponse.json({error:"Invalid Meta ad account."},{status:400});
+    }
 
     let liveMetaCampaigns = [];
     let accessToken = null;
 
     // 1. Check if we have an access token for this ad account in DB
     try {
-      const dbAccounts = await getAdAccounts(userId);
+      const dbAccounts = await getAdAccounts(userId, auth.organizationId);
       const matchedAccount = dbAccounts.find(
         (a) => a.accountId === formattedAccountId || a.id === formattedAccountId || a.accountId === cleanAccountId
       );
@@ -36,14 +41,16 @@ export async function GET(req) {
     } catch (dbErr) {
       console.error("[Ads Campaigns GET] DB account lookup error:", dbErr);
     }
+    if (!accessToken) return NextResponse.json({error:"Meta ad account is not connected."},{status:403});
 
     // 2. Fetch live campaigns from Meta Graph API if access token exists
     if (accessToken) {
       try {
-        const metaRes = await fetch(
-          `https://graph.facebook.com/v20.0/${formattedAccountId}/campaigns?fields=id,name,objective,status,daily_budget,lifetime_budget,created_time,insights{spend,impressions,clicks,ctr,purchase_roas,actions}&limit=50&access_token=${accessToken}`
-        );
-        const metaData = await metaRes.json();
+        const discovery = await graphList(`${formattedAccountId}/campaigns`, accessToken, {
+          fields:"id,name,objective,status,daily_budget,lifetime_budget,created_time,insights{spend,impressions,clicks,ctr,purchase_roas,actions}", limit:50
+        });
+        if (discovery.after) throw new Error("Meta campaign discovery exceeded the page limit.");
+        const metaData = {data:discovery.items};
         if (metaData.data && Array.isArray(metaData.data)) {
           liveMetaCampaigns = metaData.data.map((c) => {
             const insights = c.insights?.data?.[0] || {};
@@ -71,12 +78,13 @@ export async function GET(req) {
           });
         }
       } catch (metaErr) {
-        console.warn("[Ads Campaigns GET] Meta Graph API fetch failed:", metaErr);
+        console.warn("[Ads Campaigns GET] Meta Graph API fetch failed", metaErr.name);
+        return NextResponse.json({error:"Meta campaign sync failed. Check account permissions."},{status:502});
       }
     }
 
     // 3. Fetch user-created campaigns from MongoDB
-    const dbCampaigns = await getAdCampaigns(formattedAccountId, userId);
+    const dbCampaigns = await getAdCampaigns(formattedAccountId, userId, auth.organizationId);
 
     // Filter out any mock/seeded campaign IDs (e.g. starting with cmp_act_ or cmp_live_)
     const validDbCampaigns = (dbCampaigns || []).filter(
@@ -119,17 +127,45 @@ export async function POST(req) {
   try {
     const auth = await requireAuth(req, { permission: PERMISSIONS.CREATE });
     if (auth.error) return auth.error;
+    if (req.headers.get("origin") !== req.nextUrl.origin) {
+      return NextResponse.json({error:"Invalid request origin."},{status:403});
+    }
     const userId = auth.userId;
     const body = await req.json();
-    const { accountId, name, objective, dailyBudget, platform = "instagram" } = body;
+    const { accountId, name, objective, specialAdCategories, platform = "instagram" } = body;
 
-    if (!name || !name.trim()) {
+    if (typeof name !== "string" || !name.trim()) {
       return NextResponse.json({ success: false, error: "Campaign name is required" }, { status: 400 });
     }
 
-    const cleanAccountId = (accountId || "act_primary").trim();
+    const cleanAccountId = typeof accountId === "string" ? accountId.trim() : "";
     const formattedAccountId = cleanAccountId.startsWith("act_") ? cleanAccountId : `act_${cleanAccountId}`;
-    const newId = `cam_${Date.now()}`;
+    if (!/^act_\d+$/.test(formattedAccountId)) {
+      return NextResponse.json({error:"Select a connected Meta ad account."},{status:400});
+    }
+    const accounts = await getAdAccounts(userId, auth.organizationId);
+    const account = accounts.find(item => item.accountId === formattedAccountId && item.accessToken);
+    if (!account) return NextResponse.json({error:"Meta ad account is not connected."},{status:403});
+    const objectives = {
+      "Awareness":"OUTCOME_AWARENESS", "Traffic":"OUTCOME_TRAFFIC",
+      "Engagement":"OUTCOME_ENGAGEMENT", "Leads":"OUTCOME_LEADS",
+      "App promotion":"OUTCOME_APP_PROMOTION", "Sales":"OUTCOME_SALES",
+      "Conversions (Sales)":"OUTCOME_SALES"
+    };
+    const metaObjective = objectives[objective] || (Object.values(objectives).includes(objective) ? objective : null);
+    if (!metaObjective) return NextResponse.json({error:"Select a supported Meta campaign objective."},{status:400});
+    const categories = ["NONE","CREDIT","EMPLOYMENT","HOUSING","ISSUES_ELECTIONS_POLITICS","FINANCIAL_PRODUCTS_SERVICES"];
+    if (!Array.isArray(specialAdCategories) || !specialAdCategories.length ||
+        !specialAdCategories.every(category => categories.includes(category)) ||
+        (specialAdCategories.includes("NONE") && specialAdCategories.length > 1)) {
+      return NextResponse.json({error:"Select the applicable Meta special ad categories, or NONE."},{status:400});
+    }
+    const result = await graph(`${formattedAccountId}/campaigns`, account.accessToken, {
+      method:"POST",
+      params:{name:name.trim(),objective:metaObjective,status:"PAUSED",special_ad_categories:JSON.stringify(specialAdCategories)}
+    });
+    if (!result.id) throw new Error("Meta did not return a campaign ID.");
+    const newId = result.id;
 
     const newCampaign = {
       id: newId,
@@ -138,8 +174,8 @@ export async function POST(req) {
       name: name.trim(),
       platform: platform || "instagram",
       objective: objective || "Conversions (Sales)",
-      status: "ACTIVE",
-      dailyBudget: Number(dailyBudget) || 1500,
+      status: "PAUSED",
+      dailyBudget: 0,
       spent: 0,
       impressions: 0,
       clicks: 0,
@@ -147,6 +183,7 @@ export async function POST(req) {
       purchases: 0,
       roas: "0.0x",
       userId: userId || "current_user",
+      organizationId: auth.organizationId,
       createdAt: new Date().toISOString()
     };
 
@@ -158,8 +195,8 @@ export async function POST(req) {
       message: `Campaign "${newCampaign.name}" created successfully!`
     });
   } catch (err) {
-    console.error("[Ads Campaigns POST] Error:", err);
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+    console.error("[Ads Campaigns POST] Meta creation failed", err.name);
+    return NextResponse.json({ success: false, error:"Meta campaign creation failed. Check account permissions and campaign requirements." }, { status: 502 });
   }
 }
 
@@ -175,6 +212,7 @@ async function handleUpdate(req) {
   try {
     const auth = await requireAuth(req, { permission: PERMISSIONS.UPDATE });
     if (auth.error) return auth.error;
+    if (req.headers.get("origin") !== req.nextUrl.origin) return NextResponse.json({error:"Invalid request origin."},{status:403});
     const userId = auth.userId;
     const body = await req.json();
     const targetId = body.id || body.campaignId;
@@ -184,8 +222,22 @@ async function handleUpdate(req) {
       return NextResponse.json({ success: false, error: "Campaign ID is required" }, { status: 400 });
     }
 
-    const existingList = await getAdCampaigns(accountId, userId);
+    const existingList = await getAdCampaigns(accountId, userId, auth.organizationId);
     const existing = existingList.find((c) => c.id === targetId || c._id === targetId);
+    if (!existing) return NextResponse.json({error:"Campaign not found."},{status:404});
+    if (/^\d+$/.test(String(targetId))) {
+      if (req.headers.get("origin") !== req.nextUrl.origin) return NextResponse.json({error:"Invalid request origin."},{status:403});
+      const accounts = await getAdAccounts(userId, auth.organizationId);
+      const account = accounts.find(item => item.accountId === existing.accountId);
+      if (!account?.accessToken) return NextResponse.json({error:"Reconnect the Meta ad account."},{status:403});
+      if (dailyBudget !== undefined || objective || platform || accountId) {
+        return NextResponse.json({error:"Only name and status can be changed for a live campaign here."},{status:400});
+      }
+      if (status && !["ACTIVE","PAUSED"].includes(status)) return NextResponse.json({error:"Invalid campaign status."},{status:400});
+      await graph(String(targetId),account.accessToken,{
+        method:"POST", params:{ ...(name ? {name:name.trim()} : {}), ...(status ? {status} : {}) }
+      });
+    }
 
     const updated = {
       ...(existing || { id: targetId }),
@@ -219,6 +271,7 @@ export async function DELETE(req) {
   try {
     const auth = await requireAuth(req, { permission: PERMISSIONS.DELETE });
     if (auth.error) return auth.error;
+    if (req.headers.get("origin") !== req.nextUrl.origin) return NextResponse.json({error:"Invalid request origin."},{status:403});
     const userId = auth.userId;
     const body = await req.json();
     const targetId = body.id || body.campaignId;
@@ -227,7 +280,17 @@ export async function DELETE(req) {
       return NextResponse.json({ success: false, error: "Campaign ID is required" }, { status: 400 });
     }
 
-    await removeAdCampaign(targetId, userId);
+    const campaigns = await getAdCampaigns(null,userId,auth.organizationId);
+    const existing = campaigns.find(campaign => campaign.id === targetId);
+    if (!existing) return NextResponse.json({error:"Campaign not found."},{status:404});
+    if (/^\d+$/.test(String(targetId))) {
+      if (req.headers.get("origin") !== req.nextUrl.origin) return NextResponse.json({error:"Invalid request origin."},{status:403});
+      const accounts = await getAdAccounts(userId,auth.organizationId);
+      const account = accounts.find(item => item.accountId === existing.accountId);
+      if (!account?.accessToken) return NextResponse.json({error:"Reconnect the Meta ad account."},{status:403});
+      await graph(String(targetId),account.accessToken,{method:"DELETE"});
+    }
+    await removeAdCampaign(targetId, userId,auth.organizationId);
 
     return NextResponse.json({
       success: true,

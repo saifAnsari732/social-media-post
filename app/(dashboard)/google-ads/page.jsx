@@ -67,6 +67,7 @@ export default function GoogleAdsPage() {
       <a className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white" href="/api/google-ads/connect">{accounts?.connected ? "Reconnect Google Ads" : "Connect Google Ads"}</a>
     </header>
     {notice && <p role="status">{notice}</p>}
+    <a href="/ad-leads" className="text-indigo-700 underline">Manage ad lead forms and submissions</a>
     {error && <p role="alert" className="text-red-700">{error}</p>}
     {accounts?.connected && <label className="block text-sm">Google Ads customer
       <select className="ml-3 rounded-lg border p-2" value={selected} disabled={writing} onChange={e=>setSelected(e.target.value)}>

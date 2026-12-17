@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAdAccounts, upsertAdAccount, removeAdAccount, getUserById, getAccounts } from "@/lib/db";
 import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
+import { graphList } from "@/lib/social/meta.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -9,6 +10,7 @@ export async function GET(req) {
   try {
     const auth = await requireAuth(req, { permission: PERMISSIONS.READ });
     if (auth.error) return auth.error;
+    if (!auth.organizationId) return NextResponse.json({error:"Workspace required."},{status:403});
     const userId = auth.userId;
 
     // 1. Fetch user profile from DB
@@ -24,7 +26,7 @@ export async function GET(req) {
     const userName = userDoc?.name || "Kisan Kumar";
 
     // 2. Fetch connected ad accounts from MongoDB
-    const dbAccounts = await getAdAccounts(userId);
+    const dbAccounts = await getAdAccounts(userId, auth.organizationId);
 
     const dummyIds = new Set(["act_982402198", "act_40912830", "act_77123901"]);
     let validAccounts = (dbAccounts || []).filter(
@@ -33,7 +35,7 @@ export async function GET(req) {
 
     // 3. Check for any connected Meta OAuth Access Tokens (Facebook / Instagram) to discover live Meta ad accounts
     try {
-      const socialAccounts = await getAccounts(userId);
+      const socialAccounts = await getAccounts(userId, auth.organizationId);
       const metaTokens = (socialAccounts || [])
         .filter((s) => (s.platform === "facebook" || s.platform === "instagram" || s.platform === "meta" || s.platform === "meta_ads") && s.accessToken)
         .map((s) => s.accessToken);
@@ -47,10 +49,11 @@ export async function GET(req) {
 
       for (const token of metaTokens) {
         try {
-          const metaRes = await fetch(
-            `https://graph.facebook.com/v20.0/me/adaccounts?fields=id,name,account_id,account_status,currency,amount_spent,balance&limit=50&access_token=${token}`
-          );
-          const metaData = await metaRes.json();
+          const discovery = await graphList("me/adaccounts", token, {
+            fields:"id,name,account_id,account_status,currency,amount_spent,balance", limit:50
+          });
+          if (discovery.after) throw new Error("Meta account discovery exceeded the page limit.");
+          const metaData = { data:discovery.items };
           if (metaData?.data && Array.isArray(metaData.data) && metaData.data.length > 0) {
             for (const adAcc of metaData.data) {
               const formattedId = adAcc.id.startsWith("act_") ? adAcc.id : `act_${adAcc.account_id || adAcc.id}`;
@@ -63,6 +66,7 @@ export async function GET(req) {
                 spent: adAcc.amount_spent ? Number(adAcc.amount_spent) / 100 : 0,
                 accessToken: token,
                 userId: userId || "current_user",
+                organizationId: auth.organizationId,
                 isMetaLive: true,
                 updatedAt: new Date().toISOString()
               };
@@ -96,6 +100,8 @@ export async function POST(req) {
   try {
     const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_INTEGRATIONS });
     if (auth.error) return auth.error;
+    if (!auth.organizationId) return NextResponse.json({error:"Workspace required."},{status:403});
+    if (req.headers.get("origin") !== req.nextUrl.origin) return NextResponse.json({error:"Invalid request origin."},{status:403});
     const userId = auth.userId;
 
     const body = await req.json();
@@ -130,6 +136,7 @@ export async function POST(req) {
       spent: liveSpent,
       accessToken: accessToken || null,
       userId: userId || "current_user",
+      organizationId: auth.organizationId,
       connectedAt: new Date().toISOString()
     };
 
@@ -151,6 +158,8 @@ export async function DELETE(req) {
   try {
     const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_INTEGRATIONS });
     if (auth.error) return auth.error;
+    if (!auth.organizationId) return NextResponse.json({error:"Workspace required."},{status:403});
+    if (req.headers.get("origin") !== req.nextUrl.origin) return NextResponse.json({error:"Invalid request origin."},{status:403});
     const userId = auth.userId;
     const body = await req.json();
     const { accountId } = body;
@@ -159,7 +168,7 @@ export async function DELETE(req) {
       return NextResponse.json({ success: false, error: "accountId is required" }, { status: 400 });
     }
 
-    await removeAdAccount(accountId, userId);
+    await removeAdAccount(accountId, userId,auth.organizationId);
     return NextResponse.json({ success: true, message: "Ad Account disconnected successfully." });
   } catch (err) {
     console.error("[Ads Accounts DELETE] Error:", err);

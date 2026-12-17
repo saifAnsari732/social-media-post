@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { upsertAccount, upsertAdAccount } from "@/lib/db";
 import { serverCache } from "@/lib/cache";
 import { consumeOAuthState, auditSocialConnection } from "@/lib/security/socialIntegration";
+import { graphList } from "@/lib/social/meta.mjs";
 
 function getPublicOrigin(req) {
   const proto = req?.headers?.get("x-forwarded-proto") || (req?.nextUrl?.protocol ? req.nextUrl.protocol.replace(":", "") : "https");
@@ -584,12 +585,10 @@ export async function GET(req, { params }) {
       tokenData.access_token
     ) {
       try {
-        console.log("[Meta Ads] Fetching Ad Accounts with Graph API v20.0...");
-        const adAccRes = await fetch(
-          `https://graph.facebook.com/v20.0/me/adaccounts?fields=id,name,account_id,account_status,currency,amount_spent,balance&limit=50&access_token=${tokenData.access_token}`
-        );
-        const adAccData = await adAccRes.json();
-        console.log("[Meta Ads] Ad accounts response:", JSON.stringify(adAccData));
+        const discovery = await graphList("me/adaccounts", tokenData.access_token, {
+          fields:"id,name,account_id,account_status,currency,amount_spent,balance", limit:50
+        });
+        const adAccData = {data:discovery.items};
 
         let savedCount = 0;
         if (adAccData.data && adAccData.data.length > 0) {
@@ -597,6 +596,7 @@ export async function GET(req, { params }) {
             const formattedId = adAcc.id.startsWith("act_") ? adAcc.id : `act_${adAcc.account_id || adAcc.id}`;
             await upsertAdAccount({
               userId,
+              organizationId,
               accountId: formattedId,
               name: adAcc.name || `Meta Ad Account (${adAcc.account_id || adAcc.id})`,
               currency: adAcc.currency || "INR",
@@ -615,9 +615,9 @@ export async function GET(req, { params }) {
           new URL(`/ads?connected=meta_ads&count=${savedCount}`, req.url)
         );
       } catch (adErr) {
-        console.error("[Meta Ads] Error saving ad accounts:", adErr);
+        console.error("[Meta Ads] Account sync failed", adErr.name);
         return NextResponse.redirect(
-          new URL("/ads?error=" + encodeURIComponent(adErr.message || "Failed to sync Meta Ad Accounts"), req.url)
+          new URL("/ads?error=" + encodeURIComponent("Meta ad account sync failed. Check permissions and account access."), req.url)
         );
       }
     }
