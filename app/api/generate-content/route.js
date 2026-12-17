@@ -1,11 +1,16 @@
 import { NextResponse } from "next/server";
 import { generateContent } from "@/lib/gemini";
 import { getUserById, isUserTrialExpired } from "@/lib/db";
+import { requireAuth } from "@/lib/security/session";
+import { PERMISSIONS } from "@/lib/security/rbac";
 
 export async function POST(req) {
   try {
+    const auth = await requireAuth(req, { permission: PERMISSIONS.CREATE });
+    if (auth.error) return auth.error;
+
     const { topic, tone, length, type, hashtagCount } = await req.json();
-    const userId = req.headers.get("x-user-id");
+    const userId = auth.userId;
 
     if (userId) {
       const user = await getUserById(userId);

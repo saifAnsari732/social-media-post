@@ -1,20 +1,14 @@
 import { NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
-import { getUserById, isAdminUser } from "@/lib/db";
+import { requireAuth } from "@/lib/security/session";
+import { PERMISSIONS } from "@/lib/security/rbac";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req) {
   try {
-    const userId = req.headers.get("x-user-id");
-    if (!userId || userId === "undefined" || userId === "null") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const currentUser = await getUserById(userId);
-    if (!isAdminUser(currentUser, userId)) {
-      return NextResponse.json({ error: "Access Denied: Admin Privileges Required" }, { status: 403 });
-    }
+    const auth = await requireAuth(req, { requirePlatformAdmin: true, permission: PERMISSIONS.READ });
+    if (auth.error) return auth.error;
 
     const client = await clientPromise;
     const db = client.db();
@@ -115,6 +109,9 @@ export async function GET(req) {
 
 export async function POST(req) {
   try {
+    const auth = await requireAuth(req, { requirePlatformAdmin: true, permission: PERMISSIONS.CREATE });
+    if (auth.error) return auth.error;
+
     const body = await req.json();
     const { type, level, source, message, details } = body;
 

@@ -1,22 +1,16 @@
 import { NextResponse } from "next/server";
 import { getAccounts, upsertAccount, removeAccount } from "@/lib/db";
+import { requireAuth } from "@/lib/security/session";
+import { PERMISSIONS } from "@/lib/security/rbac";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 export const revalidate = 0;
 
-/**
- * GET /api/gmb/accounts
- * Returns ALL connected GMB accounts for the logged-in user
- * with FULL raw data (accounts, locations, tokens) from the DB.
- * Connects to Google Business Information API & Account Management API.
- */
 export async function GET(req) {
-  const userId = req.headers.get("x-user-id") || req.nextUrl.searchParams.get("userId") || null;
-
-  if (!userId || userId === "undefined" || userId === "null") {
-    return NextResponse.json({ accounts: [], locations: [], error: "No userId provided" }, { status: 200 });
-  }
+  const auth = await requireAuth(req, { permission: PERMISSIONS.READ });
+  if (auth.error) return auth.error;
+  const userId = auth.userId;
 
   try {
     const dbAccounts = await getAccounts(userId);
@@ -268,8 +262,11 @@ export async function GET(req) {
  */
 export async function DELETE(req) {
   try {
+    const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_INTEGRATIONS });
+    if (auth.error) return auth.error;
+
     const { dbId, googleEmail } = await req.json();
-    const userId = req.headers.get("x-user-id") || null;
+    const userId = auth.userId;
 
     if (dbId) {
       await removeAccount(dbId, userId);

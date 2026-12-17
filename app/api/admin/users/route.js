@@ -1,23 +1,13 @@
 import { NextResponse } from "next/server";
-import { getAllUsers, getAdminStats, getUserById, adminUpdateUser, adminCreateUser, adminDeleteUser, addSystemLog, isAdminUser } from "@/lib/db";
+import { getAllUsers, getAdminStats, adminUpdateUser, adminCreateUser, adminDeleteUser, addSystemLog } from "@/lib/db";
+import { requireAuth, revokeAllUserSessions } from "@/lib/security/session";
+import { assertCanAssignRole, PERMISSIONS, recordPermissionChange } from "@/lib/security/rbac";
 
 export const dynamic = "force-dynamic";
 
-async function requireAdmin(req) {
-  const userId = req.headers.get("x-user-id");
-  if (!userId || userId === "undefined" || userId === "null") {
-    return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
-  }
-  const currentUser = await getUserById(userId);
-  if (!isAdminUser(currentUser, userId)) {
-    return { error: NextResponse.json({ error: "Access Denied: Admin Privileges Required" }, { status: 403 }) };
-  }
-  return { userId, currentUser };
-}
-
 export async function GET(req) {
   try {
-    const auth = await requireAdmin(req);
+    const auth = await requireAuth(req, { requirePlatformAdmin: true, permission: PERMISSIONS.READ });
     if (auth.error) return auth.error;
 
     const [users, stats] = await Promise.all([
@@ -34,7 +24,7 @@ export async function GET(req) {
 
 export async function PATCH(req) {
   try {
-    const auth = await requireAdmin(req);
+    const auth = await requireAuth(req, { requirePlatformAdmin: true, permission: PERMISSIONS.MANAGE_USERS });
     if (auth.error) return auth.error;
 
     const body = await req.json();
@@ -43,17 +33,48 @@ export async function PATCH(req) {
       return NextResponse.json({ error: "targetUserId and updates are required" }, { status: 400 });
     }
 
-    const updatedUser = await adminUpdateUser(targetUserId, updates);
-    
+    // Prevent privilege escalation & self-elevation
+    if (updates.role) {
+      try {
+        assertCanAssignRole({ userId: auth.userId, role: auth.role }, targetUserId, updates.role);
+      } catch (err) {
+        return NextResponse.json({ error: err.message }, { status: 403 });
+      }
+    }
+
+    // Never allow directly writing raw passwordHash or totp secrets through PATCH
+    const safeUpdates = { ...updates };
+    delete safeUpdates.passwordHash;
+    delete safeUpdates.totpSecretEncrypted;
+    delete safeUpdates.totpBackupCodes;
+
+    const updatedUser = await adminUpdateUser(targetUserId, safeUpdates);
+
+    if (safeUpdates.status === "Suspended" || safeUpdates.status === "Blocked") {
+      await revokeAllUserSessions(targetUserId);
+    }
+
+    if (safeUpdates.role) {
+      await recordPermissionChange({
+        actorUserId: auth.userId,
+        actorEmail: auth.user.email,
+        targetUserId,
+        previousRole: null,
+        newRole: safeUpdates.role,
+        action: "ADMIN_ROLE_UPDATED"
+      });
+    }
+
     await addSystemLog({
       type: "TENANT_UPDATED",
       level: "INFO",
       source: "Super Admin Command",
-      message: `Tenant updated: ${updatedUser?.name || targetUserId} (${Object.keys(updates).join(", ")})`,
-      details: { targetUserId, updates }
+      message: `Tenant updated by ${auth.user.email}: ${updatedUser?.name || targetUserId} (${Object.keys(safeUpdates).join(", ")})`,
+      details: { targetUserId, updates: safeUpdates, actorUserId: auth.userId }
     });
 
-    return NextResponse.json({ success: true, user: updatedUser });
+    const { passwordHash, totpSecretEncrypted, totpBackupCodes, ...safeUser } = updatedUser || {};
+    return NextResponse.json({ success: true, user: safeUser });
   } catch (error) {
     console.error("Admin user update error:", error);
     return NextResponse.json({ error: "Failed to update user" }, { status: 500 });
@@ -62,7 +83,7 @@ export async function PATCH(req) {
 
 export async function POST(req) {
   try {
-    const auth = await requireAdmin(req);
+    const auth = await requireAuth(req, { requirePlatformAdmin: true, permission: PERMISSIONS.MANAGE_USERS });
     if (auth.error) return auth.error;
 
     const body = await req.json();
@@ -71,26 +92,34 @@ export async function POST(req) {
       return NextResponse.json({ error: "Email is required" }, { status: 400 });
     }
 
+    if (role) {
+      try {
+        assertCanAssignRole({ userId: auth.userId, role: auth.role }, "new_user", role);
+      } catch (err) {
+        return NextResponse.json({ error: err.message }, { status: 403 });
+      }
+    }
+
     const newUser = await adminCreateUser({ name, email, plan, role });
 
     await addSystemLog({
       type: "TENANT_CREATED",
       level: "SUCCESS",
       source: "Super Admin Command",
-      message: `New Tenant registered by Admin: ${name || email} (${email}) - Plan: ${plan || "5-Day Trial"}`,
+      message: `New Tenant registered by Admin (${auth.user.email}): ${name || email} (${email}) - Plan: ${plan || "5-Day Trial"}`,
       details: { userId: newUser.userId, email, plan, role }
     });
 
     return NextResponse.json({ success: true, user: newUser });
   } catch (error) {
     console.error("Admin user creation error:", error);
-    return NextResponse.json({ error: "Failed to create user", details: error?.message || String(error) }, { status: 500 });
+    return NextResponse.json({ error: "Failed to create user" }, { status: 500 });
   }
 }
 
 export async function DELETE(req) {
   try {
-    const auth = await requireAdmin(req);
+    const auth = await requireAuth(req, { requirePlatformAdmin: true, permission: PERMISSIONS.MANAGE_USERS });
     if (auth.error) return auth.error;
 
     const body = await req.json();
@@ -98,15 +127,19 @@ export async function DELETE(req) {
     if (!targetUserId) {
       return NextResponse.json({ error: "targetUserId is required" }, { status: 400 });
     }
+    if (targetUserId === auth.userId) {
+      return NextResponse.json({ error: "You cannot delete your own administrator account." }, { status: 400 });
+    }
 
+    await revokeAllUserSessions(targetUserId);
     await adminDeleteUser(targetUserId);
 
     await addSystemLog({
       type: "TENANT_DELETED",
       level: "WARNING",
       source: "Super Admin Command",
-      message: `Tenant account deleted: ${targetUserId}`,
-      details: { targetUserId }
+      message: `Tenant account deleted by ${auth.user.email}: ${targetUserId}`,
+      details: { targetUserId, actorUserId: auth.userId }
     });
 
     return NextResponse.json({ success: true, deleted: true });
@@ -115,4 +148,3 @@ export async function DELETE(req) {
     return NextResponse.json({ error: "Failed to delete user" }, { status: 500 });
   }
 }
-

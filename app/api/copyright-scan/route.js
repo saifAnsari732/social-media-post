@@ -1,10 +1,15 @@
 import { NextResponse } from "next/server";
 import { scanCopyrightAI } from "@/lib/gemini";
+import { requireAuth } from "@/lib/security/session";
+import { PERMISSIONS } from "@/lib/security/rbac";
 
 export async function POST(req) {
   try {
+    const auth = await requireAuth(req, { permission: PERMISSIONS.READ });
+    if (auth.error) return auth.error;
+
     const body = await req.json();
-    const userId = req.headers.get("x-user-id") || body.userId;
+    const userId = auth.userId;
 
     const result = await scanCopyrightAI({
       title: body.title || "",

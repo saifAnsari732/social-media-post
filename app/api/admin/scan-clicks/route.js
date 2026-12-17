@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
-import { getUserById, isAdminUser } from "@/lib/db";
+import { requireAuth } from "@/lib/security/session";
+import { PERMISSIONS } from "@/lib/security/rbac";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req) {
   try {
+    const auth = await requireAuth(req, { permission: PERMISSIONS.READ });
+    if (auth.error) return auth.error;
+
     const body = await req.json().catch(() => ({}));
     const client = await clientPromise;
     const db = client.db();
@@ -14,9 +18,10 @@ export async function POST(req) {
     const dateStr = now.toISOString().split("T")[0]; // YYYY-MM-DD
 
     const clickRecord = {
-      userId: body.userId || "anonymous",
-      userName: body.userName || "Creator",
-      userEmail: body.userEmail || "user@platform.local",
+      userId: auth.userId,
+      organizationId: auth.organizationId,
+      userName: auth.user?.name || "Creator",
+      userEmail: auth.user?.email || "user@platform.local",
       mediaType: body.isVideo ? "video" : (body.mediaType || "media"),
       fileName: body.fileName || "unknown",
       hasCaption: Boolean(body.hasCaption),
@@ -29,21 +34,15 @@ export async function POST(req) {
 
     return NextResponse.json({ success: true, logged: true });
   } catch (err) {
-    console.error("Error logging AI scan click:", err);
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+    console.error("Error logging AI scan click:", err?.message);
+    return NextResponse.json({ success: false, error: "Failed to log scan click" }, { status: 500 });
   }
 }
 
 export async function GET(req) {
   try {
-    const userId = req.headers.get("x-user-id");
-    if (!userId || userId === "undefined" || userId === "null") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-    const currentUser = await getUserById(userId);
-    if (!isAdminUser(currentUser, userId)) {
-      return NextResponse.json({ error: "Access Denied: Admin Privileges Required" }, { status: 403 });
-    }
+    const auth = await requireAuth(req, { requirePlatformAdmin: true, permission: PERMISSIONS.READ });
+    if (auth.error) return auth.error;
 
     const client = await clientPromise;
     const db = client.db();

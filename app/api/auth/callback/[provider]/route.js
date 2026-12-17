@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { upsertAccount, upsertAdAccount } from "@/lib/db";
 import { serverCache } from "@/lib/cache";
+import { consumeOAuthState, auditSocialConnection } from "@/lib/security/socialIntegration";
 
 function getPublicOrigin(req) {
   const proto = req?.headers?.get("x-forwarded-proto") || (req?.nextUrl?.protocol ? req.nextUrl.protocol.replace(":", "") : "https");
@@ -18,7 +19,7 @@ function resolveRedirectUri(envUri, origin, fallbackPath) {
   return `${origin}${fallbackPath}`;
 }
 
-async function exchangeToken(provider, code, req) {
+async function exchangeToken(provider, code, req, codeVerifier = null) {
   const requestOrigin = getPublicOrigin(req);
   const youtubeRedirectUri = resolveRedirectUri(process.env.YOUTUBE_REDIRECT_URI, requestOrigin, "/api/auth/callback/youtube");
   switch (provider) {
@@ -27,16 +28,18 @@ async function exchangeToken(provider, code, req) {
       const clientId = process.env.GOOGLE_CLIENT_ID || process.env.YOUTUBE_CLIENT_ID;
       const clientSecret = process.env.GOOGLE_CLIENT_SECRET || process.env.YOUTUBE_CLIENT_SECRET;
       const redirectUri = resolveRedirectUri(process.env.GMB_REDIRECT_URI, requestOrigin, "/api/auth/callback/youtube");
+      const params = {
+        code,
+        client_id: clientId,
+        client_secret: clientSecret,
+        redirect_uri: redirectUri,
+        grant_type: "authorization_code"
+      };
+      if (codeVerifier) params.code_verifier = codeVerifier;
       const res = await fetch("https://oauth2.googleapis.com/token", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({
-          code,
-          client_id: clientId,
-          client_secret: clientSecret,
-          redirect_uri: redirectUri,
-          grant_type: "authorization_code"
-        })
+        body: new URLSearchParams(params)
       });
       return res.json();
     }
@@ -44,16 +47,18 @@ async function exchangeToken(provider, code, req) {
       const clientId = process.env.YOUTUBE_CLIENT_ID || process.env.GOOGLE_CLIENT_ID;
       const clientSecret = process.env.YOUTUBE_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET;
       const redirectUri = youtubeRedirectUri;
+      const params = {
+        code,
+        client_id: clientId,
+        client_secret: clientSecret,
+        redirect_uri: redirectUri,
+        grant_type: "authorization_code"
+      };
+      if (codeVerifier) params.code_verifier = codeVerifier;
       const res = await fetch("https://oauth2.googleapis.com/token", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({
-          code,
-          client_id: clientId,
-          client_secret: clientSecret,
-          redirect_uri: redirectUri,
-          grant_type: "authorization_code"
-        })
+        body: new URLSearchParams(params)
       });
       return res.json();
     }
@@ -77,8 +82,6 @@ async function exchangeToken(provider, code, req) {
       const shortToken = await shortTokenRes.json();
       if (shortToken.error) return shortToken;
 
-      console.log("[Meta] Short-lived token obtained:", shortToken.access_token?.slice(0, 20) + "...");
-
       // Step 2: Exchange for long-lived user access token (60 days)
       // This is CRITICAL - long-lived tokens return ALL pages, not just test pages
       const longTokenRes = await fetch(
@@ -87,16 +90,18 @@ async function exchangeToken(provider, code, req) {
       const longToken = await longTokenRes.json();
 
       if (longToken.error) {
-        console.warn("[Meta] Could not get long-lived token, using short-lived:", longToken.error);
+        console.warn("[Meta] Could not get long-lived token, using short-lived fallback.");
         return shortToken; // fallback to short-lived
       }
 
-      console.log("[Meta] Long-lived token obtained successfully, expires in:", longToken.expires_in, "seconds");
       return { ...longToken, short_token: shortToken.access_token };
     }
     case "twitter": {
-      const clientId = process.env.TWITTER_CLIENT_ID || "VTlKbUkwVjU4emwzaFZ0S3BnUWM6MTpjaQ";
-      const clientSecret = process.env.TWITTER_CLIENT_SECRET || "Hmr7zZwoC5Ak9B4NBUIxVtkAhy2ARb6_n_OpX_9CIPcDLc08_H";
+      const clientId = process.env.TWITTER_CLIENT_ID || "";
+      const clientSecret = process.env.TWITTER_CLIENT_SECRET || "";
+      if (!clientId || !clientSecret) {
+        return { error: "Twitter OAuth credentials are not configured in environment variables." };
+      }
       const redirectUri = process.env.TWITTER_REDIRECT_URI || `${requestOrigin}/api/auth/callback/twitter`;
       const basicAuth = Buffer.from(
         `${clientId}:${clientSecret}`
@@ -112,7 +117,7 @@ async function exchangeToken(provider, code, req) {
           grant_type: "authorization_code",
           client_id: clientId,
           redirect_uri: redirectUri,
-          code_verifier: "challenge_challenge_challenge_challenge_challenge"
+          code_verifier: codeVerifier || ""
         })
       });
       return res.json();
@@ -155,8 +160,6 @@ async function exchangeToken(provider, code, req) {
       });
       const shortToken = await res.json();
       if (shortToken.error || !shortToken.access_token) return shortToken;
-
-      console.log("[Threads] Short-lived token obtained:", shortToken.access_token?.slice(0, 15) + "...");
 
       // Step 2: Exchange for long-lived access token (60 days)
       try {
@@ -533,22 +536,27 @@ export async function GET(req, { params }) {
   const oauthError = req.nextUrl.searchParams.get("error");
   const oauthErrorDesc = req.nextUrl.searchParams.get("error_description");
 
-  // Decode userId and returnTo from state parameter
-  let userId = "anonymous";
-  let originalProvider = provider; // what the user actually clicked
+  // Validate single-use server-side OAuth state & PKCE verifier (prevents CSRF & account hijacking)
+  let userId = null;
+  let organizationId = null;
+  let originalProvider = provider;
   let returnTo = null;
-  if (stateParam) {
-    try {
-      const decoded = JSON.parse(Buffer.from(stateParam, "base64url").toString());
-      userId = decoded.userId || "anonymous";
-      if (decoded.provider) originalProvider = decoded.provider;
-      if (decoded.returnTo) returnTo = decoded.returnTo;
-    } catch (e) {
-      // state might be a plain string from older flow, ignore
-    }
+  let codeVerifier = null;
+
+  try {
+    const verifiedState = await consumeOAuthState(stateParam, provider);
+    userId = verifiedState.userId;
+    organizationId = verifiedState.organizationId;
+    originalProvider = verifiedState.provider || provider;
+    returnTo = verifiedState.returnTo;
+    codeVerifier = verifiedState.codeVerifier;
+  } catch (stateErr) {
+    return NextResponse.redirect(
+      new URL(`/accounts?error=${encodeURIComponent(`OAuth security check failed: ${stateErr.message}`)}`, req.url)
+    );
   }
 
-  // Handle OAuth denial/error from Meta
+  // Handle OAuth denial/error from provider
   if (oauthError) {
     const msg = oauthErrorDesc || oauthError;
     const dest = returnTo || (originalProvider === "meta_ads" ? "/ads" : "/accounts");
@@ -557,23 +565,31 @@ export async function GET(req, { params }) {
     );
   }
 
-  console.log(
-    `[Callback] provider=${provider}, originalProvider=${originalProvider}, userId=${userId}, returnTo=${returnTo}`
-  );
-
   if (!code) {
     const dest = returnTo || (originalProvider === "meta_ads" ? "/ads" : "/accounts");
     return NextResponse.redirect(new URL(`${dest}?error=missing_code`, req.url));
   }
 
   try {
-    const tokenData = await exchangeToken(provider, code, req);
+    const tokenData = await exchangeToken(provider, code, req, codeVerifier);
+    const tokenExpiresAt = tokenData?.expires_in
+      ? new Date(Date.now() + Number(tokenData.expires_in) * 1000).toISOString()
+      : null;
 
     if (tokenData.error) {
       throw new Error(
         `Token exchange failed: ${tokenData.error_description || tokenData.error}`
       );
     }
+
+    await auditSocialConnection({
+      action: "connect",
+      userId,
+      organizationId,
+      platform: originalProvider,
+      providerAccountId: provider,
+      details: { tokenExpiresAt }
+    });
 
     // ── Meta Ads Manager & Ad Accounts (Dedicated Flow) ──────────────────────
     if (

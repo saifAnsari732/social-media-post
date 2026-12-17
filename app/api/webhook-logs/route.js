@@ -1,8 +1,15 @@
 import { NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
+import { requireAuth } from "@/lib/security/session";
+import { PERMISSIONS } from "@/lib/security/rbac";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(req) {
   try {
+    const auth = await requireAuth(req, { requirePlatformAdmin: true, permission: PERMISSIONS.MANAGE_SECURITY });
+    if (auth.error) return auth.error;
+
     const client = await clientPromise;
     const db = client.db();
 

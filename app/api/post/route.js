@@ -11,6 +11,9 @@ import { postToThreads } from "@/lib/platforms/threads";
 import { postToPinterest } from "@/lib/platforms/pinterest";
 import { deletePostFromPlatform } from "@/lib/platforms/deletePostFromPlatform";
 import { formatImageKitUrl } from "@/lib/imagekit";
+import { requireAuth } from "@/lib/security/session";
+import { PERMISSIONS } from "@/lib/security/rbac";
+import { assertTenantOwnership } from "@/lib/security/tenant";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -18,11 +21,9 @@ export const revalidate = 0;
 
 export async function GET(req) {
   try {
-    let userId = req.headers.get("x-user-id");
-    if (!userId || userId === "undefined" || userId === "null" || !userId.trim()) {
-      return NextResponse.json({ error: "Unauthorized", posts: [] }, { status: 401 });
-    }
-    userId = userId.trim();
+    const auth = await requireAuth(req, { permission: PERMISSIONS.READ });
+    if (auth.error) return auth.error;
+    const userId = auth.userId;
 
     const url = new URL(req.url);
     const forceFresh = url.searchParams.has("t") || url.searchParams.has("fresh");
@@ -291,21 +292,16 @@ export async function POST(req) {
   let instagramPlacement = "reels";
   let instagramShareToFeed = true;
   let facebookPlacement = "reels_video";
-  let rawUserId = req.headers.get("x-user-id");
-  if (!rawUserId || rawUserId === "undefined" || rawUserId === "null" || !rawUserId.trim()) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  let userId = rawUserId.trim();
+  const auth = await requireAuth(req, { permission: PERMISSIONS.PUBLISH });
+  if (auth.error) return auth.error;
+  let userId = auth.userId;
 
   // SaaS Subscription Guard: Block posting if trial has expired
-  if (userId) {
-    const user = await getUserById(userId);
-    if (user && isUserTrialExpired(user)) {
-      return NextResponse.json(
-        { error: "Your 5-Day Free Trial has expired. All posting permissions are blocked until you upgrade to a plan.", isExpired: true },
-        { status: 403 }
-      );
-    }
+  if (isUserTrialExpired(auth.user)) {
+    return NextResponse.json(
+      { error: "Your 5-Day Free Trial has expired. All posting permissions are blocked until you upgrade to a plan.", isExpired: true },
+      { status: 403 }
+    );
   }
 
   const contentType = req.headers.get("content-type") || "";
@@ -728,14 +724,11 @@ export async function POST(req) {
 
 export async function PUT(req) {
   try {
-    let rawUserId = req.headers.get("x-user-id");
-    if (!rawUserId || rawUserId === "undefined" || rawUserId === "null" || !rawUserId.trim()) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-    let userId = rawUserId.trim();
+    const auth = await requireAuth(req, { permission: PERMISSIONS.UPDATE });
+    if (auth.error) return auth.error;
+    const userId = auth.userId;
 
-    const user = await getUserById(userId);
-    if (user && isUserTrialExpired(user)) {
+    if (isUserTrialExpired(auth.user)) {
       return NextResponse.json(
         { error: "Your 5-Day Free Trial has expired. Please upgrade your plan to publish drafts.", isExpired: true },
         { status: 403 }
@@ -746,6 +739,11 @@ export async function PUT(req) {
     const { postId, action } = body;
 
     if (!postId) return NextResponse.json({ error: "Post ID is required" }, { status: 400 });
+
+    const existingPost = await getPostById(postId);
+    if (existingPost) {
+      await assertTenantOwnership(auth, existingPost, "post", { ip: auth.ip, userAgent: auth.userAgent });
+    }
 
     if (action === "publish_now") {
       const updated = await updatePost(postId, {
@@ -796,20 +794,26 @@ export async function PUT(req) {
     return NextResponse.json({ error: "Invalid action" }, { status: 400 });
   } catch (error) {
     console.error("Error updating post:", error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+    return NextResponse.json({ error: error.statusCode === 403 ? error.message : "Internal Server Error" }, { status: error.statusCode || 500 });
   }
 }
 
 export async function DELETE(req) {
   try {
-    const userId = req.headers.get("x-user-id");
-    if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireAuth(req, { permission: PERMISSIONS.DELETE });
+    if (auth.error) return auth.error;
+    const userId = auth.userId;
 
     const { searchParams } = new URL(req.url);
     const postId = searchParams.get("id");
     const deleteFromChannels = searchParams.get("deleteFromChannels") === "true";
 
     if (!postId) return NextResponse.json({ error: "Post ID is required" }, { status: 400 });
+
+    const existingPost = await getPostById(postId);
+    if (existingPost) {
+      await assertTenantOwnership(auth, existingPost, "post", { ip: auth.ip, userAgent: auth.userAgent });
+    }
 
     const channelDeletes = {};
 
@@ -881,6 +885,6 @@ export async function DELETE(req) {
     return NextResponse.json({ success: true, channelDeletes });
   } catch (error) {
     console.error("Error deleting post:", error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+    return NextResponse.json({ error: error.statusCode === 403 ? error.message : "Internal Server Error" }, { status: error.statusCode || 500 });
   }
 }

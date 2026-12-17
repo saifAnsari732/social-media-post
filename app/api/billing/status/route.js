@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server";
 import { getUserById, getUserBillingHistory } from "@/lib/db";
+import { requireAuth } from "@/lib/security/session";
+import { PERMISSIONS } from "@/lib/security/rbac";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req) {
   try {
-    const userId = req.headers.get("x-user-id");
-    if (!userId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireAuth(req, { permission: PERMISSIONS.READ });
+    if (auth.error) return auth.error;
+    const userId = auth.userId;
 
     const [user, billingHistory] = await Promise.all([
       getUserById(userId),

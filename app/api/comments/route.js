@@ -3,15 +3,17 @@ import clientPromise from "@/lib/mongodb";
 import { getAccounts, updateRule, upsertConversation } from "@/lib/db";
 import { matchRule } from "@/lib/automation/rule-matcher";
 import { serverCache } from "@/lib/cache";
+import { requireAuth } from "@/lib/security/session";
+import { PERMISSIONS } from "@/lib/security/rbac";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 export const revalidate = 0;
 
-function getAuthUserId(req) {
-  const uid = req.headers.get("x-user-id");
-  if (!uid || uid === "undefined" || uid === "null" || !uid.trim()) return null;
-  return uid.trim();
+async function getAuthUserId(req, permission = PERMISSIONS.READ) {
+  const auth = await requireAuth(req, { permission });
+  if (auth.error) return null;
+  return auth.userId;
 }
 
 /**
@@ -140,7 +142,7 @@ async function syncRealMetaComments(db, userId, accounts) {
 
 export async function GET(req) {
   try {
-    const userId = getAuthUserId(req);
+    const userId = await getAuthUserId(req);
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized", comments: [] }, { status: 401 });
     }
@@ -187,7 +189,7 @@ export async function GET(req) {
 
 export async function POST(req) {
   try {
-    const userId = getAuthUserId(req);
+    const userId = await getAuthUserId(req);
     if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const body = await req.json();
@@ -445,7 +447,7 @@ export async function POST(req) {
 
 export async function PATCH(req) {
   try {
-    const userId = getAuthUserId(req);
+    const userId = await getAuthUserId(req);
     if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const body = await req.json();
@@ -492,7 +494,7 @@ export async function PATCH(req) {
 
 export async function DELETE(req) {
   try {
-    const userId = getAuthUserId(req);
+    const userId = await getAuthUserId(req);
     if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const { searchParams } = new URL(req.url);

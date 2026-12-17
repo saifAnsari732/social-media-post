@@ -1,20 +1,27 @@
 import { NextResponse } from "next/server";
-import { getAccounts, removeAccount } from "@/lib/db";
+import { getAccounts, getAccountById, removeAccount } from "@/lib/db";
 import { serverCache } from "@/lib/cache";
+import { requireAuth } from "@/lib/security/session";
+import { PERMISSIONS } from "@/lib/security/rbac";
+import { assertTenantOwnership } from "@/lib/security/tenant";
+import {
+  auditSocialConnection,
+  revokeProviderToken,
+  sanitizeAccountForClient
+} from "@/lib/security/socialIntegration";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 export const revalidate = 0;
 
 export async function GET(req) {
-  let userId = req.headers.get("x-user-id") || null;
-  if (userId === "undefined" || userId === "null" || !userId?.trim()) {
-    return NextResponse.json({ error: "Unauthorized", accounts: [] }, { status: 401 });
-  }
-  userId = userId.trim();
-  const cacheKey = `accounts:${userId}`;
+  const auth = await requireAuth(req, { permission: PERMISSIONS.READ });
+  if (auth.error) return auth.error;
 
-  // Check advanced server cache (TTL: 30 seconds, tagged with user)
+  const userId = auth.userId;
+  const organizationId = auth.organizationId;
+  const cacheKey = `accounts:${organizationId}:${userId}`;
+
   const cachedAccounts = serverCache.get(cacheKey);
   if (cachedAccounts) {
     return NextResponse.json({ accounts: cachedAccounts, cached: true }, {
@@ -25,9 +32,11 @@ export async function GET(req) {
     });
   }
 
-  const dbAccounts = await getAccounts(userId);
-  
-  const accounts = await Promise.all(dbAccounts.map(async (a) => {
+  const dbAccounts = await getAccounts(userId, organizationId);
+
+  const accounts = dbAccounts.map((rawAcc) => {
+    // Strip ALL OAuth access/refresh tokens before mapping for client JS
+    const a = sanitizeAccountForClient(rawAcc);
     let followers = a.followers || null;
     let followersFormatted = a.followersFormatted || null;
 
@@ -36,20 +45,16 @@ export async function GET(req) {
       followersFormatted = a.followersCount > 1000 ? `${(a.followersCount / 1000).toFixed(1)}K` : `${a.followersCount}`;
     }
 
-    // Determine rich channel name & handle
-    const channelName = 
-      a.accountName || 
-      a.name || 
-      a.username || 
-      a.raw?.name || 
-      a.raw?.page?.name || 
-      a.raw?.snippet?.title || 
+    const channelName =
+      a.accountName ||
+      a.name ||
+      a.username ||
       (a.platform ? `${a.platform.charAt(0).toUpperCase() + a.platform.slice(1)} Channel` : "Social Channel");
 
-    const rawHandle = 
-      a.handle || 
-      a.username || 
-      (channelName ? channelName.toLowerCase().replace(/\s+/g, '') : a.platform);
+    const rawHandle =
+      a.handle ||
+      a.username ||
+      (channelName ? channelName.toLowerCase().replace(/\s+/g, "") : a.platform);
 
     const formattedHandle = rawHandle.startsWith("@") ? rawHandle : `@${rawHandle}`;
 
@@ -58,7 +63,7 @@ export async function GET(req) {
       platform: a.platform,
       name: channelName,
       accountName: channelName,
-      username: rawHandle.replace(/^@/, ''),
+      username: rawHandle.replace(/^@/, ""),
       handle: formattedHandle,
       category: a.category || (a.platform === "facebook" ? "Business & Brand Page" : a.platform === "instagram" ? "Business / Creator Profile" : "Social Profile"),
       avatar: a.avatar || a.picture || null,
@@ -68,14 +73,16 @@ export async function GET(req) {
       isVerified: a.isVerified !== undefined ? a.isVerified : true,
       location: a.location || "Public Business Location (Verified)",
       operatingHours: a.operatingHours || "Always Open (24/7 Online)",
-      followers: followers,
-      followersFormatted: followersFormatted,
+      followers,
+      followersFormatted,
+      tokenStatus: a.tokenStatus,
+      tokenEncryptedAtRest: a.tokenEncryptedAtRest,
+      tokenExpiresAt: a.tokenExpiresAt || null,
       connectedAt: a.connectedAt
     };
-  }));
+  });
 
-  // Store in cache
-  serverCache.set(cacheKey, accounts, 30, [`user:${userId}`, "accounts"]);
+  serverCache.set(cacheKey, accounts, 30, [`user:${userId}`, `org:${organizationId}`, "accounts"]);
 
   return NextResponse.json({ accounts, cached: false }, {
     headers: {
@@ -86,15 +93,39 @@ export async function GET(req) {
 }
 
 export async function DELETE(req) {
-  const { id } = await req.json();
-  const userId = req.headers.get("x-user-id");
-  if (!userId || userId === "undefined" || userId === "null" || !userId.trim()) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  await removeAccount(id, userId.trim());
+  const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_INTEGRATIONS });
+  if (auth.error) return auth.error;
 
-  // Invalidate cache immediately on account removal
-  serverCache.revalidateTag(`user:${userId.trim()}`);
+  const { id } = await req.json();
+  if (!id) {
+    return NextResponse.json({ error: "Account id is required." }, { status: 400 });
+  }
+
+  const existing = await getAccountById(id);
+  if (existing) {
+    try {
+      await assertTenantOwnership(auth, existing, "social_account", { ip: auth.ip, userAgent: auth.userAgent });
+    } catch (err) {
+      return NextResponse.json({ error: err.message }, { status: err.statusCode || 403 });
+    }
+
+    // Revoke upstream OAuth token where supported by the provider
+    const revokeResult = await revokeProviderToken(existing);
+    await auditSocialConnection({
+      action: "disconnect",
+      userId: auth.userId,
+      organizationId: auth.organizationId,
+      platform: existing.platform,
+      accountName: existing.name || existing.username,
+      providerAccountId: existing.providerAccountId,
+      details: revokeResult
+    });
+  }
+
+  await removeAccount(id, auth.userId);
+
+  serverCache.revalidateTag(`user:${auth.userId}`);
+  serverCache.revalidateTag(`org:${auth.organizationId}`);
   serverCache.revalidateTag("accounts");
 
   return NextResponse.json({ success: true });

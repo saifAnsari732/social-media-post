@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getAccounts, getPosts, getRules } from "@/lib/db";
 import { serverCache } from "@/lib/cache";
+import { requireAuth } from "@/lib/security/session";
+import { PERMISSIONS } from "@/lib/security/rbac";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -9,13 +11,11 @@ export const revalidate = 0;
 
 export async function GET(req) {
   try {
-    let userId = req.headers.get("x-user-id");
-    if (!userId || userId === "undefined" || userId === "null" || !userId.trim()) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-    userId = userId.trim();
+    const auth = await requireAuth(req, { permission: PERMISSIONS.READ });
+    if (auth.error) return auth.error;
+    const userId = auth.userId;
 
-    const cacheKey = `analytics:${userId}`;
+    const cacheKey = `analytics:${auth.organizationId}:${userId}`;
     const cachedAnalytics = serverCache.get(cacheKey);
     if (cachedAnalytics) {
       return NextResponse.json(cachedAnalytics, {

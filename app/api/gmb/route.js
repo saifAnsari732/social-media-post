@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import * as gmbTools from "@/lib/gmb-agent/tools";
 import { runGmbAgent, SYSTEM_PROMPT } from "@/lib/gmb-agent/agent";
+import { requireAuth } from "@/lib/security/session";
+import { PERMISSIONS } from "@/lib/security/rbac";
 
 // All 38 Tools in Registry
 const ALL_38_TOOLS = [
@@ -24,6 +26,9 @@ const ALL_38_TOOLS = [
 
 export async function POST(req) {
   try {
+    const auth = await requireAuth(req, { permission: PERMISSIONS.UPDATE });
+    if (auth.error) return auth.error;
+
     let body;
     try {
       body = await req.json();
@@ -112,12 +117,13 @@ export async function POST(req) {
       // Persist location to MongoDB database under user's GMB account
       try {
         const { getAccounts, upsertAccount } = await import("@/lib/db");
-        const userId = req.headers.get("x-user-id") || null;
+        const userId = auth.userId;
         const dbAccs = await getAccounts(userId);
         const gmbAcc = dbAccs.find(a => a.platform === "gmb") || {
           platform: "gmb",
           providerAccountId: googleEmail || "google.user@gmail.com",
-          userId: userId || "eb994f0c8e6f7fb4c2629561",
+          userId,
+          organizationId: auth.organizationId,
           name: googleEmail || "Google Business Profile",
           connectedAt: new Date().toISOString()
         };
@@ -261,7 +267,10 @@ export async function POST(req) {
   }
 }
 
-export async function GET() {
+export async function GET(req) {
+  const auth = await requireAuth(req, { permission: PERMISSIONS.READ });
+  if (auth.error) return auth.error;
+
   return NextResponse.json({
     success: true,
     service: "Google Business Profile AI Agent API",

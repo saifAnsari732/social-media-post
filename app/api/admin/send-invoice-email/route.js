@@ -1,11 +1,16 @@
 import { NextResponse } from "next/server";
 import { sendInvoiceEmail } from "@/lib/email";
 import { getUserById } from "@/lib/db";
+import { requireAuth } from "@/lib/security/session";
+import { PERMISSIONS } from "@/lib/security/rbac";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req) {
   try {
+    const auth = await requireAuth(req, { requirePlatformAdmin: true, permission: PERMISSIONS.MANAGE_BILLING });
+    if (auth.error) return auth.error;
+
     const body = await req.json();
     const {
       invoiceId,

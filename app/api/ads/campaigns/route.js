@@ -1,18 +1,18 @@
 import { NextResponse } from "next/server";
 import { getAdAccounts, getAdCampaigns, upsertAdCampaign, removeAdCampaign, getUserById } from "@/lib/db";
 import clientPromise from "@/lib/mongodb";
+import { requireAuth } from "@/lib/security/session";
+import { PERMISSIONS } from "@/lib/security/rbac";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req) {
   try {
+    const auth = await requireAuth(req, { permission: PERMISSIONS.READ });
+    if (auth.error) return auth.error;
     const { searchParams } = new URL(req.url);
     const accountId = searchParams.get("accountId");
-    let userId = req.headers.get("x-user-id") || searchParams.get("userId") || null;
-    if (userId === "undefined" || userId === "null" || !userId?.trim()) {
-      return NextResponse.json({ error: "Unauthorized", campaigns: [] }, { status: 401 });
-    }
-    userId = userId.trim();
+    const userId = auth.userId;
 
     if (!accountId) {
       return NextResponse.json({ success: true, campaigns: [] });
@@ -117,7 +117,9 @@ export async function GET(req) {
 
 export async function POST(req) {
   try {
-    let userId = req.headers.get("x-user-id") || null;
+    const auth = await requireAuth(req, { permission: PERMISSIONS.CREATE });
+    if (auth.error) return auth.error;
+    const userId = auth.userId;
     const body = await req.json();
     const { accountId, name, objective, dailyBudget, platform = "instagram" } = body;
 
@@ -171,7 +173,9 @@ export async function PATCH(req) {
 
 async function handleUpdate(req) {
   try {
-    let userId = req.headers.get("x-user-id") || null;
+    const auth = await requireAuth(req, { permission: PERMISSIONS.UPDATE });
+    if (auth.error) return auth.error;
+    const userId = auth.userId;
     const body = await req.json();
     const targetId = body.id || body.campaignId;
     const { status, dailyBudget, name, objective, platform, accountId } = body;
@@ -213,7 +217,9 @@ async function handleUpdate(req) {
 
 export async function DELETE(req) {
   try {
-    let userId = req.headers.get("x-user-id") || null;
+    const auth = await requireAuth(req, { permission: PERMISSIONS.DELETE });
+    if (auth.error) return auth.error;
+    const userId = auth.userId;
     const body = await req.json();
     const targetId = body.id || body.campaignId;
 

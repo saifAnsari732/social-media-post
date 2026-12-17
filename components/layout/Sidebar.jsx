@@ -96,7 +96,15 @@ export default function Sidebar({
     };
   }, []);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ allDevices: false })
+      });
+    } catch {}
     localStorage.removeItem("socialflow_user");
     localStorage.removeItem("yt_user");
     document.cookie = "postfly_uid=; path=/; max-age=0; SameSite=Lax";
@@ -125,6 +133,7 @@ export default function Sidebar({
       title: "SOCIAL CHANNELS",
       items: [
         { name: "Social Channels", href: "/accounts", icon: Link2 },
+        { name: "Meta Workspace", href: "/social", icon: Layers },
         { name: "Social Inbox", href: "/inbox", icon: MessageCircle },
         { name: "Comments", href: "/comments", icon: MessageSquareQuote }
       ]

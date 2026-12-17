@@ -1,18 +1,14 @@
 import { NextResponse } from "next/server";
-import { getAllInvoices, getUserById, isAdminUser } from "@/lib/db";
+import { getAllInvoices } from "@/lib/db";
+import { requireAuth } from "@/lib/security/session";
+import { PERMISSIONS } from "@/lib/security/rbac";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req) {
   try {
-    const userIdHeader = req.headers.get("x-user-id");
-    if (!userIdHeader || userIdHeader === "undefined" || userIdHeader === "null") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-    const requestingUser = await getUserById(userIdHeader);
-    if (!isAdminUser(requestingUser, userIdHeader)) {
-      return NextResponse.json({ error: "Forbidden. Admin access required." }, { status: 403 });
-    }
+    const auth = await requireAuth(req, { requirePlatformAdmin: true, permission: PERMISSIONS.MANAGE_BILLING });
+    if (auth.error) return auth.error;
 
     const invoices = await getAllInvoices();
     return NextResponse.json({

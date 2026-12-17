@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
-import { getRules, createRule, getUserById, isUserTrialExpired } from "@/lib/db";
+import { getRules, createRule, isUserTrialExpired } from "@/lib/db";
 import { serverCache } from "@/lib/cache";
+import { requireAuth } from "@/lib/security/session";
+import { PERMISSIONS } from "@/lib/security/rbac";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -8,13 +10,11 @@ export const revalidate = 0;
 
 export async function GET(req) {
   try {
-    let userId = req.headers.get("x-user-id");
-    if (!userId || userId === "undefined" || userId === "null" || !userId.trim()) {
-      return NextResponse.json({ error: "Unauthorized", rules: [] }, { status: 401 });
-    }
-    userId = userId.trim();
+    const auth = await requireAuth(req, { permission: PERMISSIONS.READ });
+    if (auth.error) return auth.error;
 
-    const cacheKey = `rules:${userId}`;
+    const userId = auth.userId;
+    const cacheKey = `rules:${auth.organizationId}:${userId}`;
     const cachedRules = serverCache.get(cacheKey);
     if (cachedRules) {
       return NextResponse.json({ rules: cachedRules, cached: true }, {
@@ -26,9 +26,10 @@ export async function GET(req) {
     }
 
     const rules = await getRules(userId);
-    serverCache.set(cacheKey, rules, 30, [`user:${userId}`, "rules"]);
+    const scopedRules = rules.filter((r) => !r.organizationId || r.organizationId === auth.organizationId);
+    serverCache.set(cacheKey, scopedRules, 30, [`user:${userId}`, `org:${auth.organizationId}`, "rules"]);
 
-    return NextResponse.json({ rules, cached: false }, {
+    return NextResponse.json({ rules: scopedRules, cached: false }, {
       headers: {
         "Cache-Control": "private, no-cache, no-store, must-revalidate",
         "X-Cache-Status": "MISS"
@@ -42,11 +43,10 @@ export async function GET(req) {
 
 export async function POST(req) {
   try {
-    const userId = req.headers.get("x-user-id");
-    if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireAuth(req, { permission: PERMISSIONS.CREATE });
+    if (auth.error) return auth.error;
 
-    const user = await getUserById(userId);
-    if (user && isUserTrialExpired(user)) {
+    if (isUserTrialExpired(auth.user)) {
       return NextResponse.json(
         { error: "Your 5-Day Free Trial has expired. Automation rules are blocked until you upgrade to a plan.", isExpired: true },
         { status: 403 }
@@ -54,11 +54,14 @@ export async function POST(req) {
     }
 
     const body = await req.json();
-    
+
     const ruleData = {
       ...body,
-      user: userId,
-      status: body.status || 'active',
+      user: auth.userId,
+      userId: auth.userId,
+      organizationId: auth.organizationId,
+      workspaceId: auth.workspaceId,
+      status: body.status || "active",
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       stats: { totalTriggered: 0, totalRepliesSent: 0, totalFailed: 0 }
@@ -66,8 +69,8 @@ export async function POST(req) {
 
     const newRule = await createRule(ruleData);
 
-    // Invalidate cache immediately on new rule
-    serverCache.revalidateTag(`user:${userId}`);
+    serverCache.revalidateTag(`user:${auth.userId}`);
+    serverCache.revalidateTag(`org:${auth.organizationId}`);
     serverCache.revalidateTag("rules");
 
     return NextResponse.json({ rule: newRule }, { status: 201 });

@@ -2,12 +2,17 @@ import { NextResponse } from "next/server";
 import { getUserById, isUserTrialExpired } from "@/lib/db";
 import clientPromise from "@/lib/mongodb";
 import { GoogleGenAI } from "@google/genai";
+import { requireAuth } from "@/lib/security/session";
+import { PERMISSIONS } from "@/lib/security/rbac";
 
 export async function POST(req) {
   try {
+    const auth = await requireAuth(req, { permission: PERMISSIONS.CREATE });
+    if (auth.error) return auth.error;
+
     const body = await req.json();
     const { query, selectedAccount, campaigns = [], metrics = {} } = body;
-    const userId = req.headers.get("x-user-id");
+    const userId = auth.userId;
 
     if (userId) {
       const user = await getUserById(userId);

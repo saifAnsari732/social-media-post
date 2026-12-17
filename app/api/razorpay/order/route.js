@@ -1,12 +1,29 @@
 import { NextResponse } from "next/server";
 import Razorpay from "razorpay";
 import { validateCoupon } from "@/lib/db";
+import { requireAuth } from "@/lib/security/session";
+import { PERMISSIONS } from "@/lib/security/rbac";
 
 export async function POST(req) {
   try {
+    const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_BILLING });
+    if (auth.error) return auth.error;
+
+    const key_id = process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+    const key_secret = process.env.RAZORPAY_KEY_SECRET;
+    if (!key_id || !key_secret) {
+      return NextResponse.json(
+        { error: "Payment gateway credentials are not configured on the server." },
+        { status: 503 }
+      );
+    }
+
     const { amount, planName, currency = "INR", couponCode } = await req.json();
 
     let finalAmount = Number(amount);
+    if (!Number.isFinite(finalAmount) || finalAmount <= 0) {
+      return NextResponse.json({ error: "Valid payment amount is required." }, { status: 400 });
+    }
 
     // If coupon is supplied, verify and apply discount
     let appliedDiscount = 0;
@@ -22,17 +39,16 @@ export async function POST(req) {
       finalAmount = 1;
     }
 
-    const key_id = process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "rzp_live_TNdSmDOKSX2g6I";
-    const key_secret = process.env.RAZORPAY_KEY_SECRET || "5GO0yjbVCTn58B1FDUocEjyb";
-
     const instance = new Razorpay({ key_id, key_secret });
 
     const options = {
       amount: Math.round(finalAmount * 100), // amount in smallest currency unit (paisa)
       currency,
       receipt: `rcpt_${Date.now().toString(36)}`,
-      notes: { 
-        planName,
+      notes: {
+        userId: auth.userId,
+        organizationId: auth.organizationId || "",
+        planName: String(planName || ""),
         couponCode: couponCode || "NONE",
         appliedDiscount: String(appliedDiscount)
       }
@@ -48,9 +64,9 @@ export async function POST(req) {
       keyId: key_id
     });
   } catch (error) {
-    console.error("Razorpay order creation error:", error);
+    console.error("Razorpay order creation error:", error?.message);
     return NextResponse.json(
-      { error: error.message || "Failed to create Razorpay order" },
+      { error: "Failed to create payment order." },
       { status: 500 }
     );
   }

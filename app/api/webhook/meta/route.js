@@ -1,0 +1,32 @@
+import crypto from "node:crypto";
+import { verifySignature } from "@/lib/social/meta.mjs";
+import { query, enqueue } from "@/lib/social/store.mjs";
+
+export const runtime = "nodejs";
+export async function GET(req) {
+  const p = new URL(req.url).searchParams;
+  const expected = process.env.SOCIAL_WEBHOOK_VERIFY_TOKEN;
+  const supplied = p.get("hub.verify_token") || "";
+  const equal = expected && Buffer.byteLength(expected) === Buffer.byteLength(supplied)
+    && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(supplied));
+  return p.get("hub.mode") === "subscribe" && equal && p.has("hub.challenge")
+    ? new Response(p.get("hub.challenge")) : new Response("Forbidden", { status: 403 });
+}
+export async function POST(req) {
+  const raw = Buffer.from(await req.arrayBuffer());
+  if (!verifySignature(raw,req.headers.get("x-hub-signature-256"))) return new Response("Forbidden",{ status:403 });
+  let data;
+  try { data = JSON.parse(raw.toString()); } catch { return new Response("Invalid JSON",{ status:400 }); }
+  if (!["page","instagram"].includes(data.object) || !Array.isArray(data.entry)) return new Response("Invalid event",{ status:400 });
+  try {
+    for (const entry of data.entry) {
+      const platform = data.object === "instagram" ? "instagram" : "facebook";
+      const { rows } = await query(`SELECT tenant,platform,id FROM social_accounts
+        WHERE status='connected' AND platform=$1 AND (id=$2 OR page_id=$2)`,[platform,String(entry.id)]);
+      const digest = crypto.createHash("sha256").update(JSON.stringify(entry)).digest("hex");
+      for (const a of rows) await enqueue(a.tenant,"event",{ platform:a.platform,account:a.id,entry },
+        `event:${a.tenant}:${a.platform}:${a.id}:${digest}`);
+    }
+    return Response.json({ received:true });
+  } catch { return new Response("Persistence unavailable",{ status:503 }); }
+}

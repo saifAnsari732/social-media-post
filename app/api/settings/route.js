@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
+import { requireAuth } from "@/lib/security/session";
+import { PERMISSIONS } from "@/lib/security/rbac";
 
 export async function GET(req) {
   try {
-    const userId = req.headers.get("x-user-id");
-    if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireAuth(req, { permission: PERMISSIONS.READ });
+    if (auth.error) return auth.error;
+    const userId = auth.userId;
     const client = await clientPromise;
     const db = client.db();
 
@@ -17,15 +20,19 @@ export async function GET(req) {
 
 export async function POST(req) {
   try {
-    const userId = req.headers.get("x-user-id");
-    if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireAuth(req, { permission: PERMISSIONS.UPDATE });
+    if (auth.error) return auth.error;
+    const userId = auth.userId;
     const updates = await req.json();
+    delete updates.userId;
+    delete updates.organizationId;
+    delete updates._id;
     const client = await clientPromise;
     const db = client.db();
 
     await db.collection("settings").updateOne(
       { userId },
-      { $set: { ...updates, updatedAt: new Date().toISOString() } },
+      { $set: { ...updates, userId, organizationId: auth.organizationId, updatedAt: new Date().toISOString() } },
       { upsert: true }
     );
     

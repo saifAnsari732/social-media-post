@@ -4,9 +4,10 @@ import clientPromise from "@/lib/mongodb";
 import { getAccountById, logWebhookEvent, upsertConversation } from "@/lib/db";
 import { matchRule } from "@/lib/automation/rule-matcher";
 import { sendReply } from "@/lib/automation/reply-sender";
+import { timingSafeEqualStr } from "@/lib/security/crypto";
 
-const VERIFY_TOKEN = process.env.META_WEBHOOK_VERIFY_TOKEN || "socialflow_meta_secret_2026";
-const APP_SECRET = process.env.META_APP_SECRET;
+const VERIFY_TOKEN = process.env.META_WEBHOOK_VERIFY_TOKEN || "";
+const APP_SECRET = process.env.META_APP_SECRET || "";
 
 export async function GET(req) {
   const { searchParams } = new URL(req.url);
@@ -14,7 +15,7 @@ export async function GET(req) {
   const token = searchParams.get("hub.verify_token");
   const challenge = searchParams.get("hub.challenge");
 
-  if (mode === "subscribe" && token === VERIFY_TOKEN) {
+  if (mode === "subscribe" && VERIFY_TOKEN && timingSafeEqualStr(token || "", VERIFY_TOKEN)) {
     return new NextResponse(challenge, { status: 200 });
   }
 
@@ -24,15 +25,19 @@ export async function GET(req) {
 export async function POST(req) {
   try {
     const rawBody = await req.text();
-    const signature = req.headers.get("x-hub-signature-256");
+    const signature = req.headers.get("x-hub-signature-256") || "";
 
-    if (APP_SECRET && signature) {
+    if (!APP_SECRET) return new NextResponse("Webhook not configured", { status: 503 });
+    if (APP_SECRET) {
+      if (!signature) {
+        return new NextResponse("Missing webhook signature", { status: 401 });
+      }
       const expectedSignature = `sha256=${crypto
         .createHmac("sha256", APP_SECRET)
         .update(rawBody)
         .digest("hex")}`;
 
-      if (signature !== expectedSignature) {
+      if (!timingSafeEqualStr(signature, expectedSignature)) {
         return new NextResponse("Invalid signature", { status: 401 });
       }
     }

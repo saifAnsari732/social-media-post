@@ -1,18 +1,12 @@
 import { NextResponse } from "next/server";
-import { getAllCoupons, createCoupon, updateCoupon, deleteCoupon, getUserById, isAdminUser } from "@/lib/db";
+import { getAllCoupons, createCoupon, updateCoupon, deleteCoupon } from "@/lib/db";
+import { requireAuth } from "@/lib/security/session";
+import { PERMISSIONS } from "@/lib/security/rbac";
 
 export const dynamic = "force-dynamic";
 
 async function requireAdmin(req) {
-  const userId = req.headers.get("x-user-id");
-  if (!userId || userId === "undefined" || userId === "null") {
-    return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
-  }
-  const currentUser = await getUserById(userId);
-  if (!isAdminUser(currentUser, userId)) {
-    return { error: NextResponse.json({ error: "Access Denied: Admin Privileges Required" }, { status: 403 }) };
-  }
-  return { userId, currentUser };
+  return requireAuth(req, { requirePlatformAdmin: true, permission: PERMISSIONS.MANAGE_BILLING });
 }
 
 export async function GET(req) {

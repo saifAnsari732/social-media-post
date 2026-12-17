@@ -1,15 +1,15 @@
 import { NextResponse } from "next/server";
 import { getAdAccounts, upsertAdAccount, removeAdAccount, getUserById, getAccounts } from "@/lib/db";
+import { requireAuth } from "@/lib/security/session";
+import { PERMISSIONS } from "@/lib/security/rbac";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req) {
   try {
-    let userId = req.headers.get("x-user-id") || req.nextUrl.searchParams.get("userId") || null;
-    if (userId === "undefined" || userId === "null" || !userId?.trim()) {
-      return NextResponse.json({ error: "Unauthorized", accounts: [] }, { status: 401 });
-    }
-    userId = userId.trim();
+    const auth = await requireAuth(req, { permission: PERMISSIONS.READ });
+    if (auth.error) return auth.error;
+    const userId = auth.userId;
 
     // 1. Fetch user profile from DB
     let userDoc = null;
@@ -123,10 +123,9 @@ export async function GET(req) {
 
 export async function POST(req) {
   try {
-    let userId = req.headers.get("x-user-id") || null;
-    if (userId === "undefined" || userId === "null" || !userId?.trim()) {
-      userId = null;
-    }
+    const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_INTEGRATIONS });
+    if (auth.error) return auth.error;
+    const userId = auth.userId;
 
     const body = await req.json();
     const { accountId, name, currency = "INR", accessToken = null } = body;
@@ -172,20 +171,23 @@ export async function POST(req) {
 
     await upsertAdAccount(newAdAccount);
 
+    const { accessToken: _stripped, ...safeAdAccount } = newAdAccount;
     return NextResponse.json({
       success: true,
-      account: newAdAccount,
+      account: safeAdAccount,
       message: `Meta Ad Account "${cleanName}" (${formattedId}) connected directly via Meta Graph API v20.0!`
     });
   } catch (err) {
-    console.error("[Ads Accounts POST] Error:", err);
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+    console.error("[Ads Accounts POST] Error:", err?.message);
+    return NextResponse.json({ success: false, error: "Failed to connect ad account" }, { status: 500 });
   }
 }
 
 export async function DELETE(req) {
   try {
-    let userId = req.headers.get("x-user-id") || null;
+    const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_INTEGRATIONS });
+    if (auth.error) return auth.error;
+    const userId = auth.userId;
     const body = await req.json();
     const { accountId } = body;
 
