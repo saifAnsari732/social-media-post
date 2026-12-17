@@ -4,7 +4,7 @@ import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
 import { createOAuthState,consumeOAuthState } from "@/lib/security/socialIntegration";
 import { encryptSecret,decryptSecret } from "@/lib/security/crypto";
-import { adsRequest,googleAdsToken,googleAdsScope } from "@/lib/googleAds.mjs";
+import { adsCustomers,adsRequest,googleAdsToken,googleAdsScope } from "@/lib/googleAds.mjs";
 
 export const dynamic = "force-dynamic";
 const json = (body,status=200)=>NextResponse.json(body,{ status,headers:{"Cache-Control":"no-store"} });
@@ -20,7 +20,10 @@ export async function GET(req,{params}) {
     if (!auth.organizationId) return json({error:"Workspace required."},403);
     const callback = process.env.GOOGLE_ADS_REDIRECT_URI;
     if (!process.env.DATABASE_URL || !process.env.GOOGLE_ADS_CLIENT_ID || !process.env.GOOGLE_ADS_CLIENT_SECRET ||
-        !process.env.GOOGLE_ADS_DEVELOPER_TOKEN || !callback) throw new Error("Google Ads server configuration is incomplete.");
+        !process.env.GOOGLE_ADS_DEVELOPER_TOKEN || !callback ||
+        (process.env.NODE_ENV === "production" && !process.env.ENCRYPTION_MASTER_KEY && !process.env.TOKEN_ENCRYPTION_KEY)) {
+      throw new Error("Google Ads server configuration is incomplete.");
+    }
     const origin = new URL(callback).origin;
     const url = new URL(req.url);
     const filter = { organizationId:auth.organizationId,userId:auth.userId };
@@ -55,14 +58,17 @@ export async function GET(req,{params}) {
     const connection = await collection.findOne(filter);
     if (!connection) return json({connected:false,items:[]});
     const token = await googleAdsToken({grant_type:"refresh_token",refresh_token:decryptSecret(connection.refreshToken)});
-    const accessible = await adsRequest("customers:listAccessibleCustomers",token.access_token);
-    const ids = (accessible.resourceNames || []).flatMap(name=>/^customers\/\d{10}$/.test(name) ? [name.split("/")[1]] : []);
-    if (action === "accounts") return json({connected:true,items:ids});
+    const customers = await adsCustomers(token.access_token);
+    if (action === "accounts") {
+      return json({connected:true,items:customers.map(({id,name,manager}) => ({id,name,manager}))});
+    }
     const id = url.searchParams.get("customer");
-    if (!ids.includes(id)) return json({error:"Google Ads customer is not directly accessible."},403);
+    const customer = customers.find(account => account.id === id);
+    if (!customer) return json({error:"Google Ads customer is not accessible."},403);
+    if (customer.manager) return json({error:"Select a client account to view campaigns."},400);
     const data = await adsRequest(`customers/${id}/googleAds:search`,token.access_token,{
       query:"SELECT campaign.id, campaign.name, campaign.status, metrics.impressions, metrics.clicks, metrics.cost_micros, customer.currency_code FROM campaign WHERE segments.date DURING LAST_30_DAYS LIMIT 100"
-    });
+    },customer.loginCustomerId);
     return json({connected:true,items:data.results || []});
   } catch (error) {
     const message = error.message?.startsWith("Google") ? error.message : "Google Ads request failed.";

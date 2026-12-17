@@ -625,51 +625,47 @@ export async function GET(req, { params }) {
     // ── GMB (Google Business Profile) OAuth ──────────────────────────────────
     if ((provider === "gmb" || provider === "google" || originalProvider === "gmb") && tokenData.access_token) {
       try {
-        let accountEmail = "google.business@gmail.com";
-        try {
-          const userRes = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
-            headers: { Authorization: `Bearer ${tokenData.access_token}` }
-          });
-          const userData = await userRes.json();
-          if (userData.email) accountEmail = userData.email;
-        } catch (e) {}
+        const headers = { Authorization: `Bearer ${tokenData.access_token}` };
+        const userRes = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", { headers });
+        if (!userRes.ok) throw new Error("Google Business Profile could not verify the Google identity.");
+        const { email: accountEmail } = await userRes.json();
+        if (!accountEmail) throw new Error("Google did not return an email for this connection.");
 
         // Fetch ALL Google Business Accounts & Locations for this user
         let fetchedLocationsCount = 0;
         const gmbAccountsList = [];
         const allRawLocations = [];
-        try {
-          const accRes = await fetch("https://mybusinessaccountmanagement.googleapis.com/v1/accounts", {
-            headers: { Authorization: `Bearer ${tokenData.access_token}` }
-          });
-          const accData = await accRes.json();
-          console.log("[GMB] Accounts response:", JSON.stringify(accData));
-
-          let accountsToQuery = accData.accounts && accData.accounts.length > 0
-            ? accData.accounts
-            : [{ name: "accounts/-", accountName: accountEmail }];
+        {
+          const accountsToQuery = [];
+          const accountsUrl = new URL("https://mybusinessaccountmanagement.googleapis.com/v1/accounts");
+          let pageToken;
+          do {
+            if (pageToken) accountsUrl.searchParams.set("pageToken", pageToken);
+            const accRes = await fetch(accountsUrl, { headers });
+            if (!accRes.ok) throw new Error(`Google Business Profile Account Management API returned HTTP ${accRes.status}. Check API access and account permissions.`);
+            const page = await accRes.json();
+            accountsToQuery.push(...(page.accounts || []));
+            pageToken = page.nextPageToken;
+          } while (pageToken);
+          if (!accountsToQuery.length) throw new Error("Google returned no accessible Business Profile accounts.");
 
           for (const gmbAcc of accountsToQuery) {
             const accName = gmbAcc.accountName || gmbAcc.name || accountEmail;
-            const accId = gmbAcc.name || "accounts/-";
+            const accId = gmbAcc.name;
+            if (!/^accounts\/\d+$/.test(accId)) continue;
 
             let locCount = 0;
-            try {
-              let locRes = await fetch(`https://mybusinessbusinessinformation.googleapis.com/v1/${accId}/locations?readMask=name,title,storeCode,storefrontAddress,categories,websiteUri,phoneNumbers,metadata,regularHours`, {
-                headers: { Authorization: `Bearer ${tokenData.access_token}` }
-              });
-              let locData = await locRes.json();
-              if (locData.error) {
-                console.warn(`[GMB Callback] readMask error for ${accId}:`, locData.error?.message);
-                locRes = await fetch(`https://mybusinessbusinessinformation.googleapis.com/v1/${accId}/locations`, {
-                  headers: { Authorization: `Bearer ${tokenData.access_token}` }
-                });
-                locData = await locRes.json();
-              }
-              console.log(`[GMB] Locations for ${accId}:`, JSON.stringify(locData));
+            const locationsUrl = new URL(`https://mybusinessbusinessinformation.googleapis.com/v1/${accId}/locations?readMask=name,title,storeCode,storefrontAddress,categories,websiteUri,phoneNumbers,metadata,regularHours`);
+            let locationsPageToken;
+            do {
+              if (locationsPageToken) locationsUrl.searchParams.set("pageToken", locationsPageToken);
+              const locRes = await fetch(locationsUrl, { headers });
+              if (!locRes.ok) throw new Error(`Google Business Profile Business Information API returned HTTP ${locRes.status}. Check API access and location permissions.`);
+              const locData = await locRes.json();
+              locationsPageToken = locData.nextPageToken;
               if (locData.locations && locData.locations.length > 0) {
-                locCount = locData.locations.length;
-                fetchedLocationsCount += locCount;
+                locCount += locData.locations.length;
+                fetchedLocationsCount += locData.locations.length;
                 for (const loc of locData.locations) {
                   const addr = loc.storefrontAddress || {};
                   const addressLines = addr.addressLines || [];
@@ -694,9 +690,7 @@ export async function GET(req, { params }) {
                   });
                 }
               }
-            } catch (locErr) {
-              console.warn(`[GMB] Failed to fetch locations for ${accId}:`, locErr);
-            }
+            } while (locationsPageToken);
 
             gmbAccountsList.push({
               accountId: accId,
@@ -705,8 +699,6 @@ export async function GET(req, { params }) {
               locationCount: locCount
             });
           }
-        } catch (apiErr) {
-          console.warn("[GMB] Account Management API fetch error:", apiErr);
         }
 
         await upsertAccount({

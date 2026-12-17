@@ -41,7 +41,10 @@ export default function GoogleAdsPage() {
     {error && <p role="alert" className="text-red-700">{error}</p>}
     {accounts?.connected && <label className="block text-sm">Google Ads customer
       <select className="ml-3 rounded-lg border p-2" value={selected} onChange={e=>setSelected(e.target.value)}>
-        <option value="">Select an account</option>{accounts.items.map(id=><option key={id} value={id}>{id}</option>)}
+        <option value="">Select an account</option>
+        {accounts.items.map(({id,name,manager}) => <option key={id} value={id} disabled={manager}>
+          {name ? `${name} (${id})` : id}{manager ? " · Manager" : ""}
+        </option>)}
       </select>
     </label>}
     {loading && <p role="status">Loading Google Ads…</p>}
