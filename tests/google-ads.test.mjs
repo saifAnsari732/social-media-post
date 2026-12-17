@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { adsRequest } from "../lib/googleAds.mjs";
+import { adsRequest, googleAdsClient } from "../lib/googleAds.mjs";
 
 test("Google Ads requests use the developer token, scoped account path, and GAQL payload", async () => {
   process.env.GOOGLE_ADS_DEVELOPER_TOKEN = "test-developer-token";
@@ -28,4 +28,11 @@ test("Google Ads requests support Cloud project access without a developer token
     if (previous === undefined) delete process.env.GOOGLE_ADS_DEVELOPER_TOKEN;
     else process.env.GOOGLE_ADS_DEVELOPER_TOKEN = previous;
   }
+});
+
+test("Google Ads reuses secrets only for the same OAuth client", () => {
+  assert.deepEqual(googleAdsClient({ GOOGLE_ADS_CLIENT_ID: "a", YOUTUBE_CLIENT_ID: "a", YOUTUBE_CLIENT_SECRET: "s" }),
+    { clientId: "a", clientSecret: "s" });
+  assert.equal(googleAdsClient({ GOOGLE_ADS_CLIENT_ID: "a", GOOGLE_CLIENT_ID: "b", GOOGLE_CLIENT_SECRET: "s" }).clientSecret, undefined);
+  assert.equal(googleAdsClient({ GOOGLE_ADS_CLIENT_ID: "a", GOOGLE_ADS_CLIENT_SECRET: "dedicated" }).clientSecret, "dedicated");
 });

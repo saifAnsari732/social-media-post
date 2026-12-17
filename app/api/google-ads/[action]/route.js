@@ -4,7 +4,7 @@ import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
 import { createOAuthState,consumeOAuthState } from "@/lib/security/socialIntegration";
 import { encryptSecret,decryptSecret } from "@/lib/security/crypto";
-import { adsCustomers,adsRequest,googleAdsToken,googleAdsScope,pausedSearchCampaign,leadFormAsset } from "@/lib/googleAds.mjs";
+import { adsCustomers,adsRequest,googleAdsClient,googleAdsToken,googleAdsScope,pausedSearchCampaign,leadFormAsset } from "@/lib/googleAds.mjs";
 import { syncGoogleLeads } from "@/lib/adLeadSync";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +29,8 @@ async function handle(req,action) {
     if (auth.error) return auth.error;
     if (!auth.organizationId) return json({error:"Workspace required."},403);
     const callback = process.env.GOOGLE_ADS_REDIRECT_URI;
-    if (!process.env.DATABASE_URL || !process.env.GOOGLE_ADS_CLIENT_ID || !process.env.GOOGLE_ADS_CLIENT_SECRET ||
+    const { clientId, clientSecret } = googleAdsClient();
+    if (!process.env.DATABASE_URL || !clientId || !clientSecret ||
         !callback ||
         (process.env.NODE_ENV === "production" && !process.env.ENCRYPTION_MASTER_KEY && !process.env.TOKEN_ENCRYPTION_KEY)) {
       throw new Error("Google Ads server configuration is incomplete.");
@@ -43,7 +44,7 @@ async function handle(req,action) {
     if (action === "connect") {
       const state = await createOAuthState({ ...filter,provider:"google_ads" });
       const authorize = new URL("https://accounts.google.com/o/oauth2/v2/auth");
-      authorize.search = new URLSearchParams({client_id:process.env.GOOGLE_ADS_CLIENT_ID,redirect_uri:callback,
+      authorize.search = new URLSearchParams({client_id:clientId,redirect_uri:callback,
         response_type:"code",scope:googleAdsScope,access_type:"offline",prompt:"consent",state:state.stateToken,
         code_challenge:state.codeChallenge,code_challenge_method:"S256"});
       const response = NextResponse.redirect(authorize);
