@@ -65,11 +65,24 @@ export default function ProfilePage() {
       .catch(() => {});
   }, []);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      const response = await fetch("/api/auth/logout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ allDevices: false })
+      });
+      if (!response.ok) throw new Error("Logout failed");
+    } catch {
+      toast.error("Could not log out. Please try again.");
+      return;
+    }
     localStorage.removeItem("socialflow_user");
     localStorage.removeItem("yt_user");
+    document.cookie = "postfly_uid=; path=/; max-age=0; SameSite=Lax";
     toast.success("Logged out successfully");
-    router.push("/login");
+    router.replace("/login");
   };
 
   if (!user) {

@@ -92,8 +92,6 @@ export async function POST(req) {
     return res;
   } catch (error) {
     console.error("Logout Error:", error?.message);
-    const res = NextResponse.json({ success: true });
-    clearSessionCookies(res);
-    return res;
+    return NextResponse.json({ success: false, message: "Could not revoke the session. Please try again." }, { status: 503 });
   }
 }

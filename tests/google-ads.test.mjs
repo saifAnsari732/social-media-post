@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { adsRequest, googleAdsClient } from "../lib/googleAds.mjs";
+import { adsRequest, adsCustomers, googleAdsClient, pausedSearchCampaign, leadFormAsset } from "../lib/googleAds.mjs";
 
 test("Google Ads requests use the developer token, scoped account path, and GAQL payload", async () => {
   process.env.GOOGLE_ADS_DEVELOPER_TOKEN = "test-developer-token";
@@ -35,4 +35,28 @@ test("Google Ads reuses secrets only for the same OAuth client", () => {
     { clientId: "a", clientSecret: "s" });
   assert.equal(googleAdsClient({ GOOGLE_ADS_CLIENT_ID: "a", GOOGLE_CLIENT_ID: "b", GOOGLE_CLIENT_SECRET: "s" }).clientSecret, undefined);
   assert.equal(googleAdsClient({ GOOGLE_ADS_CLIENT_ID: "a", GOOGLE_ADS_CLIENT_SECRET: "dedicated" }).clientSecret, "dedicated");
+});
+
+test("Manager accounts expose client accounts with the correct login customer", async () => {
+  const customers = await adsCustomers("access", async (url, options) => {
+    if (url.endsWith("listAccessibleCustomers")) return Response.json({resourceNames:["customers/1234567890"]});
+    const query = JSON.parse(options.body).query;
+    if (query.includes("FROM customer_client")) {
+      assert.equal(options.headers["login-customer-id"], "1234567890");
+      return Response.json({results:[{customerClient:{id:"9876543210",descriptiveName:"Client",manager:false}}]});
+    }
+    return Response.json({results:[{customer:{id:"1234567890",manager:true}}]});
+  });
+  assert.equal(customers.find(c => c.id === "1234567890").manager, true);
+  assert.equal(customers.find(c => c.id === "9876543210").loginCustomerId, "1234567890");
+});
+
+test("Campaigns start paused and reject invalid budgets; lead forms require HTTPS", () => {
+  const campaign = pausedSearchCampaign("1234567890", "Test", "12.50");
+  assert.equal(campaign.mutateOperations[0].campaignBudgetOperation.create.amountMicros, "12500000");
+  assert.equal(campaign.mutateOperations[1].campaignOperation.create.status, "PAUSED");
+  for (const budget of ["0", "-1", "NaN", "1e9"]) assert.throws(() => pausedSearchCampaign("1234567890", "Test", budget));
+  const fields = {businessName:"Postflyr",headline:"Contact us",description:"Request information",privacyUrl:"https://example.com/privacy"};
+  assert.equal(leadFormAsset("1234567890", "42", fields).mutateOperations[1].campaignAssetOperation.create.fieldType, "LEAD_FORM");
+  assert.throws(() => leadFormAsset("1234567890", "42", {...fields,privacyUrl:"http://example.com"}));
 });
