@@ -5,6 +5,7 @@ import { PERMISSIONS } from "@/lib/security/rbac";
 import { createOAuthState,consumeOAuthState } from "@/lib/security/socialIntegration";
 import { encryptSecret,decryptSecret } from "@/lib/security/crypto";
 import { adsCustomers,adsRequest,googleAdsToken,googleAdsScope,pausedSearchCampaign,leadFormAsset } from "@/lib/googleAds.mjs";
+import { syncGoogleLeads } from "@/lib/adLeadSync";
 
 export const dynamic = "force-dynamic";
 const json = (body,status=200)=>NextResponse.json(body,{ status,headers:{"Cache-Control":"no-store"} });
@@ -117,29 +118,7 @@ async function handle(req,action) {
       return json({campaign:result.mutateOperationResponses?.[1]?.campaignResult?.resourceName},201);
     }
     if (action === "sync-leads") {
-      const leads = db.collection("google_ads_leads");
-      let pageToken;
-      let imported = 0;
-      do {
-        const page = await adsRequest(`customers/${id}/googleAds:search`,token.access_token,{
-          query:"SELECT lead_form_submission_data.resource_name, lead_form_submission_data.campaign, lead_form_submission_data.submission_date_time, lead_form_submission_data.lead_form_submission_fields, lead_form_submission_data.custom_lead_form_submission_fields FROM lead_form_submission_data",
-          ...(pageToken ? {pageToken} : {})
-        },customer.loginCustomerId);
-        for (const {leadFormSubmissionData: lead} of page.results || []) {
-          if (!lead?.resourceName?.startsWith(`customers/${id}/leadFormSubmissionData/`)) continue;
-          const saved = await leads.updateOne({
-            _id:`${auth.organizationId}:${lead.resourceName}`,
-            organizationId:auth.organizationId
-          },{
-            $setOnInsert:{
-              customerId:id,campaign:lead.campaign || null,submittedAt:lead.submissionDateTime || null,
-              payload:encryptSecret(JSON.stringify(lead)),importedAt:new Date()
-            }
-          },{upsert:true});
-          imported += saved.upsertedCount;
-        }
-        pageToken = page.nextPageToken;
-      } while (pageToken);
+      const imported = await syncGoogleLeads(db, auth.organizationId, id, token.access_token, customer.loginCustomerId);
       return json({imported});
     }
     const data = await adsRequest(`customers/${id}/googleAds:search`,token.access_token,{

@@ -33,6 +33,16 @@ export default function AdLeadsPage() {
   const [nextOffset, setNextOffset] = useState(null);
   const [pages, setPages] = useState([]);
   const [campaigns, setCampaigns] = useState([]);
+  const [schedules, setSchedules] = useState([]);
+  const [schedulerConfigured, setSchedulerConfigured] = useState(false);
+
+  async function loadSchedules() {
+    const response = await fetch("/api/ad-lead-schedules", { cache: "no-store" });
+    if (!response.ok) return;
+    const data = await response.json();
+    setSchedules(data.jobs || []);
+    setSchedulerConfigured(data.schedulerConfigured);
+  }
 
   async function load(offset = 0, signal) {
     const params = new URLSearchParams({ offset: String(offset), source, status });
@@ -44,6 +54,7 @@ export default function AdLeadsPage() {
   }
 
   useEffect(() => {
+    loadSchedules().catch(() => {});
     const controller = new AbortController();
     load(0, controller.signal).catch(error => { if (!controller.signal.aborted) setMessage(error.message); });
     return () => controller.abort();
@@ -128,6 +139,27 @@ export default function AdLeadsPage() {
     }
   }
 
+  async function setSchedule(provider, enabled) {
+    setBusy(true);
+    try {
+      const response = await fetch("/api/ad-lead-schedules", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider, enabled, customer })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      await loadSchedules();
+      setMessage(enabled ? "Daily sync enabled." : "Daily sync disabled.");
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const metaSchedule = schedules.find(job => job.provider === "meta");
+  const googleSchedule = schedules.find(job => job.provider === "google" && job.customer === customer);
+
   return <main className="mx-auto max-w-5xl space-y-5 p-6">
     <h1 className="text-2xl font-semibold">Ad leads</h1>
     <div className="flex flex-wrap items-center gap-3">
@@ -148,6 +180,25 @@ export default function AdLeadsPage() {
       </select></label>
     </div>
     {message && <p role="status">{message}</p>}
+    <section className="space-y-2 rounded border p-4">
+      <h2 className="font-semibold">Daily automatic sync</h2>
+      {!schedulerConfigured && <p>Automatic sync requires the server CRON_SECRET configuration.</p>}
+      <div className="flex flex-wrap gap-3">
+        <button className="rounded border px-3 py-2" disabled={busy || (!schedulerConfigured && !metaSchedule?.enabled)}
+          onClick={() => setSchedule("meta", !metaSchedule?.enabled)}>
+          {metaSchedule?.enabled ? "Disable" : "Enable"} Meta sync
+        </button>
+        <button className="rounded border px-3 py-2" disabled={busy || !customer || (!schedulerConfigured && !googleSchedule?.enabled)}
+          onClick={() => setSchedule("google", !googleSchedule?.enabled)}>
+          {googleSchedule?.enabled ? "Disable" : "Enable"} selected Google account sync
+        </button>
+      </div>
+      {[metaSchedule, googleSchedule].filter(job => job?.lastRunAt).map(job =>
+        <p key={job.provider} className="text-sm">
+          {job.provider} last run {new Date(job.lastRunAt).toLocaleString()} · {job.lastResult?.success
+            ? `${job.lastResult.imported} imported` : job.lastResult?.message}
+        </p>)}
+    </section>
     <details className="rounded border p-4">
       <summary className="cursor-pointer font-semibold">Create lead forms</summary>
       <div className="mt-4 grid gap-5 md:grid-cols-2">

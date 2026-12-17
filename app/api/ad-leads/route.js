@@ -3,8 +3,7 @@ import clientPromise from "@/lib/mongodb";
 import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
 import { encryptSecret, decryptSecret } from "@/lib/security/crypto";
-import { getAdAccounts } from "@/lib/db";
-import { graphList } from "@/lib/social/meta.mjs";
+import { syncMetaLeads } from "@/lib/adLeadSync";
 
 export const dynamic = "force-dynamic";
 const json = (body, status = 200) => NextResponse.json(body, {
@@ -85,41 +84,8 @@ export async function POST(req) {
   const publicOrigin = process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin;
   if (!origin || origin !== new URL(publicOrigin).origin) return json({ error: "Invalid request origin." }, 403);
   try {
-    const accounts = (await getAdAccounts(auth.userId, auth.organizationId)).filter(account => account.accessToken);
-    if (!accounts.length) return json({ error: "Connect Meta Ads with Page lead access first." }, 409);
     const db = (await clientPromise).db("postfly");
-    const leads = db.collection("meta_ads_leads");
-    let imported = 0;
-    const pages = new Map();
-    for (const token of new Set(accounts.map(account => account.accessToken))) {
-      const result = await graphList("me/accounts", token, { fields: "id,name,access_token", limit: 100 });
-      if (result.after) throw new Error("Too many Pages to sync in one request.");
-      for (const page of result.items) {
-        if (/^\d+$/.test(page.id) && page.access_token) pages.set(page.id, page);
-      }
-    }
-    if (!pages.size) return json({ error: "No accessible Facebook Pages were returned." }, 409);
-    for (const [pageId, page] of pages) {
-      const forms = await graphList(`${pageId}/leadgen_forms`, page.access_token, { fields: "id,name", limit: 100 });
-      if (forms.after) throw new Error("Too many forms to sync in one request.");
-      for (const form of forms.items) {
-        if (!/^\d+$/.test(form.id)) continue;
-        const submissions = await graphList(`${form.id}/leads`, page.access_token, {
-          fields: "id,created_time,field_data,ad_id,campaign_id,form_id", limit: 100
-        });
-        for (const lead of submissions.items) {
-          if (!/^\d+$/.test(lead.id)) continue;
-          const result = await leads.updateOne({
-            _id: `${auth.organizationId}:${lead.id}`, organizationId: auth.organizationId
-          }, { $setOnInsert: {
-            pageId, formId: form.id, formName: form.name || "", campaign: lead.campaign_id || null,
-            submittedAt: lead.created_time || null, payload: encryptSecret(JSON.stringify(lead)), importedAt: new Date()
-          } }, { upsert: true });
-          imported += result.upsertedCount;
-        }
-        if (submissions.after) throw new Error("Too many submissions to sync in one request.");
-      }
-    }
+    const imported = await syncMetaLeads(db, auth.organizationId, auth.userId);
     return json({ imported });
   } catch {
     return json({ error: "Meta lead sync failed. Check Page lead access and leads_retrieval permission. Imported submissions are retained." }, 502);
