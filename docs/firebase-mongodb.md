@@ -16,6 +16,8 @@ Firebase-backed sessions are checked against Firebase account status and token r
 
 ## Tests
 
+Run `npm run build`, then `npm run test:integration` to run MongoDB indexes, concurrent schedule claims, lead automation and HTTP security tests against a temporary local MongoDB. Run `npm run test:firebase` to test signup, verification, password reset requests, CRM automation, AI credit refunds and Firebase session revocation using the local Auth Emulator. The first run downloads the official MongoDB test binary, and the Firebase command uses the Firebase CLI. Both suites start a loopback-only app with temporary credentials and isolated data.
+
 Vercel runs each cron route once daily. For timely processing, use a trusted scheduler with the same server-side CRON_SECRET as a Bearer token to call /api/cron/social and /api/cron/lead-automation every five minutes and /api/cron/marketing hourly. The daily marketing fallback picks up the most recent eligible local day.
 
 Run `npm run social:test` and `node --test tests/*.test.mjs`. Live security tests are opt-in via `RUN_LIVE_SECURITY_TESTS=1` and `TEST_BASE_URL` and must target an isolated test server. Set `SOCIAL_TEST_MONGODB` only to a dedicated test MongoDB deployment for the optional Mongo integration test. It creates and drops a randomly named test database.

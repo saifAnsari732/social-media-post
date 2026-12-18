@@ -3,6 +3,7 @@ import { upsertAccount, upsertAdAccount } from "@/lib/db";
 import { serverCache } from "@/lib/cache";
 import { consumeOAuthState, auditSocialConnection } from "@/lib/security/socialIntegration";
 import { graphList } from "@/lib/social/meta.mjs";
+import { businessLocations } from "@/lib/googleBusiness.mjs";
 
 function getPublicOrigin(req) {
   const proto = req?.headers?.get("x-forwarded-proto") || (req?.nextUrl?.protocol ? req.nextUrl.protocol.replace(":", "") : "https");
@@ -631,90 +632,19 @@ export async function GET(req, { params }) {
         const { email: accountEmail } = await userRes.json();
         if (!accountEmail) throw new Error("Google did not return an email for this connection.");
 
-        // Fetch ALL Google Business Accounts & Locations for this user
-        let fetchedLocationsCount = 0;
-        const gmbAccountsList = [];
-        const allRawLocations = [];
-        {
-          const accountsToQuery = [];
-          const accountsUrl = new URL("https://mybusinessaccountmanagement.googleapis.com/v1/accounts");
-          let pageToken;
-          do {
-            if (pageToken) accountsUrl.searchParams.set("pageToken", pageToken);
-            const accRes = await fetch(accountsUrl, { headers });
-            if (!accRes.ok) throw new Error(`Google Business Profile Account Management API returned HTTP ${accRes.status}. Check API access and account permissions.`);
-            const page = await accRes.json();
-            accountsToQuery.push(...(page.accounts || []));
-            pageToken = page.nextPageToken;
-          } while (pageToken);
-          if (!accountsToQuery.length) throw new Error("Google returned no accessible Business Profile accounts.");
-
-          for (const gmbAcc of accountsToQuery) {
-            const accName = gmbAcc.accountName || gmbAcc.name || accountEmail;
-            const accId = gmbAcc.name;
-            if (!/^accounts\/\d+$/.test(accId)) continue;
-
-            let locCount = 0;
-            const locationsUrl = new URL(`https://mybusinessbusinessinformation.googleapis.com/v1/${accId}/locations?readMask=name,title,storeCode,storefrontAddress,categories,websiteUri,phoneNumbers,metadata,regularHours`);
-            let locationsPageToken;
-            do {
-              if (locationsPageToken) locationsUrl.searchParams.set("pageToken", locationsPageToken);
-              const locRes = await fetch(locationsUrl, { headers });
-              if (!locRes.ok) throw new Error(`Google Business Profile Business Information API returned HTTP ${locRes.status}. Check API access and location permissions.`);
-              const locData = await locRes.json();
-              locationsPageToken = locData.nextPageToken;
-              if (locData.locations && locData.locations.length > 0) {
-                locCount += locData.locations.length;
-                fetchedLocationsCount += locData.locations.length;
-                for (const loc of locData.locations) {
-                  const addr = loc.storefrontAddress || {};
-                  const addressLines = addr.addressLines || [];
-                  const fullAddress = [...addressLines, addr.locality, addr.administrativeArea, addr.postalCode].filter(Boolean).join(", ");
-                  allRawLocations.push({
-                    locationId: loc.name || `locations/${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
-                    accountId: accId,
-                    googleEmail: accountEmail,
-                    storeCode: loc.storeCode || (loc.name ? loc.name.split("/").pop() : "GC-001"),
-                    title: loc.title || "Business Location",
-                    category: loc.categories?.primaryCategory?.displayName || loc.primaryCategory?.categoryId || "Business Services",
-                    city: addr.locality || addr.administrativeArea || "India",
-                    address: fullAddress || "Verified Business Address",
-                    phone: loc.phoneNumbers?.primaryPhone || "+91 9511450914",
-                    website: loc.websiteUri || "https://postfly.in",
-                    rating: loc.profile?.averageRating || 5.0,
-                    reviewCount: loc.profile?.totalReviewCount || 0,
-                    verified: true,
-                    completeness: 95,
-                    mapsUrl: loc.metadata?.mapsUri || "",
-                    placeId: loc.metadata?.placeId || "",
-                  });
-                }
-              }
-            } while (locationsPageToken);
-
-            gmbAccountsList.push({
-              accountId: accId,
-              accountName: accName,
-              googleEmail: accountEmail,
-              locationCount: locCount
-            });
-          }
-        }
-
+        const { accounts, locations } = await businessLocations(tokenData.access_token);
+        if (!accounts.length) throw new Error("Google returned no accessible Business Profile accounts.");
+        const fetchedLocationsCount = locations.length;
         await upsertAccount({
           platform: "gmb",
           providerAccountId: accountEmail,
           userId,
           accessToken: tokenData.access_token,
-          refreshToken: tokenData.refresh_token || null,
+          ...(tokenData.refresh_token ? { refreshToken: tokenData.refresh_token } : {}),
+          tokenExpiresAt: new Date(Date.now() + (Number(tokenData.expires_in) || 3600) * 1000).toISOString(),
           name: accountEmail,
           connectedAt: new Date().toISOString(),
-          raw: {
-            tokenData,
-            gmbAccounts: gmbAccountsList,
-            locations: allRawLocations,
-            locationsCount: fetchedLocationsCount || allRawLocations.length
-          }
+          raw: { locationsCount: fetchedLocationsCount }
         });
 
         return NextResponse.redirect(new URL(`/gmb?connected=true&email=${encodeURIComponent(accountEmail)}&count=${fetchedLocationsCount}`, req.url));

@@ -3,8 +3,10 @@ import clientPromise from "@/lib/mongodb";
 import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
 import { getAccounts } from "@/lib/db";
-import { businessLocations, businessRequest } from "@/lib/googleBusiness.mjs";
+import { authorizedBusinessLocations, businessRequest } from "@/lib/googleBusiness.mjs";
+import { refreshSocialAccessToken } from "@/lib/security/socialIntegration";
 import { runWorkspaceAgent } from "@/lib/marketingRuns";
+export { GET } from "./accounts/route";
 export const dynamic="force-dynamic";
 const json=(data,status=200)=>NextResponse.json(data,{status,headers:{"Cache-Control":"no-store"}});
 export async function POST(req) {
@@ -20,16 +22,29 @@ export async function POST(req) {
       const auditLogs=await db.collection("gmb_audit_logs").find({organizationId:auth.organizationId}).sort({createdAt:-1}).limit(100).toArray();
       return json({success:true,auditLogs});
     }
-    const accounts=(await getAccounts(auth.userId,auth.organizationId)).filter(a=>a.platform==="gmb" && a.accessToken);
+    const accounts=(await getAccounts(auth.userId,auth.organizationId)).filter(a=>a.platform==="gmb");
     if (!accounts.length) return json({success:false,error:"Connect a Google Business account first."},409);
     let selected,token;
+    const discovered=[];
+    let providerError;
     for (const account of accounts) {
-      const listed=await businessLocations(account.accessToken);
-      if (input.action==="get_google_accounts") return json({success:true,data:listed.accounts});
-      if (input.action==="get_locations") return json({success:true,data:listed.locations});
+      let listed;
+      try {
+        listed=await authorizedBusinessLocations(account,async entry=>(await refreshSocialAccessToken(entry,{includeToken:true})).accessToken);
+      } catch (error) {
+        providerError ??= error;
+        continue;
+      }
+      discovered.push(listed);
       const location=listed.locations.find(l=>l.locationId===input.locationId);
-      if (location) { selected=location; token=account.accessToken; break; }
+      if (location && !["get_google_accounts","get_locations"].includes(input.action)) { selected=location; token=listed.token; break; }
     }
+    if (["get_google_accounts","get_locations"].includes(input.action) && discovered.length) {
+      const field=input.action==="get_google_accounts"?"accounts":"locations";
+      const distinct=new Map(discovered.flatMap(result=>result[field]).map(item=>[item.name || item.locationId,item]));
+      return json({success:true,data:[...distinct.values()],partial:Boolean(providerError)});
+    }
+    if (!selected && providerError) throw providerError;
     if (!selected) return json({success:false,error:"Select an accessible Google Business location."},403);
     const location=selected.locationId;
     const resource="/"+selected.accountId+"/"+location;

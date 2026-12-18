@@ -48,6 +48,8 @@ export async function POST(req) {
     if (!["password","google.com"].includes(claims.firebase?.sign_in_provider)) return json({error:"Unsupported sign-in provider."},403);
     if (!claims.email_verified || claims.email?.toLowerCase()!==email) return json({error:"Verify your Firebase email first."},403);
     let user=await db.collection("users").findOne({firebaseUid:claims.uid});
+    if(user && user.email?.toLowerCase()!==email)
+      return json({error:"Your verified email has changed. Contact support to update your workspace."},403);
     let needsLink=false;
     if (!user) {
       const existing=await db.collection("users").findOne({email});

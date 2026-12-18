@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { getAccounts, removeAccount } from "@/lib/db";
 import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
-import { businessLocations } from "@/lib/googleBusiness.mjs";
+import { authorizedBusinessLocations } from "@/lib/googleBusiness.mjs";
+import { refreshSocialAccessToken } from "@/lib/security/socialIntegration";
 export const dynamic="force-dynamic";
 const json=(body,status=200)=>NextResponse.json(body,{status,headers:{"Cache-Control":"no-store"}});
 export async function GET(req) {
@@ -14,8 +15,7 @@ export async function GET(req) {
     const email=acc.providerAccountId || acc.name || "";
     let tokenStatus="unverified", count=0;
     try {
-      if (!acc.accessToken) throw new Error("Reconnect Google Business.");
-      const result=await businessLocations(acc.accessToken);
+      const result=await authorizedBusinessLocations(acc,async account=>(await refreshSocialAccessToken(account,{includeToken:true})).accessToken);
       tokenStatus="active";
       for (const loc of result.locations) {
         const r=loc.raw, addr=r.storefrontAddress || {};

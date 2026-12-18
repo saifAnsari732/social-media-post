@@ -1,0 +1,89 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { initializeApp,deleteApp } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
+import { randomUUID } from "node:crypto";
+
+const origin=process.env.TEST_BASE_URL;
+assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
+assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,"127.0.0.1:19099");
+assert.equal(process.env.FIREBASE_PROJECT_ID,"demo-postflyr");
+test("Firebase verification, Postflyr session binding, disablement and refresh rejection",async()=>{
+  const app=initializeApp({projectId:"demo-postflyr"});
+  const admin=getAuth(app);
+  const email=randomUUID()+"@example.test",password=randomUUID()+"!Aa9";
+  const headers={origin,"Content-Type":"application/json"};
+  const post=(path,body,cookie="")=>fetch(origin+path,{method:"POST",headers:{...headers,cookie},body:JSON.stringify(body)});
+  const signIn=async()=>{
+    const response=await fetch("http://127.0.0.1:19099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-key",
+      {method:"POST",headers,body:JSON.stringify({email,password,returnSecureToken:true})});
+    assert.equal(response.status,200);
+    return (await response.json()).idToken;
+  };
+  try {
+    const signup=await post("/api/auth/firebase",{action:"signup",email,password,name:"Test Firebase"});
+    assert.equal(signup.status,200);
+    const user=await admin.getUserByEmail(email);
+    const codes=async()=> (await (await fetch("http://127.0.0.1:19099/emulator/v1/projects/demo-postflyr/oobCodes")).json()).oobCodes;
+    const exchange=(idToken,address=email)=>post("/api/auth/firebase",{action:"token",email:address,idToken});
+    assert.equal((await exchange(await signIn())).status,403);
+    const verify=(await codes()).find(c=>c.email===email && c.requestType==="VERIFY_EMAIL");
+    assert.ok(verify);
+    const verified=await fetch("http://127.0.0.1:19099/identitytoolkit.googleapis.com/v1/accounts:update?key=demo-key",
+      {method:"POST",headers,body:JSON.stringify({oobCode:verify.oobCode})});
+    assert.equal(verified.status,200);
+    assert.equal((await post("/api/auth/firebase",{action:"reset",email})).status,200);
+    assert.ok((await codes()).some(c=>c.email===email && c.requestType==="PASSWORD_RESET"));
+    const token=await signIn();
+    assert.equal((await exchange(token,"other@example.test")).status,403);
+    const login=await exchange(token);
+    assert.equal(login.status,200);
+    const cookie=login.headers.getSetCookie().map(c=>c.split(";")[0]).join("; ");
+    const me=()=>fetch(origin+"/api/auth/me",{headers:{cookie}});
+    const current=await me();
+    assert.equal(current.status,200);
+    assert.equal((await current.json()).user.email,email);
+    const read=async path=>{
+      const r=await fetch(origin+path,{headers:{cookie}});
+      assert.equal(r.status,200,path);
+      return r.json();
+    };
+    const write=async(path,body,status=200)=>{
+      const r=await post(path,body,cookie);
+      assert.equal(r.status,status,path);
+      return r.json();
+    };
+    await write("/api/marketing/profile",{name:"Demo store",timezone:"Asia/Kolkata",approved:true});
+    assert.equal((await read("/api/marketing/profile")).profile.name,"Demo store");
+    const failed=await write("/api/marketing/run",{agent:"campaign",question:"Create a campaign"},409);
+    assert.equal(failed.error,"Gemini is not configured.");
+    const agents=await read("/api/marketing/agents");
+    assert.equal(agents.used,0,"failed AI runs must refund credits");
+    assert.equal(agents.history[0].status,"failed");
+    for(const action of ["follow_up","notify"]) await write("/api/lead-automation",{
+      name:action,trigger:"created",action,hours:24,enabled:true,status:"New"
+    },201);
+    const lead=await write("/api/marketing/lead",{name:"Customer",email:"customer@example.test"},201);
+    await write("/api/marketing/lead",{name:"Duplicate",email:"customer@example.test"},409);
+    const cron=async()=>{
+      const response=await fetch(origin+"/api/cron/lead-automation",{headers:{authorization:"Bearer "+process.env.CRON_SECRET}});
+      assert.equal(response.status,200);
+      return (await response.json()).processed;
+    };
+    assert.equal(await cron(),1);
+    assert.equal(await cron(),0);
+    const queue=await read("/api/marketing/leads");
+    assert.equal(queue.total,1);
+    assert.equal(queue.items[0].id,lead.id);
+    assert.ok(Date.parse(queue.items[0].followUpAt)>Date.now());
+    assert.equal((await read("/api/lead-automation")).notifications.length,1);
+    await write("/api/marketing/lead",{id:lead.id,status:"Converted",notes:"Confirmed",assignee:"",followUpAt:null});
+    assert.equal((await read("/api/marketing/leads")).items[0].notes,"Confirmed");
+    assert.equal((await read("/api/marketing/overview")).converted,1);
+    assert.equal((await post("/api/auth/signup",{email,password,name:"Test User"})).status,409);
+    await admin.updateUser(user.uid,{disabled:true});
+    assert.equal((await me()).status,401);
+    assert.equal((await post("/api/auth/refresh",{},cookie)).status,401);
+    assert.equal((await exchange(token)).status,401);
+  }finally{await deleteApp(app);}
+});

@@ -1,7 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { businessProfile, localDayAndHour, agentPrompt, runMarketingAgent, makeLead } from "../lib/marketingIntelligence.mjs";
-import { businessLocations, businessRequest } from "../lib/googleBusiness.mjs";
+import { authorizedBusinessLocations, businessLocations, businessRequest } from "../lib/googleBusiness.mjs";
+
+test("Google Business uses a refreshed token once and preserves access errors",async()=>{
+  let refreshed=0;
+  const refresh=async()=>{refreshed++;return "renewed";};
+  const list=async token=>{
+    if(token==="old")throw Object.assign(Error("Expired"),{status:401});
+    return {accounts:[],locations:[]};
+  };
+  const account={accessToken:"old",refreshToken:"stored"};
+  assert.equal((await authorizedBusinessLocations(account,refresh,list)).token,"renewed");
+  assert.equal((await authorizedBusinessLocations({...account,tokenExpiresAt:"2000-01-01"},refresh,list)).token,"renewed");
+  await assert.rejects(authorizedBusinessLocations(account,refresh,async()=>{throw Object.assign(Error("Access denied"),{status:403});}),/Access denied/);
+  assert.equal(refreshed,2);
+});
 import { analyticsSummary } from "../lib/analyticsSummary.mjs";
 import { firebaseRateLimit } from "../lib/firebaseRateLimit.mjs";
 import { firebaseSessionActive, firebaseIdentityRequest } from "../lib/firebaseIdentity.js";

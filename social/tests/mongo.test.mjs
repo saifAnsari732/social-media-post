@@ -4,6 +4,32 @@ import { randomUUID } from "node:crypto";
 import { MongoClient } from "mongodb";
 import { createStore, key } from "../../lib/social/store.mjs";
 import { leadEvent, processLeadAutomation } from "../../lib/leadAutomation.mjs";
+import { claimDuePost,settleDispatch } from "../../lib/scheduledPublishing.mjs";
+
+test("MongoDB workers claim a scheduled post once and reject stale settlements",{skip:!process.env.SOCIAL_TEST_MONGODB},async()=>{
+  const client=new MongoClient(process.env.SOCIAL_TEST_MONGODB);
+  const db=client.db("postfly_test_schedule_"+randomUUID().replaceAll("-",""));
+  try {
+    await client.connect();
+    const posts=db.collection("posts"), now=new Date();
+    await posts.insertMany([
+      {_id:"due",organizationId:"a",status:"Scheduled",scheduledDispatchAt:now},
+      {_id:"later",organizationId:"b",status:"Scheduled",scheduledDispatchAt:new Date(+now+3600000)},
+      {_id:"draft",organizationId:"a",status:"Draft",scheduledDispatchAt:now}
+    ]);
+    const claims=(await Promise.all(Array.from({length:12},()=>claimDuePost(posts,now)))).filter(Boolean);
+    assert.equal(claims.length,1);
+    const [post]=claims;
+    assert.equal(post._id,"due");
+    for(const bad of [{organizationId:"b"},{dispatchToken:"stale"}])
+      assert.equal((await settleDispatch(posts,{...post,...bad},"Failed","stale")).modifiedCount,0);
+    assert.equal((await settleDispatch(posts,post,"Failed","provider rejected")).modifiedCount,1);
+    assert.equal((await settleDispatch(posts,post,"Published",null)).modifiedCount,0);
+    assert.equal(await claimDuePost(posts,now),null);
+    assert.equal((await posts.findOne({_id:"due"})).dispatchError,"provider rejected");
+    assert.equal((await posts.findOne({_id:"later"})).status,"Scheduled");
+  }finally{if(client.topology)await db.dropDatabase();await client.close();}
+});
 
 test("social compound keys isolate tenants",()=>{
   assert.notEqual(key("tenant-a","post"),key("tenant-b","post"));

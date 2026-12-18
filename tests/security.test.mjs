@@ -490,6 +490,7 @@ liveTest("Zero x-user-id bypass: all hardened admin & legacy tenant routes rejec
     ["GET", "/api/settings"],
     ["POST", "/api/settings", { a: 1 }],
     ["GET", "/api/gmb"],
+    ["POST", "/api/gmb", { action: "get_locations" }],
     ["GET", "/api/gmb/accounts"],
     ["GET", "/api/upload/auth"],
     ["POST", "/api/razorpay/order", { amount: 100 }],
