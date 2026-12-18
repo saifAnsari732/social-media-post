@@ -37,6 +37,15 @@ test("Google Ads reuses secrets only for the same OAuth client", () => {
   assert.equal(googleAdsClient({ GOOGLE_ADS_CLIENT_ID: "a", GOOGLE_ADS_CLIENT_SECRET: "dedicated" }).clientSecret, "dedicated");
 });
 
+test("Google Ads reports project approval and customer permission failures separately", async () => {
+  const call = reason => adsRequest("customers:listAccessibleCustomers", "access", null, null, async () =>
+    Response.json({error:{details:[{errors:[{errorCode:{authorizationError:reason},message:"private provider context"}]}]}},{status:403})
+  );
+  await assert.rejects(call("CLOUD_PROJECT_NOT_APPROVED_FOR_PRODUCTION"), /Cloud project to access production/);
+  await assert.rejects(call("USER_PERMISSION_DENIED"), /signed-in Google user can access/);
+  await assert.rejects(call("OTHER"), error => !error.message.includes("private provider context"));
+});
+
 test("Manager accounts expose client accounts with the correct login customer", async () => {
   const customers = await adsCustomers("access", async (url, options) => {
     if (url.endsWith("listAccessibleCustomers")) return Response.json({resourceNames:["customers/1234567890"]});
