@@ -164,7 +164,7 @@ function AIWorkspace() {
       <div className="grid gap-2 sm:grid-cols-2">{Object.entries(AGENTS).map(([k,v])=><label key={k} className="flex gap-2 text-sm">
         <input type="checkbox" checked={enabled.includes(k)} onChange={e=>setEnabled(old=>e.target.checked?[...old,k]:old.filter(x=>x!==k))}/>{v}
       </label>)}</div>
-      <label className="flex gap-2 text-sm"><input type="checkbox" checked={daily} onChange={e=>setDaily(e.target.checked)}/> Daily research at 10 AM in profile timezone</label>
+      <label className="flex gap-2 text-sm"><input type="checkbox" checked={daily} onChange={e=>setDaily(e.target.checked)}/> Run research on the first scheduler check after 10 AM local time</label>
       <button className={secondary} disabled={busy} onClick={controls}>Save controls</button>
     </section>
     <section className={panel}><h2 className="mb-3 font-semibold">Run history</h2>

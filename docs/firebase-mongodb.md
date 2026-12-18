@@ -16,4 +16,6 @@ Firebase-backed sessions are checked against Firebase account status and token r
 
 ## Tests
 
+Vercel runs each cron route once daily. For timely processing, use a trusted scheduler with the same server-side CRON_SECRET as a Bearer token to call /api/cron/social and /api/cron/lead-automation every five minutes and /api/cron/marketing hourly. The daily marketing fallback picks up the most recent eligible local day.
+
 Run `npm run social:test` and `node --test tests/*.test.mjs`. Live security tests are opt-in via `RUN_LIVE_SECURITY_TESTS=1` and `TEST_BASE_URL` and must target an isolated test server. Set `SOCIAL_TEST_MONGODB` only to a dedicated test MongoDB deployment for the optional Mongo integration test. It creates and drops a randomly named test database.

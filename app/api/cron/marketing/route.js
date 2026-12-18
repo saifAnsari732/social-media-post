@@ -24,7 +24,8 @@ export async function GET(req) {
       if (!profile) continue;
       let local;
       try { local=localDayAndHour(profile.timezone); } catch { continue; }
-      if (local.hour<10) continue;
+      // A daily scheduler can arrive before local 10 AM. Pick up the last eligible day.
+      if (local.hour<10) local.day=new Date(Date.parse(local.day+"T00:00:00Z")-86400000).toISOString().slice(0,10);
       const id=control.organizationId+":"+local.day;
       const now=new Date();
       await jobs.updateOne({_id:id},{$setOnInsert:{organizationId:control.organizationId,day:local.day,attempts:0,status:"pending"}},{upsert:true});
