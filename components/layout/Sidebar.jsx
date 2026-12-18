@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { getStoredUser, setStoredUser, getUserPlanLimits } from "@/lib/user";
+import { getStoredUser, getUserPlanLimits } from "@/lib/user";
 import BrandLogo from "@/components/ui/BrandLogo";
 import {
   LayoutDashboard,
@@ -66,30 +66,6 @@ export default function Sidebar({
     };
 
     syncUser();
-
-    const currentUser = getStoredUser();
-    if (currentUser?.userId) {
-      fetch("/api/billing/status", { headers: { "x-user-id": currentUser.userId } })
-        .then((res) => res.json())
-        .then((data) => {
-          if (data.success && data.currentPlan) {
-            const updated = { ...currentUser, plan: data.currentPlan, isPaid: Boolean(data.isPaid) };
-            setStoredUser(updated);
-            const initials = updated.name
-              ? updated.name
-                  .trim()
-                  .split(/\s+/)
-                  .map((n) => n[0])
-                  .join("")
-                  .slice(0, 2)
-                  .toUpperCase()
-              : "W";
-            setUser({ ...updated, initials });
-            setLimits(getUserPlanLimits(updated));
-          }
-        })
-        .catch(() => {});
-    }
 
     window.addEventListener("user-updated", syncUser);
     window.addEventListener("storage", syncUser);

@@ -5,13 +5,17 @@ import { useRouter } from "next/navigation";
 import Sidebar from "@/components/layout/Sidebar";
 import TopNavbar from "@/components/layout/TopNavbar";
 import TrialPaywallModal from "@/components/ui/TrialPaywallModal";
-import { clearStoredUser, setStoredUser } from "@/lib/user";
+import { clearStoredUser, setStoredUser, syncUserBillingStatus } from "@/lib/user";
 
 export default function DashboardLayout({ children }) {
   const router = useRouter();
   const [authorized, setAuthorized] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  useEffect(() => {
+    if (authorized) void syncUserBillingStatus();
+  }, [authorized]);
 
   useEffect(() => {
     let active = true;

@@ -17,14 +17,16 @@ function WorkspaceNotifications({ pathname }) {
   const [error,setError]=useState("");
   useEffect(()=>{
     let active=true;
-    fetch("/api/lead-automation",{cache:"no-store"}).then(async r=>{
+    const refresh=()=>fetch("/api/lead-automation",{cache:"no-store"}).then(async r=>{
       if(!r.ok) throw new Error("Notifications unavailable.");
       const data=await r.json();
       if(active) {setItems(data.notifications || []); setError("");}
     }).catch(()=>{if(active) setError("Notifications unavailable.");});
-    setOpen(false);
-    return ()=>{active=false;};
-  },[pathname]);
+    refresh();
+    const timer=setInterval(()=>{ if (!document.hidden) refresh(); },60000);
+    return ()=>{active=false;clearInterval(timer);};
+  },[]);
+  useEffect(()=>{setOpen(false);},[pathname]);
   async function markRead(id) {
     try {
       const r=await fetch("/api/lead-automation",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({readId:id})});
@@ -50,7 +52,7 @@ function WorkspaceNotifications({ pathname }) {
   </div>;
 }
 import { usePathname, useRouter } from "next/navigation";
-import { getStoredUser, setStoredUser, getUserPlanLimits } from "@/lib/user";
+import { getStoredUser, getUserPlanLimits } from "@/lib/user";
 
 function TrialCountdownPill({ user }) {
   const [timeLeft, setTimeLeft] = useState({ days: 5, hours: 0, minutes: 0, seconds: 0, isExpired: false });
@@ -134,28 +136,13 @@ export default function TopNavbar({ onOpenMobileSidebar = () => {} }) {
 
     syncUser();
 
-    const currentUser = getStoredUser();
-    if (currentUser?.userId) {
-      fetch("/api/billing/status", { headers: { "x-user-id": currentUser.userId } })
-        .then((res) => res.json())
-        .then((data) => {
-          if (data.success && data.currentPlan) {
-            const updated = { ...currentUser, plan: data.currentPlan, isPaid: Boolean(data.isPaid) };
-            setStoredUser(updated);
-            setUser(updated);
-            setPlanLimits(getUserPlanLimits(updated));
-          }
-        })
-        .catch(() => {});
-    }
-
     window.addEventListener("user-updated", syncUser);
     window.addEventListener("storage", syncUser);
     return () => {
       window.removeEventListener("user-updated", syncUser);
       window.removeEventListener("storage", syncUser);
     };
-  }, [pathname]);
+  }, []);
 
   const isAdminUser = Boolean(
     user.role === "admin" ||

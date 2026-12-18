@@ -452,6 +452,9 @@ async function publishPost(req,{ auth:scheduledAuth,claimed } = {}) {
     }
   }
   const dispatchAt = publishMode === "schedule" ? futureDate(scheduledAt) : null;
+  if (publishMode === "schedule" && process.env.NODE_ENV === "production" &&
+      Buffer.byteLength(process.env.SCHEDULE_DISPATCH_SECRET || "") < 32)
+    return NextResponse.json({ error:"Scheduled publishing worker is not configured. Save a draft until scheduling is available." },{ status:503 });
   if (publishMode === "schedule" && (!dispatchAt || !auth.organizationId || !process.env.DATABASE_URL))
     return NextResponse.json({ error:"Scheduling requires a workspace and a future time with a time zone." },{ status:400 });
   if (claimed && mediaUrl) {
@@ -933,6 +936,8 @@ export async function PUT(req) {
       if (!existingPost || existingPost.userId !== userId) return NextResponse.json({ error:"Post not found" },{ status:404 });
       const pending = { ...existingPost,...updatePayload };
       if (pending.status === "Scheduled") {
+        if (process.env.NODE_ENV === "production" && Buffer.byteLength(process.env.SCHEDULE_DISPATCH_SECRET || "") < 32)
+          return NextResponse.json({ error:"Scheduled publishing worker is not configured. Save a draft until scheduling is available." },{ status:503 });
         if (!await hasPermission(auth,PERMISSIONS.PUBLISH))
           return NextResponse.json({error:"Publishing access is required to schedule posts."},{status:403});
         if (body.expectedSchedule !== undefined && body.expectedSchedule !== (existingPost.scheduledAt ?? null))
