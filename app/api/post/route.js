@@ -114,15 +114,6 @@ export async function GET(req) {
         });
       }
 
-      // Fallback to active accounts if empty
-      if (channelDetails.length === 0 && accounts.length > 0) {
-        channelDetails = accounts.slice(0, 2).map(a => ({ 
-          name: a.name || a.platform, 
-          platform: a.platform,
-          success: post.status === "Published",
-          error: null
-        }));
-      }
 
       const totalChannels = channelDetails.length;
       const successCount = channelDetails.filter(ch => ch.success).length;
@@ -358,6 +349,7 @@ async function dispatchScheduledPost(req) {
 async function publishPost(req,{ auth:scheduledAuth,claimed } = {}) {
   let file = null;
   let title = "";
+  let campaignName="";
   let description = "";
   let tags = [];
   let selectedAccountIds = [];
@@ -390,6 +382,7 @@ async function publishPost(req,{ auth:scheduledAuth,claimed } = {}) {
   if (contentType.includes("application/json")) {
     const json = await req.json();
     title = json.title || "";
+    campaignName=String(json.campaignName || "").trim().slice(0,120);
     description = json.content || json.description || "";
     const rawTags = json.tags || [];
     tags = Array.isArray(rawTags)
@@ -415,6 +408,7 @@ async function publishPost(req,{ auth:scheduledAuth,claimed } = {}) {
     const formData = await req.formData();
     file = formData.get("file");
     title = formData.get("title") || "";
+    campaignName=String(formData.get("campaignName") || "").trim().slice(0,120);
     description = formData.get("description") || "";
     const tagsString = formData.get("tags") || "";
     tags = tagsString.split(",").map(t => t.trim()).filter(Boolean);
@@ -530,7 +524,8 @@ async function publishPost(req,{ auth:scheduledAuth,claimed } = {}) {
       catch { return NextResponse.json({ error:"Upload your media to ImageKit before scheduling." },{ status:400 }); }
     }
     const postData = {
-      id: Date.now().toString(),
+      id: randomUUID(),
+      campaignName,
       userId,
       title,
       description,
@@ -617,6 +612,7 @@ async function publishPost(req,{ auth:scheduledAuth,claimed } = {}) {
     if (data.status === "Awaiting confirmation") {
       data = { ...data,organizationId:auth.organizationId,confirmationStartedAt:new Date(),confirmationDueAt:new Date() };
     }
+    data={...data,campaignName};
     if (!dispatch) return postId ? updatePost(postId,data,userId) : addPost(data);
     const result = await publishCollection.findOneAndUpdate(
       { _id:dispatch._id,userId,status:"Publishing",dispatchToken:dispatch.dispatchToken },
@@ -880,7 +876,7 @@ export async function PUT(req) {
     const body = await req.json();
     const { postId, action } = body;
 
-    if (!postId) return NextResponse.json({ error: "Post ID is required" }, { status: 400 });
+    if (typeof postId!=="string" || !postId.trim()) return NextResponse.json({ error: "Post ID is required" }, { status: 400 });
 
     const existingPost = await getPostById(postId);
     if (existingPost) {
@@ -914,6 +910,7 @@ export async function PUT(req) {
         updatedAt: new Date().toISOString()
       };
       if (body.title !== undefined) updatePayload.title = body.title;
+      if (typeof body.campaignName==="string") updatePayload.campaignName=body.campaignName.trim().slice(0,120);
       if (body.description !== undefined) updatePayload.description = body.description;
       if (body.tags !== undefined) updatePayload.tags = body.tags;
       if (body.accountIds !== undefined) updatePayload.accountIds = body.accountIds;
@@ -936,6 +933,10 @@ export async function PUT(req) {
       if (!existingPost || existingPost.userId !== userId) return NextResponse.json({ error:"Post not found" },{ status:404 });
       const pending = { ...existingPost,...updatePayload };
       if (pending.status === "Scheduled") {
+        if (!await hasPermission(auth,PERMISSIONS.PUBLISH))
+          return NextResponse.json({error:"Publishing access is required to schedule posts."},{status:403});
+        if (body.expectedSchedule !== undefined && body.expectedSchedule !== (existingPost.scheduledAt ?? null))
+          return NextResponse.json({error:"The schedule has changed. Refresh the calendar."},{status:409});
         const dispatchAt = futureDate(pending.scheduledAt);
         if (!dispatchAt || !auth.organizationId || !process.env.DATABASE_URL)
           return NextResponse.json({ error:"Scheduling requires a workspace and a future time with a time zone." },{ status:400 });

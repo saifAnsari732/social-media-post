@@ -124,6 +124,27 @@ try {
   await until(()=>evaluate("location.pathname==='/business-profile' && !!document.querySelector('main form')"),"mobile navigation");
   assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth"),"mobile profile width");
   console.log("Bundled fonts, mobile CRM, drawer and profile navigation passed.");
+  await send("Emulation.clearDeviceMetricsOverride");
+  assert.equal(await evaluate("fetch('/api/post',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:'Calendar test',campaignName:'Summer',publishMode:'draft',accountIds:[]})}).then(r=>r.ok)"),true,"create draft");
+  await send("Page.navigate",{url:base+"/calendar"});
+  await until(()=>evaluate("document.querySelectorAll('[data-date]').length===42"),"month calendar");
+  assert.ok(await evaluate("document.querySelector('select[aria-label=\"Filter by campaign\"]').innerText.includes('Summer')"),"campaign from saved draft");
+  await evaluate("(()=>{const p=document.querySelector('button[title=\"Calendar test\"]');p.dispatchEvent(new DragEvent('dragstart',{bubbles:true,dataTransfer:new DataTransfer()}))})()");
+  await delay(300);
+  await evaluate("Array.from(document.querySelectorAll('[data-date]')).at(-1).dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true}))");
+  await until(()=>evaluate("!!document.querySelector('form[role=dialog]')"),"drop confirmation",10);
+  await evaluate("document.querySelector('form[role=dialog]').requestSubmit()");
+  await until(()=>evaluate("document.querySelector('main [role=alert]')?.innerText.includes('future time')"),"missing durable storage rejected",20);
+  await until(()=>evaluate("document.querySelector('button[title=\"Calendar test\"]')?.innerText.includes('Draft')"),"failed scheduling preserved draft",10);
+  console.log("Campaign draft, drag and drop confirmation and scheduling rejection passed.");
+  for(const [mode,count] of [["Week",7],["Day",1],["Month",42]]) {
+    await evaluate("Array.from(document.querySelectorAll('main button')).find(b=>b.innerText==="+JSON.stringify(mode)+").click()");
+    await until(()=>evaluate("document.querySelectorAll('[data-date]').length==="+count),mode,10);
+  }
+  const chosen=await evaluate("Array.from(document.querySelectorAll('main a[href^=\"/publisher?date=\"]')).at(-1).closest('[data-date]').dataset.date");
+  await evaluate("Array.from(document.querySelectorAll('main a[href^=\"/publisher?date=\"]')).at(-1).click()");
+  await until(()=>evaluate("location.pathname==='/publisher' && Array.from(document.querySelectorAll('input[type=date]')).some(i=>i.value==="+JSON.stringify(chosen)+")"),"publisher date");
+  console.log("Calendar month, week, day and date handoff passed.");
   assert.deepEqual(exceptions, [], "uncaught browser exceptions");
   console.log("Browser CRM submission passed.");
 } catch (error) {

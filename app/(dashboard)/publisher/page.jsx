@@ -144,6 +144,7 @@ export default function PublisherPage() {
   },[filePreview]);
   useEffect(() => () => { mediaUploadSequence.current++; },[]);
   const [title, setTitle] = useState("");
+  const [campaignName,setCampaignName]=useState("");
   const [description, setDescription] = useState("");
   const [tags, setTags] = useState("");
   const [topic, setTopic] = useState("");
@@ -220,6 +221,11 @@ export default function PublisherPage() {
     const activeUser = getStoredUser();
     setUser(activeUser);
     const idea = new URLSearchParams(window.location.search).get("idea");
+    const date = new URLSearchParams(window.location.search).get("date");
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date))) {
+      setScheduleDate(date);
+      setPublishMode("schedule");
+    }
     if (idea) setDescription(idea.slice(0, 4000));
     fetchAccounts(activeUser.userId);
     fetchRecentPosts(activeUser.userId);
@@ -292,11 +298,17 @@ export default function PublisherPage() {
     setUploadingMedia(false);
     setEditingPost(post);
     setTitle(post.title || "");
+    setCampaignName(post.campaignName || "");
     setDescription(post.description || "");
     setTags(Array.isArray(post.tags) ? post.tags.join(", ") : post.tags || "");
     const retired = new Set((post.channelDetails || []).filter(channel=>!isActiveSocialPlatform(channel.platform)).map(channel=>String(channel.id)));
     setSelectedIds((post.accountIds || []).filter(id=>!retired.has(String(id))));
-    setPublishMode(post.status === "Draft" ? "draft" : "now");
+    setPublishMode(post.status === "Scheduled" ? "schedule" : "draft");
+    if(post.scheduledAt && Number.isFinite(Date.parse(post.scheduledAt))){
+      const when=new Date(post.scheduledAt);
+      const local=new Date(+when-when.getTimezoneOffset()*60000).toISOString();
+      setScheduleDate(local.slice(0,10));setScheduleTime(local.slice(11,16));
+    }
     setDisableComments(Boolean(post.disableComments));
     setYoutubeFormat(post.youtubeFormat || "auto");
     setYoutubePrivacy(post.youtubePrivacy || "public");
@@ -1031,6 +1043,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
           },
           body: JSON.stringify({
             postId: editingPost._id || editingPost.id,
+            campaignName,
             action: effectiveMode === "now" ? "publish_now" : "update_draft",
             title: title || (effectiveMode === "draft" ? "Draft Post" : "Social Post"),
             description: description || "",
@@ -1093,6 +1106,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
           signal: effectiveMode === "now" ? publishAbortControllerRef.current?.signal : undefined,
           body: JSON.stringify({
             postId: effectiveMode === "now" && editingPost ? editingPost._id || editingPost.id : undefined,
+            campaignName,
             title: title || (effectiveMode === "draft" ? "Draft Post" : "Social Post"),
             description: description || "",
             tags: tags || "",
@@ -1119,6 +1133,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
         if (finalMediaType) form.append("mediaType", finalMediaType);
 
         form.append("title", title || "Social Post");
+        form.append("campaignName", campaignName);
         form.append("description", description || "");
         form.append("tags", tags || "");
         form.append("accountIds", JSON.stringify(selectedIds));
@@ -1665,6 +1680,10 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
           </div>
 
           {/* Caption & Content Studio with Rich Quick-Formatting Bar */}
+          <label className="block text-xs font-semibold text-slate-800">Campaign (optional)
+            <input value={campaignName} maxLength={120} onChange={e=>setCampaignName(e.target.value)}
+              placeholder="Group related posts in your calendar" className="mt-1 block h-11 w-full rounded-xl border px-3 text-sm"/>
+          </label>
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
