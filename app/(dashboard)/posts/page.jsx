@@ -9,7 +9,7 @@ export const metadata = {
 };
 
 export default async function PostsPage() {
-  const userId = getServerUserId();
+  const userId = await getServerUserId();
   const initialPosts = await getSsrPosts(userId);
   return <PostsClient initialPosts={initialPosts} />;
 }

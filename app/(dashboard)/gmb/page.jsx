@@ -310,6 +310,8 @@ export default function GMBPage() {
           }
         });
         const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Could not load Google Business accounts.");
+        if (data.errors?.length) toast.error(data.errors[0].message);
         
         const fetchedAccounts = data?.accounts || [];
         const fetchedLocations = data?.locations || [];
@@ -332,19 +334,10 @@ export default function GMBPage() {
         }
       } catch (e) {
         console.error("Failed to load GMB accounts:", e);
-        // Fallback to localStorage if offline
-        const savedAccs = localStorage.getItem("postfly_gmb_accounts_list");
-        const savedLocs = localStorage.getItem("postfly_gmb_locations_list");
-        if (savedAccs) {
-          try { setAccountsList(JSON.parse(savedAccs)); } catch (err) {}
-        }
-        if (savedLocs) {
-          try { 
-            const parsedLocs = JSON.parse(savedLocs);
-            setLocationsList(parsedLocs); 
-            if (parsedLocs.length > 0) setActiveLocation(parsedLocs[0]);
-          } catch (err) {}
-        }
+        setAccountsList([]);
+        setLocationsList([]);
+        setActiveLocation(null);
+        toast.error(e.message || "Google Business is unavailable.");
       } finally {
         setIsLoading(false);
       }
@@ -469,12 +462,20 @@ export default function GMBPage() {
   // Bulk actions
   const handleRunBulkAction = async (bulkType) => {
     if (selectedLocationIds.length === 0) return toast.error("Select at least 1 location");
+    if (bulkType !== "Bulk Audit") return toast.error("This action requires individual review and is not available in bulk.");
     setBulkRunning(true);
-    toast.loading(`Running "${bulkType}" across ${selectedLocationIds.length} locations...`, { id: "bulk" });
-    await new Promise(r => setTimeout(r, 2000));
-    setBulkRunning(false);
-    toast.success(`"${bulkType}" completed for ${selectedLocationIds.length} locations!`, { id: "bulk" });
-    fetchAuditLogs();
+    try {
+      const results=await Promise.all(selectedLocationIds.map(async locationId=>{
+        const res=await fetch("/api/gmb",{method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({action:"get_business_profile",locationId})});
+        const data=await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || "Audit failed.");
+        return data.data;
+      }));
+      setToolResult(results);
+      toast.success("Loaded "+results.length+" business profiles.");
+    } catch(e) { toast.error(e.message); }
+    finally { setBulkRunning(false); }
   };
 
   // Agent handler

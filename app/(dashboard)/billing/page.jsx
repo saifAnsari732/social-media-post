@@ -9,7 +9,7 @@ export const metadata = {
 };
 
 export default async function BillingPage() {
-  const userId = getServerUserId();
+  const userId = await getServerUserId();
   const initialBilling = await getSsrBilling(userId);
   return <BillingClient initialBilling={initialBilling} />;
 }

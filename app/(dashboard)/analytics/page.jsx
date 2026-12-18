@@ -9,7 +9,7 @@ export const metadata = {
 };
 
 export default async function AnalyticsPage() {
-  const userId = getServerUserId();
+  const userId = await getServerUserId();
   const initialData = await getSsrAnalytics(userId);
   return <AnalyticsClient initialData={initialData} />;
 }

@@ -9,7 +9,7 @@ export const metadata = {
 };
 
 export default async function AccountsPage() {
-  const userId = getServerUserId();
+  const userId = await getServerUserId();
   const initialAccounts = await getSsrAccounts(userId);
   return <AccountsClient initialAccounts={initialAccounts} />;
 }

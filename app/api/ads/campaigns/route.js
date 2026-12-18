@@ -1,3 +1,4 @@
+import { isTrustedAppOrigin } from "@/lib/security/origin";
 import { NextResponse } from "next/server";
 import { getAdAccounts, getAdCampaigns, upsertAdCampaign, removeAdCampaign, getUserById } from "@/lib/db";
 import clientPromise from "@/lib/mongodb";
@@ -56,23 +57,23 @@ export async function GET(req) {
             const insights = c.insights?.data?.[0] || {};
             const actions = insights.actions || [];
             const purchaseObj = actions.find((a) => a.action_type === "purchase" || a.action_type === "omni_purchase");
-            const purchases = purchaseObj ? Number(purchaseObj.value) : 0;
+            const purchases = purchaseObj ? Number(purchaseObj.value) : null;
             const roasArr = insights.purchase_roas || [];
-            const roasVal = roasArr[0]?.value ? Number(roasArr[0].value).toFixed(1) : "0.0";
+            const roasVal = roasArr[0]?.value ? Number(roasArr[0].value).toFixed(1)+"x" : null;
 
             return {
               id: c.id,
               name: c.name,
-              platform: "instagram",
-              objective: c.objective || "Conversions (Sales)",
-              status: c.status || "ACTIVE",
-              dailyBudget: c.daily_budget ? Number(c.daily_budget) / 100 : c.lifetime_budget ? Number(c.lifetime_budget) / 100 : 0,
-              spent: insights.spend ? Number(insights.spend) : 0,
-              impressions: insights.impressions ? Number(insights.impressions) : 0,
-              clicks: insights.clicks ? Number(insights.clicks) : 0,
-              ctr: insights.ctr ? `${Number(insights.ctr).toFixed(2)}%` : "0.00%",
+              platform: null,
+              objective: c.objective || null,
+              status: c.status || null,
+              dailyBudget: c.daily_budget ? Number(c.daily_budget) / 100 : null,
+              spent: insights.spend != null ? Number(insights.spend) : null,
+              impressions: insights.impressions != null ? Number(insights.impressions) : null,
+              clicks: insights.clicks != null ? Number(insights.clicks) : null,
+              ctr: insights.ctr != null ? Number(insights.ctr).toFixed(2)+"%" : null,
               purchases,
-              roas: `${roasVal}x`,
+              roas: roasVal,
               isMetaLive: true
             };
           });
@@ -83,8 +84,8 @@ export async function GET(req) {
       }
     }
 
-    // 3. Fetch user-created campaigns from MongoDB
-    const dbCampaigns = await getAdCampaigns(formattedAccountId, userId, auth.organizationId);
+    // Only provider-returned campaigns are shown as live.
+    const dbCampaigns = [];
 
     // Filter out any mock/seeded campaign IDs (e.g. starting with cmp_act_ or cmp_live_)
     const validDbCampaigns = (dbCampaigns || []).filter(
@@ -127,7 +128,7 @@ export async function POST(req) {
   try {
     const auth = await requireAuth(req, { permission: PERMISSIONS.CREATE });
     if (auth.error) return auth.error;
-    if (req.headers.get("origin") !== req.nextUrl.origin) {
+    if (!isTrustedAppOrigin(req)) {
       return NextResponse.json({error:"Invalid request origin."},{status:403});
     }
     const userId = auth.userId;
@@ -175,13 +176,13 @@ export async function POST(req) {
       platform: platform || "instagram",
       objective: objective || "Conversions (Sales)",
       status: "PAUSED",
-      dailyBudget: 0,
-      spent: 0,
-      impressions: 0,
-      clicks: 0,
-      ctr: "0.00%",
-      purchases: 0,
-      roas: "0.0x",
+      dailyBudget: null,
+      spent: null,
+      impressions: null,
+      clicks: null,
+      ctr: null,
+      purchases: null,
+      roas: null,
       userId: userId || "current_user",
       organizationId: auth.organizationId,
       createdAt: new Date().toISOString()
@@ -212,7 +213,7 @@ async function handleUpdate(req) {
   try {
     const auth = await requireAuth(req, { permission: PERMISSIONS.UPDATE });
     if (auth.error) return auth.error;
-    if (req.headers.get("origin") !== req.nextUrl.origin) return NextResponse.json({error:"Invalid request origin."},{status:403});
+    if (!isTrustedAppOrigin(req)) return NextResponse.json({error:"Invalid request origin."},{status:403});
     const userId = auth.userId;
     const body = await req.json();
     const targetId = body.id || body.campaignId;
@@ -226,7 +227,7 @@ async function handleUpdate(req) {
     const existing = existingList.find((c) => c.id === targetId || c._id === targetId);
     if (!existing) return NextResponse.json({error:"Campaign not found."},{status:404});
     if (/^\d+$/.test(String(targetId))) {
-      if (req.headers.get("origin") !== req.nextUrl.origin) return NextResponse.json({error:"Invalid request origin."},{status:403});
+      if (!isTrustedAppOrigin(req)) return NextResponse.json({error:"Invalid request origin."},{status:403});
       const accounts = await getAdAccounts(userId, auth.organizationId);
       const account = accounts.find(item => item.accountId === existing.accountId);
       if (!account?.accessToken) return NextResponse.json({error:"Reconnect the Meta ad account."},{status:403});
@@ -271,7 +272,7 @@ export async function DELETE(req) {
   try {
     const auth = await requireAuth(req, { permission: PERMISSIONS.DELETE });
     if (auth.error) return auth.error;
-    if (req.headers.get("origin") !== req.nextUrl.origin) return NextResponse.json({error:"Invalid request origin."},{status:403});
+    if (!isTrustedAppOrigin(req)) return NextResponse.json({error:"Invalid request origin."},{status:403});
     const userId = auth.userId;
     const body = await req.json();
     const targetId = body.id || body.campaignId;
@@ -284,7 +285,7 @@ export async function DELETE(req) {
     const existing = campaigns.find(campaign => campaign.id === targetId);
     if (!existing) return NextResponse.json({error:"Campaign not found."},{status:404});
     if (/^\d+$/.test(String(targetId))) {
-      if (req.headers.get("origin") !== req.nextUrl.origin) return NextResponse.json({error:"Invalid request origin."},{status:403});
+      if (!isTrustedAppOrigin(req)) return NextResponse.json({error:"Invalid request origin."},{status:403});
       const accounts = await getAdAccounts(userId,auth.organizationId);
       const account = accounts.find(item => item.accountId === existing.accountId);
       if (!account?.accessToken) return NextResponse.json({error:"Reconnect the Meta ad account."},{status:403});

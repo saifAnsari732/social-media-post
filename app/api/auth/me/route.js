@@ -5,7 +5,7 @@ import { getEffectivePermissions, isPlatformAdminRole } from "@/lib/security/rba
 export const dynamic = "force-dynamic";
 
 export async function GET(req) {
-  const auth = await requireAuth(req, { allowMfaPending: true });
+  const auth = await requireAuth(req, { allowMfaPending: true, allowSecondaryWorkspace:true });
   if (auth.error) return auth.error;
 
   const permissions = await getEffectivePermissions(auth.orgRole, auth.organizationId);

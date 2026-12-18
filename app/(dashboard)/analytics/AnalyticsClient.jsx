@@ -78,35 +78,21 @@ export default function AnalyticsClient({ initialData = null }) {
   };
 
   const exportCsv = () => {
-    const csvContent = "data:text/csv;charset=utf-8," + 
-      "Platform,Followers,Engagement,Reach,Growth Rate\n" +
-      "Instagram,54.2K,12.3K,430K,+9.4%\n" +
-      "Facebook,38.1K,8.2K,310K,+6.1%\n" +
-      "YouTube,28.4K,19.2K,620K,+14.8%\n" +
-      "LinkedIn,12.5K,2.4K,120K,+4.5%\n" +
-      "Twitter/X,18.9K,6.7K,210K,+7.3%\n";
-    const encodedUri = encodeURI(csvContent);
+    const cell = value => '"' + String(value ?? "").replace(/^[=+@-]/,"'$&").replace(/"/g,'""') + '"';
+    const rows=[["Platform","Followers","Engagement","Reach","Growth"],
+      ...(data.platformBreakdown || []).map(r=>[r.platform,r.followers,r.eng,r.reach,r.growth])];
+    const encodedUri=URL.createObjectURL(new Blob([rows.map(r=>r.map(cell).join(",")).join("\n")],{type:"text/csv"}));
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
     link.setAttribute("download", `Postfly_Analytics_${timeRange}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(encodedUri);
     toast.success("Detailed CSV Analytics Report downloaded!");
   };
 
-  // Realistic weekly volume bars for interactive chart
-  const weeklyData = [
-    { label: "Mon", reach: 180, eng: 45, clicks: 24 },
-    { label: "Tue", reach: 240, eng: 62, clicks: 38 },
-    { label: "Wed", reach: 310, eng: 88, clicks: 54 },
-    { label: "Thu", reach: 290, eng: 74, clicks: 46 },
-    { label: "Fri", reach: 420, eng: 110, clicks: 78 },
-    { label: "Sat", reach: 560, eng: 145, clicks: 92 },
-    { label: "Sun", reach: 490, eng: 125, clicks: 81 }
-  ];
-
-  const maxVal = Math.max(...weeklyData.map(d => d[activeMetricTab]));
+  const weeklyData = data.weeklyActivity || [];
 
   return (
     <div className="space-y-7 max-w-7xl mx-auto font-sans">
@@ -184,7 +170,7 @@ export default function AnalyticsClient({ initialData = null }) {
           </div>
           <div className="flex items-center gap-1.5 mt-3 pt-3 border-t border-slate-100">
             <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-200/80 inline-flex items-center gap-0.5">
-              <TrendingUp className="w-3 h-3" /> +8.6%
+              Current
             </span>
             <span className="text-[11px] text-slate-400 font-medium">across {data.stats?.connectedChannelsCount || 0} channels</span>
           </div>
@@ -205,7 +191,7 @@ export default function AnalyticsClient({ initialData = null }) {
           </div>
           <div className="flex items-center gap-1.5 mt-3 pt-3 border-t border-slate-100">
             <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-200/80 inline-flex items-center gap-0.5">
-              <TrendingUp className="w-3 h-3" /> +14.2%
+              Current
             </span>
             <span className="text-[11px] text-slate-400 font-medium">likes, shares & replies</span>
           </div>
@@ -226,7 +212,7 @@ export default function AnalyticsClient({ initialData = null }) {
           </div>
           <div className="flex items-center gap-1.5 mt-3 pt-3 border-t border-slate-100">
             <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-200/80 inline-flex items-center gap-0.5">
-              <TrendingUp className="w-3 h-3" /> +11.8%
+              Current
             </span>
             <span className="text-[11px] text-slate-400 font-medium">real-time discovery</span>
           </div>
@@ -299,7 +285,7 @@ export default function AnalyticsClient({ initialData = null }) {
                 const currentDataset = data.weeklyActivity?.length > 0 ? data.weeklyActivity : weeklyData;
                 const dynamicMax = Math.max(...currentDataset.map(item => item[activeMetricTab] || 1), 1);
                 const val = d[activeMetricTab] || 0;
-                const heightPercent = Math.max(Math.round((val / dynamicMax) * 100), 12);
+                    const heightPercent = val ? Math.max(Math.round((val / dynamicMax) * 100), 2) : 0;
                 return (
                   <div key={i} className="flex-1 flex flex-col items-center gap-2 h-full justify-end group">
                     <span className="text-[10px] font-bold text-indigo-600 opacity-0 group-hover:opacity-100 transition-opacity">

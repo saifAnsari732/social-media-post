@@ -165,6 +165,9 @@ export async function POST(req) {
 
     const body = await req.json();
     const { action = "reply" } = body;
+    if (action === "simulate_incoming" && process.env.NODE_ENV === "production") {
+      return NextResponse.json({ error: "Simulation is available only in development." }, { status: 403 });
+    }
 
     // Optional Rule Tester (explicitly triggered by user clicking "Test Incoming DM")
     if (action === "simulate_incoming") {
@@ -287,6 +290,9 @@ export async function POST(req) {
       }
     }
 
+    if (!deliveredViaApi) {
+      return NextResponse.json({ error: apiError || "Meta could not deliver this message. Check the connected account and conversation." }, { status: 502 });
+    }
     const newMessage = {
       sender: "agent",
       text: text.trim(),

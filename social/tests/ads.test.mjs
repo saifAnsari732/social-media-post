@@ -2,6 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { adsCustomers, adsRequest, pausedSearchCampaign, leadFormAsset } from "../../lib/googleAds.mjs";
 import { graphList } from "../../lib/social/meta.mjs";
+test("Search campaign includes a paused campaign, keywords and responsive ad",()=>{
+  const creative={headlines:["First headline","Second headline","Third headline"],descriptions:["First description","Second description"],
+    keywords:["local service"],finalUrl:"https://example.com/landing",maxCpc:"12.50"};
+  const result=pausedSearchCampaign("1234567890","Test","100",creative);
+  assert.equal(result.mutateOperations[1].campaignOperation.create.status,"PAUSED");
+  assert.equal(result.mutateOperations[2].adGroupOperation.create.cpcBidMicros,"12500000");
+  assert.equal(result.mutateOperations[3].adGroupCriterionOperation.create.keyword.matchType,"PHRASE");
+  assert.equal(result.mutateOperations[4].adGroupAdOperation.create.ad.responsiveSearchAd.headlines.length,3);
+  assert.throws(()=>pausedSearchCampaign("1234567890","Test","100",{...creative,finalUrl:"http://example.com"}));
+});
 
 test("Google Ads discovers direct clients and manager children with the correct login customer", async () => {
   process.env.GOOGLE_ADS_DEVELOPER_TOKEN = "test";

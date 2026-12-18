@@ -20,6 +20,9 @@ import {
   RotateCcw
 } from "lucide-react";
 
+function afterLoginPath() {
+  return typeof window !== "undefined" && sessionStorage.getItem("postfly_invite") ? "/join-team" : "/dashboard";
+}
 export default function LoginPage() {
   const [isSignUp, setIsSignUp] = useState(false);
   const [isForgot, setIsForgot] = useState(false);
@@ -110,7 +113,7 @@ export default function LoginPage() {
         if (data?.authenticated && data?.user?.userId && !data?.mfaRequired) {
           localStorage.setItem("yt_user", JSON.stringify(data.user));
           localStorage.setItem("socialflow_user", JSON.stringify(data.user));
-          router.replace("/dashboard");
+          router.replace(afterLoginPath());
         }
       })
       .catch(() => {});
@@ -192,7 +195,7 @@ export default function LoginPage() {
       setSuccessMsg("Signed in! Opening workspace...");
 
       setTimeout(() => {
-        router.push("/dashboard");
+        router.push(afterLoginPath());
       }, 500);
     } catch (err) {
       setError(err.message || "An unexpected error occurred. Please try again.");
@@ -235,7 +238,7 @@ export default function LoginPage() {
       }
       setSuccessMsg("MFA verified! Opening workspace...");
       setTimeout(() => {
-        router.push("/dashboard");
+        router.push(afterLoginPath());
       }, 400);
     } catch (err) {
       setError(err.message || "MFA verification failed.");

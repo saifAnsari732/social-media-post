@@ -3,6 +3,8 @@ import { generateContent } from "@/lib/gemini";
 import { getUserById, isUserTrialExpired } from "@/lib/db";
 import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
+import clientPromise from "@/lib/mongodb";
+import { businessProfile as validateBusinessProfile } from "@/lib/marketingIntelligence.mjs";
 
 export async function POST(req) {
   try {
@@ -24,7 +26,10 @@ export async function POST(req) {
     if (!topic) {
       return NextResponse.json({ error: "topic required" }, { status: 400 });
     }
-    const content = await generateContent({ topic, tone, length, type, hashtagCount, userId });
+    const db=(await clientPromise).db("postfly");
+    const profile=await db.collection("business_profiles").findOne({organizationId:auth.organizationId,approved:true});
+    const businessProfile=profile ? validateBusinessProfile(profile) : null;
+    const content = await generateContent({ topic, tone, length, type, hashtagCount, userId, businessProfile });
     return NextResponse.json(content);
   } catch (err) {
     console.error("Gemini Generation Error:", err);

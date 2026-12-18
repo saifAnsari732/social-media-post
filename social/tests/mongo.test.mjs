@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { MongoClient } from "mongodb";
+import { createStore, key } from "../../lib/social/store.mjs";
+import { leadEvent, processLeadAutomation } from "../../lib/leadAutomation.mjs";
+
+test("social compound keys isolate tenants",()=>{
+  assert.notEqual(key("tenant-a","post"),key("tenant-b","post"));
+  assert.equal(key("tenant-a","post"),key("tenant-a","post"));
+});
+test("MongoDB social jobs and one-time OAuth cache", {skip:!process.env.SOCIAL_TEST_MONGODB},async()=>{
+  const client=new MongoClient(process.env.SOCIAL_TEST_MONGODB);
+  const db=client.db("postfly_test_social_"+randomUUID().replaceAll("-",""));
+  try {
+    await client.connect();
+    const store=createStore(async()=>db);
+    await store.enqueue("a","sync",{account:"1"},"same");
+    await store.enqueue("a","sync",{account:"1"},"same");
+    await store.enqueue("b","sync",{account:"1"},"same");
+    assert.equal(await db.collection("social_jobs").countDocuments(),2);
+    const cache=await store.cache();
+    assert.equal(await cache.set("state","value",{NX:true,EX:30}),"OK");
+    assert.equal(await cache.set("state","other",{NX:true,EX:30}),null);
+    assert.equal(await cache.getDel("state"),"value");
+    assert.equal(await cache.getDel("state"),null);
+  } finally {
+    if (client.topology) await db.dropDatabase();
+    await client.close();
+  }
+});
+test("MongoDB lead automation respects workspace scope and processes events once", {skip:!process.env.SOCIAL_TEST_MONGODB},async()=>{
+  const client=new MongoClient(process.env.SOCIAL_TEST_MONGODB);
+  const db=client.db("postfly_test_automation_"+randomUUID().replaceAll("-",""));
+  try {
+    await client.connect();
+    const now=new Date(Date.now()-1000);
+    await db.collection("users").insertOne({userId:"u",role:"org_owner",status:"Active"});
+    await db.collection("organizations").insertOne({organizationId:"a",status:"Active"});
+    await db.collection("organization_memberships").insertOne({organizationId:"a",userId:"u",role:"org_owner",status:"Active"});
+    await db.collection("lead_automation_rules").insertOne({organizationId:"a",ownerId:"u",enabled:true,trigger:"created",
+      action:"follow_up",hours:24,createdAt:now,enabledAt:now});
+    await db.collection("crm_leads").insertOne({organizationId:"a",id:"lead",pendingAutomation:[leadEvent("created","New","u")]});
+    assert.equal(await processLeadAutomation(db),1);
+    assert.equal(await processLeadAutomation(db),0);
+    const lead=await db.collection("crm_leads").findOne({id:"lead"});
+    assert.ok(lead.followUpAt instanceof Date);
+    assert.equal(lead.activity.length,1);
+  } finally {
+    if (client.topology) await db.dropDatabase();
+    await client.close();
+  }
+});

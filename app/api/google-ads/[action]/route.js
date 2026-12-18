@@ -111,7 +111,7 @@ async function handle(req,action) {
       if (input.confirmNonPolitical !== true) return json({error:"Confirm that this campaign contains no EU political advertising."},400);
       let mutation;
       try {
-        mutation = pausedSearchCampaign(id,input.name,input.dailyBudget);
+        mutation = pausedSearchCampaign(id,input.name,input.dailyBudget,input.creative);
       } catch (error) {
         return json({error:error.message},400);
       }

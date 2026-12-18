@@ -121,7 +121,7 @@ export default function CommentsPage() {
         prev.map((c) => (c.id === commentId ? data.comment : c))
       );
       setReplyDrafts((prev) => ({ ...prev, [commentId]: "" }));
-      toast.success(data.deliveredViaApi ? "Reply published via Meta API!" : "Reply posted!");
+      toast.success("Reply published via Meta API!");
     } catch (err) {
       toast.error(err.message || "Failed to send reply");
     } finally {
@@ -289,13 +289,13 @@ export default function CommentsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
+          {process.env.NODE_ENV !== "production" && <button
             type="button"
             onClick={() => setSimOpen(true)}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-[#E9EAF3] hover:bg-[#F1F0FF] hover:text-[#5145E5] text-[#17172E] font-semibold text-xs transition-all cursor-pointer"
           >
             <Zap className="w-3.5 h-3.5 text-[#5145E5]" /> Test Comment Rule
-          </button>
+          </button>}
           <button
             type="button"
             onClick={() => loadAll(user?.userId, true)}
@@ -444,13 +444,13 @@ export default function CommentsPage() {
                     Connect Social Channels →
                   </Link>
                 )}
-                <button
+                {process.env.NODE_ENV !== "production" && <button
                   type="button"
                   onClick={() => setSimOpen(true)}
                   className="px-4 py-2 rounded-xl border border-[#E9EAF3] bg-white hover:bg-[#F7F8FC] text-[#17172E] text-xs font-semibold cursor-pointer"
                 >
                   Test Comment Auto-Reply Rule
-                </button>
+                </button>}
               </div>
             </div>
           ) : (

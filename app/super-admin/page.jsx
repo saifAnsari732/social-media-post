@@ -414,6 +414,7 @@ export default function SuperAdminControlPanel() {
       )}
 
       <main className="flex-1 p-6 max-w-[1440px] w-full mx-auto space-y-6">
+        <Link href="/super-admin/ai-credits" className="inline-block rounded border border-slate-500 px-3 py-2 text-sm">AI credit policy and usage</Link>
         {/* PAGE 1: ADMIN OVERVIEW */}
         {activeTab === "overview" && (
           <section className="space-y-6">

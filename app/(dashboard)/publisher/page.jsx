@@ -219,6 +219,8 @@ export default function PublisherPage() {
   useEffect(() => {
     const activeUser = getStoredUser();
     setUser(activeUser);
+    const idea = new URLSearchParams(window.location.search).get("idea");
+    if (idea) setDescription(idea.slice(0, 4000));
     fetchAccounts(activeUser.userId);
     fetchRecentPosts(activeUser.userId);
 

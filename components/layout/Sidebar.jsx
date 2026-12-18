@@ -30,6 +30,9 @@ import {
   Tag,
   MapPin,
   Crown,
+  Sparkles,
+  Building2,
+  Contact,
   X
 } from "lucide-react";
 
@@ -119,7 +122,11 @@ export default function Sidebar({
   const navGroups = [
     {
       title: "MAIN",
-      items: [{ name: "Dashboard", href: "/dashboard", icon: LayoutDashboard }]
+      items: [
+        { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+        { name: "Business Profile", href: "/business-profile", icon: Building2 },
+        { name: "AI Marketing Hub", href: "/ai-marketing", icon: Sparkles }
+      ]
     },
     {
       title: "CONTENT STUDIO",
@@ -145,6 +152,8 @@ export default function Sidebar({
         { name: "Google Ads", href: "/google-ads", icon: BarChart3 },
         { name: "Meta Ads", href: "/ads", icon: BarChart3 },
         { name: "Ad leads", href: "/ad-leads", icon: BarChart3 },
+        { name: "Lead CRM", href: "/crm", icon: Contact },
+          { name: "Lead automation", href: "/lead-automation", icon: Zap },
         { name: "Google My Business", href: "/gmb", icon: MapPin }
       ]
     },
@@ -179,7 +188,7 @@ export default function Sidebar({
   const activeNav = isAdminUser ? adminNavGroups : navGroups;
 
   const sidebarContent = (
-    <div className="flex flex-col h-full min-h-0 bg-white">
+    <div className="workspace-sidebar flex flex-col h-full min-h-0 bg-white">
       {/* Brand Header */}
       <div
         className={`h-16 border-b border-[#E9EAF3] flex items-center justify-between shrink-0 transition-all ${
@@ -219,7 +228,7 @@ export default function Sidebar({
         {activeNav.map((group, idx) => (
           <div key={idx} className="space-y-0.5">
             {!collapsed && (
-              <span className="text-[10.5px] font-semibold text-[#98A2B3] uppercase tracking-wider px-3 block mb-1.5">
+              <span className="workspace-nav-label text-[10.5px] font-semibold uppercase tracking-wider px-3 block mb-1.5">
                 {group.title}
               </span>
             )}
@@ -232,6 +241,7 @@ export default function Sidebar({
                 <Link
                   key={item.name}
                   href={item.href}
+                  aria-current={isActive ? "page" : undefined}
                   onClick={onCloseMobile}
                   title={collapsed ? item.name : undefined}
                   className={`flex items-center gap-3 rounded-xl px-3 py-2 text-[13.5px] transition-all no-underline ${

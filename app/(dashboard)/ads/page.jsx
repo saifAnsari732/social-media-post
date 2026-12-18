@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import MetaLeadAdBuilder from "@/components/marketing/MetaLeadAdBuilder";
 
 export default function MetaAdsPage() {
   const [accounts, setAccounts] = useState([]);
@@ -81,6 +82,7 @@ export default function MetaAdsPage() {
       <button disabled={busy} className="rounded border px-3 py-2">Create paused campaign</button>
     </form>}
     <a className="text-indigo-700 underline" href="/ad-leads">Ad leads</a>
+    {selected && <MetaLeadAdBuilder key={selected} accountId={selected} campaigns={campaigns}/>}
     <ul className="divide-y">{campaigns.map(campaign => <li key={campaign.id} className="py-3">
       {campaign.name} · {campaign.status} · {campaign.objective}
     </li>)}</ul>

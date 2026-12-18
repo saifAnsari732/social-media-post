@@ -8,6 +8,8 @@ import { issueEmailVerificationToken } from "@/lib/security/emailVerification";
 import { isEmailConfigured, sendEmailVerificationEmail } from "@/lib/email";
 
 export async function POST(req) {
+  if (process.env.FIREBASE_PROJECT_ID && process.env.FIREBASE_WEB_API_KEY)
+    return NextResponse.json({error:"Use Firebase sign-up."},{status:409});
   try {
     const ip = getClientIp(req);
     const userAgent = getUserAgent(req);

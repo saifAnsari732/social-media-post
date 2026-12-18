@@ -45,7 +45,7 @@ export async function POST(req) {
       const user = await findUserByEmail(cleanEmail);
       let devToken = null;
 
-      if (user) {
+      if (user && !user.firebaseUid) {
         const db = await getDb();
         const rawToken = generateSecureToken(32);
         const tokenHash = sha256Hex(rawToken);

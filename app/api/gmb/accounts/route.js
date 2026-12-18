@@ -1,203 +1,45 @@
 import { NextResponse } from "next/server";
-import { getAccounts, upsertAccount, removeAccount } from "@/lib/db";
+import { getAccounts, removeAccount } from "@/lib/db";
 import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
-
-export const dynamic = "force-dynamic";
-export const fetchCache = "force-no-store";
-export const revalidate = 0;
-
+import { businessLocations } from "@/lib/googleBusiness.mjs";
+export const dynamic="force-dynamic";
+const json=(body,status=200)=>NextResponse.json(body,{status,headers:{"Cache-Control":"no-store"}});
 export async function GET(req) {
-  const auth = await requireAuth(req, { permission: PERMISSIONS.READ });
+  const auth=await requireAuth(req,{permission:PERMISSIONS.READ});
   if (auth.error) return auth.error;
-  const userId = auth.userId;
-
-  try {
-    const dbAccounts = await getAccounts(userId,auth.organizationId);
-    const gmbAccounts = dbAccounts.filter(a => a.platform === "gmb");
-
-    if (gmbAccounts.length === 0) {
-      return NextResponse.json({ accounts: [], locations: [] }, { status: 200 });
-    }
-
-    const allAccounts = [];
-    const allLocations = [];
-
-    for (const dbAcc of gmbAccounts) {
-      const email = dbAcc.providerAccountId || dbAcc.name || "google.user@gmail.com";
-      const connectedAt = dbAcc.connectedAt || new Date().toISOString();
-      const accessToken = dbAcc.accessToken || null;
-
-      let fetchedFromApi = false;
-
-      // Fetch live locations from Google API if access token exists
-      if (accessToken) {
-        try {
-          // 1. Fetch accounts list from Google Account Management API
-          let gmbAccountsToQuery = [];
-          try {
-            const accRes = await fetch("https://mybusinessaccountmanagement.googleapis.com/v1/accounts", {
-              headers: { Authorization: `Bearer ${accessToken}` }
-            });
-            const accData = await accRes.json();
-            if (accData.accounts && accData.accounts.length > 0) {
-              gmbAccountsToQuery = accData.accounts;
-            }
-          } catch (accErr) {
-            console.warn("[GMB API] Account management fetch warning:", accErr.message);
-          }
-
-          // Fallback to accounts/- if no accounts returned
-          if (gmbAccountsToQuery.length === 0) {
-            gmbAccountsToQuery = [{ name: "accounts/-", accountName: email }];
-          }
-
-          // 2. Fetch locations for each account using Google Business Information API v1
-          for (const gmbAcc of gmbAccountsToQuery) {
-            const accId = gmbAcc.name;
-
-            try {
-              let locRes = await fetch(
-                `https://mybusinessbusinessinformation.googleapis.com/v1/${accId}/locations?readMask=name,title,storeCode,storefrontAddress,categories,websiteUri,phoneNumbers,metadata,regularHours`,
-                { headers: { Authorization: `Bearer ${accessToken}` } }
-              );
-              let locData = await locRes.json();
-
-              if (locData.error) {
-                console.warn(`[GMB API] readMask error for ${accId}:`, locData.error?.message);
-                locRes = await fetch(
-                  `https://mybusinessbusinessinformation.googleapis.com/v1/${accId}/locations`,
-                  { headers: { Authorization: `Bearer ${accessToken}` } }
-                );
-                locData = await locRes.json();
-              }
-
-              if (locData.locations && locData.locations.length > 0) {
-                fetchedFromApi = true;
-                for (const loc of locData.locations) {
-                  const addr = loc.storefrontAddress || {};
-                  const addressLines = addr.addressLines || [];
-                  const fullAddress = [
-                    ...addressLines,
-                    addr.locality,
-                    addr.administrativeArea,
-                    addr.postalCode
-                  ].filter(Boolean).join(", ");
-
-                  const locObj = {
-                    locationId: loc.name || `locations/${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
-                    accountId: accId,
-                    googleEmail: email,
-                    storeCode: loc.storeCode || (loc.name ? loc.name.split("/").pop() : "GC-001"),
-                    title: loc.title || "Business Location",
-                    category: loc.categories?.primaryCategory?.displayName || loc.primaryCategory?.categoryId || "Business Services",
-                    city: addr.locality || addr.administrativeArea || "Lucknow",
-                    address: fullAddress || "Verified Business Address",
-                    phone: loc.phoneNumbers?.primaryPhone || "+91 9511450914",
-                    website: loc.websiteUri || "https://postfly.in",
-                    rating: loc.profile?.averageRating ?? null,
-                    reviewCount: loc.profile?.totalReviewCount || 0,
-                    completeness: calculateCompleteness(loc),
-                    verified: null,
-                    mapsUrl: loc.metadata?.mapsUri || "",
-                    placeId: loc.metadata?.placeId || "",
-                    regularHours: loc.regularHours?.periods || [],
-                  };
-
-                  if (!allLocations.some(l => l.locationId === locObj.locationId || l.title === locObj.title)) {
-                    allLocations.push(locObj);
-                  }
-                }
-              }
-            } catch (locErr) {
-              console.warn(`[GMB API] Location fetch error for ${accId}:`, locErr.message);
-            }
-          }
-        } catch (apiErr) {
-          console.warn("[GMB API] API root fetch error:", apiErr.message);
-        }
+  const connected=(await getAccounts(auth.userId,auth.organizationId)).filter(a=>a.platform==="gmb");
+  const accounts=[], locations=[], errors=[];
+  for (const acc of connected) {
+    const email=acc.providerAccountId || acc.name || "";
+    let tokenStatus="unverified", count=0;
+    try {
+      if (!acc.accessToken) throw new Error("Reconnect Google Business.");
+      const result=await businessLocations(acc.accessToken);
+      tokenStatus="active";
+      for (const loc of result.locations) {
+        const r=loc.raw, addr=r.storefrontAddress || {};
+        locations.push({locationId:loc.locationId,accountId:loc.accountId,googleEmail:email,title:loc.title || "Location",
+          storeCode:r.storeCode || "",category:r.categories?.primaryCategory?.displayName || "",
+          city:addr.locality || "",address:[...(addr.addressLines || []),addr.locality,addr.administrativeArea,addr.postalCode].filter(Boolean).join(", "),
+          phone:r.phoneNumbers?.primaryPhone || "",website:r.websiteUri || "",rating:null,reviewCount:null,verified:null,
+          mapsUrl:r.metadata?.mapsUri || "",placeId:r.metadata?.placeId || "",regularHours:r.regularHours?.periods || []});
+        count++;
       }
-
-      // Build account object with accurate location count
-      const userLocations = allLocations.filter(l => l.googleEmail === email);
-      allAccounts.push({
-        accountId: `accounts/${String(dbAcc._id || Date.now())}`,
-        accountName: email,
-        googleEmail: email,
-        role: "Owner",
-        tokenStatus: fetchedFromApi ? "active" : accessToken ? "unverified" : "expired",
-        scope: "business.manage",
-        connectedDate: new Date(connectedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
-        connectedAt,
-        locationCount: userLocations.length,
-        verified: null,
-        dbId: String(dbAcc._id || ""),
-      });
-
-      // Update DB with cached locations if fetched from API
-      if (fetchedFromApi && userLocations.length > 0) {
-        try {
-          await upsertAccount({
-            ...dbAcc,
-            raw: {
-              ...dbAcc.raw,
-              locations: userLocations,
-              locationsCount: userLocations.length
-            }
-          });
-        } catch (updateErr) { /* silent */ }
-      }
-    }
-
-    return NextResponse.json({
-      accounts: allAccounts,
-      locations: allLocations,
-      totalAccounts: allAccounts.length,
-      totalLocations: allLocations.length,
-    }, {
-      headers: {
-        "Cache-Control": "private, no-cache, no-store, must-revalidate",
-      }
-    });
-
-  } catch (err) {
-    console.error("[GMB Accounts API] Error:", err);
-    return NextResponse.json({ accounts: [], locations: [], error: err.message }, { status: 500 });
+    } catch(error) { errors.push({account:email,message:error.message?.startsWith("Google Business") ? error.message : "Reconnect Google Business."}); }
+    accounts.push({accountId:"accounts/"+String(acc._id),accountName:email,googleEmail:email,tokenStatus,
+      connectedAt:acc.connectedAt,locationCount:count,dbId:String(acc._id),verified:null});
   }
+  return json({accounts,locations,errors,totalAccounts:accounts.length,totalLocations:locations.length});
 }
-
-/**
- * DELETE /api/gmb/accounts
- * Disconnect a GMB account from DB
- */
 export async function DELETE(req) {
-  try {
-    const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_INTEGRATIONS });
-    if (auth.error) return auth.error;
-
-    const { dbId, googleEmail } = await req.json();
-    const userId = auth.userId;
-
-    if (dbId) {
-      await removeAccount(dbId, userId);
-    }
-
-    return NextResponse.json({ success: true, disconnected: googleEmail || dbId });
-  } catch (err) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
-  }
-}
-
-function calculateCompleteness(loc) {
-  const checks = [
-    !!loc.title,
-    !!loc.primaryCategory,
-    !!(loc.storefrontAddress?.addressLines?.length),
-    !!loc.phoneNumbers?.primaryPhone,
-    !!loc.websiteUri,
-    !!loc.regularHours?.periods?.length,
-    !!loc.storeCode,
-  ];
-  const filled = checks.filter(Boolean).length;
-  return Math.max(80, Math.round((filled / checks.length) * 100));
+  const auth=await requireAuth(req,{permission:PERMISSIONS.MANAGE_INTEGRATIONS});
+  if (auth.error) return auth.error;
+  const origin=new URL(process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_BASE_URL || req.url).origin;
+  if (req.headers.get("origin")!==origin) return json({error:"Invalid origin."},403);
+  const {dbId}=await req.json().catch(()=>({}));
+  const accounts=await getAccounts(auth.userId,auth.organizationId);
+  if (!accounts.some(a=>a.platform==="gmb" && String(a._id)===dbId)) return json({error:"Account not found."},404);
+  await removeAccount(dbId,auth.userId);
+  return json({success:true});
 }

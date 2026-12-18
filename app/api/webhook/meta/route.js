@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { verifySignature } from "@/lib/social/meta.mjs";
-import { query, enqueue } from "@/lib/social/store.mjs";
+import { collection, enqueue } from "@/lib/social/store.mjs";
 
 export const runtime = "nodejs";
 export async function GET(req) {
@@ -21,8 +21,8 @@ export async function POST(req) {
   try {
     for (const entry of data.entry) {
       const platform = data.object === "instagram" ? "instagram" : "facebook";
-      const { rows } = await query(`SELECT tenant,platform,id FROM social_accounts
-        WHERE status='connected' AND platform=$1 AND (id=$2 OR page_id=$2)`,[platform,String(entry.id)]);
+      const rows=await (await collection("social_accounts")).find({status:"connected",platform,
+        $or:[{id:String(entry.id)},{page_id:String(entry.id)}]},{projection:{tenant:1,platform:1,id:1}}).toArray();
       const digest = crypto.createHash("sha256").update(JSON.stringify(entry)).digest("hex");
       for (const a of rows) await enqueue(a.tenant,"event",{ platform:a.platform,account:a.id,entry },
         `event:${a.tenant}:${a.platform}:${a.id}:${digest}`);

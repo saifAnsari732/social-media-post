@@ -163,10 +163,13 @@ export default function InboxPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Send failed");
-      toast.success(data.deliveredViaApi ? "Delivered via Meta API!" : "Reply saved & synced!");
+      toast.success("Delivered via Meta API!");
     } catch (err) {
       console.error(err);
-      toast.error("Failed to send message");
+      setSelectedConv((current) => current?.externalId === selectedConv.externalId ? selectedConv : current);
+      setConversations((prev) => prev.map((c) => c.externalId === selectedConv.externalId ? selectedConv : c));
+      setReplyText(textToSend);
+      toast.error(err.message || "Failed to send message");
     } finally {
       setSending(false);
     }
@@ -320,13 +323,13 @@ export default function InboxPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
+          {process.env.NODE_ENV !== "production" && <button
             type="button"
             onClick={() => setSimOpen(true)}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#5145E5] hover:bg-[#4338CA] text-white text-xs font-semibold shadow-xs transition-all cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" /> Test Incoming DM
-          </button>
+          </button>}
           <button
             type="button"
             onClick={() => fetchConversations(user?.userId, true)}
@@ -388,7 +391,7 @@ export default function InboxPage() {
               <div className="p-6 text-center text-xs text-[#667085] space-y-2">
                 <Inbox className="w-7 h-7 text-[#98A2B3] mx-auto" />
                 <p className="font-semibold text-[#17172E]">No conversations</p>
-                <p className="text-[11px]">Use "Test Incoming DM" to simulate a live message &amp; test auto-replies.</p>
+                {process.env.NODE_ENV !== "production" && <p className="text-[11px]">Use "Test Incoming DM" to test auto-replies in development.</p>}
               </div>
             ) : (
               filteredConversations.map((conv) => {
@@ -636,13 +639,13 @@ export default function InboxPage() {
                     Connect Social Channels →
                   </Link>
                 )}
-                <button
+                {process.env.NODE_ENV !== "production" && <button
                   type="button"
                   onClick={() => setSimOpen(true)}
                   className="px-4 py-2 rounded-xl border border-[#E9EAF3] bg-white hover:bg-[#F7F8FC] text-[#17172E] text-xs font-semibold cursor-pointer"
                 >
                   Test DM Automation Rule
-                </button>
+                </button>}
               </div>
             </div>
           )}

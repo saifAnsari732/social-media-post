@@ -19,6 +19,8 @@ const ALLOWED_ORIGINS = new Set(
 const MAX_JSON_API_BYTES = 2 * 1024 * 1024; // 2 MB for standard JSON API routes
 const UPLOAD_PATH_PREFIXES = ["/api/upload", "/api/post"];
 const CSRF_EXEMPT_PREFIXES = ["/api/webhook/", "/api/auth/callback/"];
+const firebaseDomain = /^[a-z0-9.-]+$/i.test(process.env.FIREBASE_AUTH_DOMAIN || "") ?
+  " https://" + process.env.FIREBASE_AUTH_DOMAIN : "";
 
 function isSameOriginOrAllowed(origin, req) {
   if (!origin) return true;
@@ -52,13 +54,13 @@ function applySecurityHeaders(res, isApi = false) {
       "Content-Security-Policy",
       [
         "default-src 'self'",
-        "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://checkout.razorpay.com",
+        "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://checkout.razorpay.com https://apis.google.com https://www.gstatic.com https://www.google.com/recaptcha/ https://www.recaptcha.net",
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
         "font-src 'self' https://fonts.gstatic.com data:",
         "img-src 'self' data: blob: https:",
         "media-src 'self' data: blob: https:",
-        "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://upload.imagekit.io",
-        "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com",
+        "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://upload.imagekit.io https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://www.google.com/recaptcha/ https://www.recaptcha.net",
+        "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://*.firebaseapp.com https://accounts.google.com https://www.google.com/recaptcha/ https://recaptcha.google.com https://www.recaptcha.net" + firebaseDomain,
         "frame-ancestors 'none'",
         "base-uri 'self'",
         "form-action 'self'"
@@ -71,6 +73,12 @@ function applySecurityHeaders(res, isApi = false) {
 
 export function middleware(req) {
   const { pathname } = req.nextUrl;
+  if (pathname === "/login" && req.method === "GET" && process.env.FIREBASE_PROJECT_ID &&
+      process.env.FIREBASE_WEB_API_KEY && !req.nextUrl.search) {
+    const url=req.nextUrl.clone();
+    url.pathname="/firebase-login";
+    return NextResponse.redirect(url);
+  }
   const isApi = pathname.startsWith("/api/");
   const origin = req.headers.get("origin");
 

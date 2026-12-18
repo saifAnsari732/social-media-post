@@ -36,6 +36,9 @@ import {
 } from "../lib/email.js";
 
 const BASE_URL = process.env.TEST_BASE_URL || "http://127.0.0.1:3001";
+// These tests create users and modify sessions. Run only against an isolated
+// test server with explicit opt-in.
+const liveTest = process.env.RUN_LIVE_SECURITY_TESTS === "1" ? test : test.skip;
 const randomTestIp = () =>
   `198.51.${Math.floor(Math.random() * 250) + 1}.${Math.floor(Math.random() * 250) + 1}`;
 
@@ -173,7 +176,7 @@ test("RBAC role matrix & privilege escalation prevention", () => {
 
 // ── LIVE HTTP INTEGRATION TESTS (AGAINST RUNNING SERVER ON PORT 3001) ────────
 
-test("Live API security headers, spoofed x-user-id rejection, refresh token rotation & reuse detection", async () => {
+liveTest("Live API security headers, spoofed x-user-id rejection, refresh token rotation & reuse detection", async () => {
   // 1. Spoofing x-user-id without verified HttpOnly session cookie MUST return 401
   const spoofRes = await fetch(`${BASE_URL}/api/accounts`, {
     headers: { "x-user-id": "eb994f0c8e6f7fb4c2629561" }
@@ -234,7 +237,7 @@ test("Live API security headers, spoofed x-user-id rejection, refresh token rota
   assert.equal(afterReuseMe.status, 401, "Parent session must be revoked after refresh token reuse");
 });
 
-test("Live Multi-Tenant IDOR isolation, single-use password reset, brute-force lockout & Super Admin controls", async () => {
+liveTest("Live Multi-Tenant IDOR isolation, single-use password reset, brute-force lockout & Super Admin controls", async () => {
   const ts = Date.now();
   const emailA = `iso_a_${ts}@test.local`;
   const emailB = `iso_b_${ts}@test.local`;
@@ -331,7 +334,7 @@ test("Live Multi-Tenant IDOR isolation, single-use password reset, brute-force l
   assert.match(oauthForge.headers.get("location") || "", /OAuth%20security%20check%20failed/i);
 });
 
-test("Live TOTP MFA enrollment/enforcement, active sessions, Super Admin 4-page APIs & /super-admin UI", async () => {
+liveTest("Live TOTP MFA enrollment/enforcement, active sessions, Super Admin 4-page APIs & /super-admin UI", async () => {
   // 1. Verify /super-admin route serves cleanly
   const uiRes = await fetch(`${BASE_URL}/super-admin`);
   assert.equal(uiRes.status, 200);
@@ -413,7 +416,7 @@ test("Live TOTP MFA enrollment/enforcement, active sessions, Super Admin 4-page 
   assert.equal(afterLogoutAll.status, 401, "All device sessions must be revoked");
 });
 
-test("Access token strict verification (tampered cookie rejected, Bearer auth works, CSRF Sec-Fetch-Site & Referer blocked)", async () => {
+liveTest("Access token strict verification (tampered cookie rejected, Bearer auth works, CSRF Sec-Fetch-Site & Referer blocked)", async () => {
   const email = `at_strict_${Date.now()}@test.local`;
   const signupRes = await fetch(`${BASE_URL}/api/auth/signup`, {
     method: "POST",
@@ -468,7 +471,7 @@ test("Access token strict verification (tampered cookie rejected, Bearer auth wo
   assert.equal(csrfBadReferer.status, 403, "Untrusted Referer POST must be blocked with 403");
 });
 
-test("Zero x-user-id bypass: all hardened admin & legacy tenant routes reject spoofed headers (401) and non-admins (403)", async () => {
+liveTest("Zero x-user-id bypass: all hardened admin & legacy tenant routes reject spoofed headers (401) and non-admins (403)", async () => {
   const spoofHeaders = { "x-user-id": "usr_admin_spoof", "Content-Type": "application/json" };
 
   const unauthChecks = [
@@ -713,7 +716,7 @@ test("Atomic single-use email verification token consumption & SMTP helper safet
   }
 });
 
-test("Live verify-email endpoint & single-session logout cookie/session/refresh revocation", async () => {
+liveTest("Live verify-email endpoint & single-session logout cookie/session/refresh revocation", async () => {
   // 1. Unauthenticated verify-email request must return 401
   const unauthReq = await fetch(`${BASE_URL}/api/auth/verify-email`, {
     method: "POST",

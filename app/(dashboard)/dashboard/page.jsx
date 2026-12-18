@@ -54,10 +54,11 @@ import {
 import toast from "react-hot-toast";
 import { PlatformIcon } from "@/components/ui/SocialIcons";
 
-import { getStoredUser } from "@/lib/user";
+import { setStoredUser } from "@/lib/user";
+import DashboardInsights from "@/components/marketing/DashboardInsights";
 
 export default function DashboardPage() {
-  const [user, setUser] = useState({ name: "Saif Ansari" });
+  const [user, setUser] = useState({ name: "Guest" });
   const [viewMode, setViewMode] = useState("admin");
   const [adminUsers, setAdminUsers] = useState([]);
   const [adminStats, setAdminStats] = useState({ totalUsers: 0, totalPosts: 0, totalAccounts: 0, totalRules: 0, activeCoupons: 0, paidUsers: 0 });
@@ -111,6 +112,12 @@ export default function DashboardPage() {
     publishedCount: 0,
     engagementRate: "0%"
   });
+  const [businessName,setBusinessName]=useState("");
+  const [connectedPlatforms,setConnectedPlatforms]=useState([]);
+  useEffect(()=>{
+    fetch("/api/marketing/profile",{cache:"no-store"}).then(r=>r.ok?r.json():null)
+      .then(d=>{if(d?.profile?.name) setBusinessName(d.profile.name);}).catch(()=>{});
+  },[]);
   const [scheduledPostsList, setScheduledPostsList] = useState([]);
   const [aiPrompt, setAiPrompt] = useState("");
   const [selectedChannel, setSelectedChannel] = useState("all");
@@ -118,10 +125,7 @@ export default function DashboardPage() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
-  const isAdminUser = Boolean(
-    user?.role === 'admin' || 
-    (user?.email && (user.email.includes("ansari") || user.email.includes("saif") || user.email.includes("admin")))
-  );
+  const isAdminUser = ["admin","super_admin"].includes(user?.role);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -138,9 +142,14 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
-    const activeUser = getStoredUser();
-    setUser(activeUser);
-    loadDashboardData(activeUser.userId);
+    fetch("/api/auth/me",{cache:"no-store"}).then(async res=>{
+      if (!res.ok) return;
+      const {user:activeUser,role}=await res.json();
+      if (!activeUser) return;
+      setUser({...activeUser,role}); setStoredUser({...activeUser,role});
+      loadDashboardData(activeUser.userId);
+      if (role==="super_admin") loadAdminData(activeUser.userId);
+    }).catch(()=>{});
     
     const savedMode = localStorage.getItem("postfly_view_mode");
     if (savedMode) setViewMode(savedMode);
@@ -150,13 +159,6 @@ export default function DashboardPage() {
       if (updated) setViewMode(updated);
     };
     window.addEventListener("storage", handleStorageChange);
-
-    const isAdmin = activeUser?.role === 'admin' || 
-      (activeUser?.email && (activeUser.email.includes("ansari") || activeUser.email.includes("saif") || activeUser.email.includes("admin")));
-    
-    if (isAdmin) {
-      loadAdminData(activeUser.userId);
-    }
 
     return () => window.removeEventListener("storage", handleStorageChange);
   }, []);
@@ -465,10 +467,11 @@ export default function DashboardPage() {
   const loadDashboardData = async (userId) => {
     try {
       setIsLoading(true);
-      const [accRes, postRes, ruleRes] = await Promise.all([
+      const [accRes, postRes, ruleRes, analyticsRes] = await Promise.all([
         fetch("/api/accounts", { headers: { "x-user-id": userId } }),
         fetch("/api/post", { headers: { "x-user-id": userId } }),
-        fetch("/api/rules", { headers: { "x-user-id": userId } })
+        fetch("/api/rules", { headers: { "x-user-id": userId } }),
+        fetch("/api/analytics", {cache:"no-store"})
       ]);
 
       const accData = await accRes.json();
@@ -476,25 +479,22 @@ export default function DashboardPage() {
       const ruleData = await ruleRes.json();
 
       const userAccounts = accData.accounts || [];
+      setConnectedPlatforms([...new Set(userAccounts.map(a=>a.platform).filter(Boolean))]);
       const userPosts = postData.posts || [];
       const userRules = Array.isArray(ruleData) ? ruleData : (ruleData.rules || []);
 
-      // Calculate total followers reach from connected accounts
-      const totalFollowers = userAccounts.reduce((sum, acc) => sum + (acc.followers || 0), 0);
-      const reachFormatted = totalFollowers > 1000 ? `${(totalFollowers / 1000).toFixed(1)}K` : `${totalFollowers}`;
-      const engagementCalc = Math.round(totalFollowers * 0.12);
-      const engagementFormatted = engagementCalc > 1000 ? `${(engagementCalc / 1000).toFixed(1)}K` : `${engagementCalc}`;
+      const analytics = analyticsRes.ok ? (await analyticsRes.json()).stats : {};
 
       setStats({
         accounts: userAccounts.length,
         posts: userPosts.length,
         rules: userRules.length,
-        totalReach: totalFollowers,
-        totalReachFormatted: reachFormatted,
-        totalEngagement: engagementCalc,
-        totalEngagementFormatted: engagementFormatted,
-        publishedCount: userPosts.length,
-        engagementRate: userAccounts.length > 0 ? "12.4%" : "0%"
+        totalReach: analytics.totalReachRaw,
+        totalReachFormatted: analytics.totalReach || "Unavailable",
+        totalEngagement: analytics.totalEngagementRaw,
+        totalEngagementFormatted: analytics.totalEngagement || "Unavailable",
+        publishedCount: analytics.publishedCount || 0,
+        engagementRate: "Unavailable"
       });
 
       setScheduledPostsList(userPosts.slice(-3).reverse());
@@ -523,24 +523,20 @@ export default function DashboardPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ 
-          prompt: `${aiPrompt} (Tone: ${selectedTone}, Platform: ${selectedChannel})`,
+          topic: `${aiPrompt} (Tone: ${selectedTone}, Platform: ${selectedChannel})`,
           platform: selectedChannel === "all" ? "instagram" : selectedChannel
         })
       });
 
       if (res.ok) {
-        toast.success("AI draft created and saved to your Content Studio!");
+        const generated=await res.json();
+        window.location.assign("/publisher?idea="+encodeURIComponent(generated.description || generated.title || aiPrompt));
         setAiPrompt("");
       } else {
-        // Fallback simulation
-        setTimeout(() => {
-          toast.success("AI draft created successfully!");
-          setAiPrompt("");
-        }, 800);
+        toast.error("AI generation failed. Please try again.");
       }
     } catch {
-      toast.success("AI Content generated & drafted for your channels!");
-      setAiPrompt("");
+      toast.error("AI generation failed. Please try again.");
     } finally {
       setIsGenerating(false);
     }
@@ -2189,7 +2185,7 @@ export default function DashboardPage() {
       >
         <div className="relative z-10 space-y-1.5 max-w-xl">
           <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-white">
-            Welcome back, {user.name ? user.name.split(" ")[0] : "User"}! 👋
+            Welcome back, {businessName || (user.name ? user.name.split(" ")[0] : "User")}! 👋
           </h1>
           <p className="text-xs sm:text-sm text-white/85 font-normal">
             Let&apos;s create something amazing today and grow your brand across all channels.
@@ -2198,7 +2194,7 @@ export default function DashboardPage() {
 
         <div className="relative z-10 flex flex-wrap items-center gap-3 shrink-0">
           <div className="hidden sm:flex items-center -space-x-1.5 mr-2">
-            {["facebook", "instagram", "youtube", "linkedin"].map((plat) => (
+            {connectedPlatforms.slice(0,5).map((plat) => (
               <div
                 key={plat}
                 className="w-9 h-9 rounded-full bg-white p-1.5 shadow-md ring-2 ring-white/30 flex items-center justify-center"
@@ -2208,6 +2204,9 @@ export default function DashboardPage() {
             ))}
           </div>
 
+          <Link href="#marketing-overview" className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold border border-white/25 transition-all">
+            Marketing insights <ArrowRight className="w-3.5 h-3.5"/>
+          </Link>
           <button
             onClick={() => loadDashboardData(user.userId)}
             className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold border border-white/25 transition-all cursor-pointer whitespace-nowrap"
@@ -2239,8 +2238,8 @@ export default function DashboardPage() {
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-medium text-[#667085]">Connected Channels</span>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-[#16A36A] text-[10px] font-semibold">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#16A36A]" /> Active
+                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${stats.accounts > 0 ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${stats.accounts > 0 ? "bg-emerald-600" : "bg-slate-400"}`} /> {stats.accounts > 0 ? "Active" : "Disconnected"}
                   </span>
                 </div>
                 <div className="text-xl font-bold text-[#17172E] tracking-tight mt-0.5">
@@ -2251,9 +2250,10 @@ export default function DashboardPage() {
           </div>
           <div className="mt-4 pt-3 border-t border-[#E9EAF3] flex items-center justify-between">
             <div className="flex items-center gap-1.5">
-              {["facebook", "instagram", "youtube", "linkedin", "twitter"].map((p) => (
+              {connectedPlatforms.map((p) => (
                 <PlatformIcon key={p} platform={p} className="w-4 h-4" />
               ))}
+              {!connectedPlatforms.length && <span className="text-xs text-slate-500">No channels connected</span>}
             </div>
             <Link
               href="/accounts"
@@ -2347,6 +2347,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      <DashboardInsights/>
       {/* 3. Middle Row: Performance Overview (7 cols) + Content Calendar Preview (5 cols) */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
         {/* Performance Overview */}

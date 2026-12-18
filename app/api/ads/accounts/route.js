@@ -1,3 +1,4 @@
+import { isTrustedAppOrigin } from "@/lib/security/origin";
 import { NextResponse } from "next/server";
 import { getAdAccounts, upsertAdAccount, removeAdAccount, getUserById, getAccounts } from "@/lib/db";
 import { requireAuth } from "@/lib/security/session";
@@ -101,7 +102,7 @@ export async function POST(req) {
     const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_INTEGRATIONS });
     if (auth.error) return auth.error;
     if (!auth.organizationId) return NextResponse.json({error:"Workspace required."},{status:403});
-    if (req.headers.get("origin") !== req.nextUrl.origin) return NextResponse.json({error:"Invalid request origin."},{status:403});
+    if (!isTrustedAppOrigin(req)) return NextResponse.json({error:"Invalid request origin."},{status:403});
     const userId = auth.userId;
 
     const body = await req.json();
@@ -159,7 +160,7 @@ export async function DELETE(req) {
     const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_INTEGRATIONS });
     if (auth.error) return auth.error;
     if (!auth.organizationId) return NextResponse.json({error:"Workspace required."},{status:403});
-    if (req.headers.get("origin") !== req.nextUrl.origin) return NextResponse.json({error:"Invalid request origin."},{status:403});
+    if (!isTrustedAppOrigin(req)) return NextResponse.json({error:"Invalid request origin."},{status:403});
     const userId = auth.userId;
     const body = await req.json();
     const { accountId } = body;

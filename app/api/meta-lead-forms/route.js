@@ -26,6 +26,14 @@ export async function GET(req) {
   if (!auth.organizationId) return json({ error: "Workspace required." }, 403);
   try {
     const pages = await connectedPages(auth);
+    const pageId=new URL(req.url).searchParams.get("page");
+    if (pageId) {
+      const page=pages.get(pageId);
+      if (!page) return json({error:"Page is not connected."},403);
+      const forms=await graphList(page.id+"/leadgen_forms",page.access_token,{fields:"id,name,status",limit:100});
+      if (forms.after) return json({error:"Too many forms to display."},400);
+      return json({forms:forms.items});
+    }
     return json({ pages: [...pages.values()].map(({ id, name }) => ({ id, name })) });
   } catch {
     return json({ error: "Could not load Meta Pages. Check Page permissions." }, 502);

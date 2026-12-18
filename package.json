@@ -13,29 +13,30 @@
     "social:test": "node --test social/tests/*.test.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@google/genai": "^2.15.0",
     "@google/generative-ai": "^0.17.1",
     "@modelcontextprotocol/sdk": "^1.30.1",
     "@node-rs/argon2": "^2.2.2",
     "axios": "^1.19.0",
     "date-fns": "^4.4.0",
+    "firebase": "^11.10.0",
+    "firebase-admin": "^13.10.0",
     "formidable": "^3.5.1",
     "imagekit": "^6.0.0",
     "lucide-react": "^1.28.0",
     "mongodb": "^7.5.0",
     "next": "14.2.5",
     "nodemailer": "^10.0.10",
-    "pg": "^8.23.1",
     "razorpay": "^2.9.8",
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "react-hot-toast": "^2.6.0",
-    "redis": "^6.4.0",
     "uuid": "^9.0.1",
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.6.3",
     "autoprefixer": "^10.5.4",
     "postcss": "^8.5.25",
     "tailwindcss": "^3.4.19"

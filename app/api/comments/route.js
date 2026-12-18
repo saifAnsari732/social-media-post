@@ -194,6 +194,9 @@ export async function POST(req) {
 
     const body = await req.json();
     const { action = "reply" } = body;
+    if (action === "simulate_incoming" && process.env.NODE_ENV === "production") {
+      return NextResponse.json({ error: "Simulation is available only in development." }, { status: 403 });
+    }
     const client = await clientPromise;
     const db = client.db();
 
@@ -234,6 +237,9 @@ export async function POST(req) {
         }
       }
 
+      if (!deliveredViaApi) {
+        return NextResponse.json({ error: apiError || "Meta could not publish this reply. Check the connected account and permissions." }, { status: 502 });
+      }
       const newReply = {
         id: `rep_${Date.now()}`,
         sender: "agent",
@@ -299,6 +305,9 @@ export async function POST(req) {
         }
       }
 
+      if (!deliveredViaApi) {
+        return NextResponse.json({ error: apiError || "Meta could not send this private reply. Check the connected account and permissions." }, { status: 502 });
+      }
       const externalId = `dm_from_${comment.id}`;
       const nowIso = new Date().toISOString();
       await upsertConversation({

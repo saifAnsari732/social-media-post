@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
 import { MetaOAuthService, CommentService, MessagingService, ConversationAssignmentService } from "@/lib/social/services.mjs";
-import { query, redis, account, enqueue, audit } from "@/lib/social/store.mjs";
+import { collection, socialCache, account, enqueue, audit } from "@/lib/social/store.mjs";
 import { graph, open, messagingWindow } from "@/lib/social/meta.mjs";
 import { saveMessage } from "@/lib/social/sync.mjs";
 
@@ -19,7 +19,7 @@ async function handle(req, { params }) {
   const tenant = auth.organizationId;
   if (!tenant) return json({ error:"Organization required" },403);
   try {
-    const cache = await redis();
+    const cache = await socialCache();
     const bucket = `social:rate:${tenant}:${auth.userId}:${Math.floor(Date.now()/60000)}`;
     const count = await cache.incr(bucket);
     if (count === 1) await cache.expire(bucket,120);
@@ -43,8 +43,8 @@ async function handle(req, { params }) {
       }
       if (path === "selection") return json({ accounts:await MetaOAuthService.candidates(auth,url.searchParams.get("ticket")) });
       if (path === "accounts") {
-        const r = await query("SELECT platform,id,name,page_id,metadata,status FROM social_accounts WHERE tenant=$1 ORDER BY name",[tenant]);
-        return json({ items:r.rows });
+        const rows=await (await collection("social_accounts")).find({tenant},{projection:{_id:0,platform:1,id:1,name:1,page_id:1,metadata:1,status:1}}).sort({name:1}).toArray();
+        return json({items:rows});
       }
       if (path === "team") {
         const client = await (await import("@/lib/mongodb")).default;
@@ -80,41 +80,41 @@ async function handle(req, { params }) {
           .sort({ createdAt:-1 }).skip(offset).limit(51).toArray();
         return json({ items:rows.slice(0,50),next:rows.length>50?offset+50:null });
       }
-      const tables = { posts:["social_posts","published_at"],comments:["social_comments","created_at"],
-        inbox:["social_conversations","updated_at"],logs:["social_jobs","updated_at"],activity:["social_notifications","created_at"] };
+      const tables={posts:["social_posts","published_at"],comments:["social_comments","created_at"],
+        inbox:["social_conversations","updated_at"],logs:["social_jobs","updated_at"],activity:["social_notifications","created_at"]};
       if (tables[path]) {
-        const [table,date] = tables[path];
-        const platform = url.searchParams.get("platform");
-        const acc = url.searchParams.get("account");
-        const status = url.searchParams.get("status");
-        const search = (url.searchParams.get("q") || "").slice(0,200);
-        const offset = Math.max(0,Math.min(100000,Number(url.searchParams.get("offset")) || 0));
-        const values = [tenant];
-        let where = "tenant=$1";
-        const add = (sql,v) => { values.push(v); where += ` AND ${sql.replace("?", "$"+values.length)}`; };
-        if (path !== "logs") {
-          if (platform) add("platform=?",platform);
-          if (acc) add("account=?",acc);
-          if (search) add("data::text ILIKE ?",`%${search.replace(/[\\%_]/g,"\\$&")}%`);
-          if (path === "comments" && ["replied","unreplied"].includes(status)) add("replied=?",status === "replied");
-          if (path === "comments" && url.searchParams.get("post")) add("post_id=?",url.searchParams.get("post"));
-          if (path === "inbox" && ["open","closed"].includes(status)) add("COALESCE(data->>'status','open')=?",status);
-          if (path === "inbox" && url.searchParams.get("mine") === "1") add("data->>'assignedTo'=?",auth.userId);
-          if (path === "inbox" && url.searchParams.get("unassigned") === "1") where += " AND data->>'assignedTo' IS NULL";
-          for (const [param,op] of [["from",">="],["to","<"]]) {
-            const value = url.searchParams.get(param);
-            if (value && Number.isFinite(Date.parse(value))) add(`${date}${op}?::timestamptz`,param === "to" ? new Date(Date.parse(value)+86400000).toISOString() : value);
+        const [name,date]=tables[path];
+        const filter={tenant};
+        const platform=url.searchParams.get("platform"), acc=url.searchParams.get("account"), status=url.searchParams.get("status");
+        const search=(url.searchParams.get("q") || "").slice(0,200);
+        const offset=Math.max(0,Math.min(100000,Number(url.searchParams.get("offset")) || 0));
+        if (path!=="logs") {
+          if (platform) filter.platform=platform;
+          if (acc) filter.account=acc;
+          if (search) {
+            const escaped=search.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+            filter.$or=["data.message","data.text","data.caption","data.name","data.username"].map(k=>({[k]:{$regex:escaped,$options:"i"}}));
           }
-        } else if (status) add("status=?",status);
-        const columns = path === "logs" ? "id,kind,status,attempts,error,updated_at,payload" : "*";
-        const r = await query(`SELECT ${columns} FROM ${table} WHERE ${where} ORDER BY ${date} DESC NULLS LAST LIMIT 51 OFFSET ${offset}`,values);
-        return json({ items:r.rows.slice(0,50), next:r.rows.length > 50 ? offset+50 : null });
+          if (path==="comments" && ["replied","unreplied"].includes(status)) filter.replied=status==="replied";
+          if (path==="comments" && url.searchParams.get("post")) filter.post_id=url.searchParams.get("post");
+          if (path==="inbox" && ["open","closed"].includes(status)) filter["data.status"]=status;
+          if (path==="inbox" && url.searchParams.get("mine")==="1") filter["data.assignedTo"]=auth.userId;
+          if (path==="inbox" && url.searchParams.get("unassigned")==="1") filter["data.assignedTo"]=null;
+          for (const [param,op] of [["from","$gte"],["to","$lt"]]) {
+            const value=url.searchParams.get(param);
+            if (value && Number.isFinite(Date.parse(value))) {
+              filter[date] ||= {};
+              filter[date][op]=new Date(Date.parse(value)+(param==="to"?86400000:0)).toISOString();
+            }
+          }
+        } else if (status) filter.status=status;
+        const rows=await (await collection(name)).find(filter,{projection:{_id:0,token:0}}).sort({[date]:-1}).skip(offset).limit(51).toArray();
+        return json({items:rows.slice(0,50),next:rows.length>50?offset+50:null});
       }
       if (path === "messages") {
         const [platform,acc,id] = ["platform","account","id"].map(k=>url.searchParams.get(k));
         if (![platform,acc,id].every(ident)) return json({ error:"Invalid conversation" },400);
-        const r = await query("SELECT * FROM social_messages WHERE tenant=$1 AND platform=$2 AND account=$3 AND conversation=$4 ORDER BY created_at DESC LIMIT 200",[tenant,platform,acc,id]);
-        const items = r.rows.reverse();
+        const items=(await (await collection("social_messages")).find({tenant,platform,account:acc,conversation:id},{projection:{_id:0}}).sort({created_at:-1}).limit(200).toArray()).reverse();
         let incomingAt = null, total = 0, responses = 0;
         for (const m of items) {
           const t = new Date(m.created_at).getTime();
@@ -128,8 +128,10 @@ async function handle(req, { params }) {
       const b = await req.json();
       if (path === "retry") {
         if (!ident(b.id)) return json({ error:"Invalid job" },400);
-        const r = await query("UPDATE social_jobs SET status='pending',attempts=0,error=NULL,available_at=now(),updated_at=now() WHERE tenant=$1 AND id=$2 AND status='dead'",[tenant,b.id]);
-        if (!r.rowCount) return json({ error:"Dead job not found" },404);
+        const r=await (await collection("social_jobs")).updateOne({tenant,id:b.id,status:"dead"},{$set:{
+          status:"pending",attempts:0,error:null,available_at:new Date(),updated_at:new Date()
+        }});
+        if (!r.matchedCount) return json({ error:"Dead job not found" },404);
         await audit(tenant,auth.userId,"job.retried",{ id:b.id });
         return json({ success:true });
       }
@@ -152,31 +154,31 @@ async function handle(req, { params }) {
         return json({ success:true });
       }
       if (path === "disconnect") {
-        await query("DELETE FROM social_accounts WHERE tenant=$1 AND platform=$2 AND id=$3",[tenant,b.platform,b.account]);
+        await (await collection("social_accounts")).deleteOne({tenant,platform:b.platform,id:b.account});
         await audit(tenant,auth.userId,"account.disconnected",{ platform:b.platform,id:b.account });
         return json({ success:true });
       }
       if (path === "comment") {
         if (!ident(b.id) || !["reply","hide","delete"].includes(b.action)) return json({ error:"Invalid comment action" },400);
-        const r = await query("SELECT id FROM social_comments WHERE tenant=$1 AND platform=$2 AND account=$3 AND id=$4",[tenant,b.platform,b.account,b.id]);
-        if (!r.rowCount) return json({ error:"Comment not found" },404);
+        const filter={tenant,platform:b.platform,account:b.account,id:b.id};
+        const comments=await collection("social_comments");
+        if (!await comments.findOne(filter)) return json({ error:"Comment not found" },404);
         if (b.action === "reply") {
           if (typeof b.text !== "string" || !b.text.trim() || b.text.length > 2000) return json({ error:"Invalid reply" },400);
           const result = await CommentService.reply(a,b.id,b.text.trim());
           if (!result.id) throw new Error("Reply not confirmed");
-          await query("UPDATE social_comments SET replied=true WHERE tenant=$1 AND platform=$2 AND account=$3 AND id=$4",[tenant,b.platform,b.account,b.id]);
+          await comments.updateOne(filter,{$set:{replied:true}});
         } else {
           await CommentService.moderate(a,b.id,b.action);
-          if (b.action === "delete") await query("DELETE FROM social_comments WHERE tenant=$1 AND platform=$2 AND account=$3 AND id=$4",[tenant,b.platform,b.account,b.id]);
-          else await query("UPDATE social_comments SET data=data || '{\"is_hidden\":true}'::jsonb WHERE tenant=$1 AND platform=$2 AND account=$3 AND id=$4",[tenant,b.platform,b.account,b.id]);
+          if (b.action === "delete") await comments.deleteOne(filter);
+          else await comments.updateOne(filter,{$set:{"data.is_hidden":true}});
         }
         await audit(tenant,auth.userId,`comment.${b.action}`,{ id:b.id });
         return json({ success:true });
       }
       if (["send","assignment"].includes(path)) {
         if (!ident(b.id)) return json({ error:"Invalid conversation" },400);
-        const r = await query("SELECT * FROM social_conversations WHERE tenant=$1 AND platform=$2 AND account=$3 AND id=$4",[tenant,b.platform,b.account,b.id]);
-        const c = r.rows[0];
+        const c=await (await collection("social_conversations")).findOne({tenant,platform:b.platform,account:b.account,id:b.id});
         if (!c) return json({ error:"Conversation not found" },404);
         if (path === "assignment") {
           await ConversationAssignmentService.update(tenant,auth.userId,b.platform,b.account,b.id,b.changes || {});

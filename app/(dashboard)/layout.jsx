@@ -91,7 +91,7 @@ export default function DashboardLayout({ children }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F8FC] text-[#17172E] font-sans antialiased">
+    <div className="workspace-shell min-h-screen text-[#18233B] font-sans antialiased">
       <Sidebar
         mobileOpen={mobileSidebarOpen}
         onCloseMobile={() => setMobileSidebarOpen(false)}
@@ -104,7 +104,7 @@ export default function DashboardLayout({ children }) {
         } flex min-h-screen flex-col transition-[padding] duration-200`}
       >
         <TopNavbar onOpenMobileSidebar={() => setMobileSidebarOpen(true)} />
-        <main className="flex-1 p-4 sm:p-6 lg:p-7 w-full">
+        <main className="workspace-main flex-1 p-4 sm:p-6 lg:p-7 w-full">
           {children}
         </main>
       </div>

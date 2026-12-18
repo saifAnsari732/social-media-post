@@ -84,6 +84,10 @@ export default function GoogleAdsPage() {
         const fields = new FormData(form);
         if (await write("create-campaign",{
           name:fields.get("name"),dailyBudget:fields.get("dailyBudget"),
+          creative:{headlines:String(fields.get("headlines")).split(/\r?\n/).map(s=>s.trim()).filter(Boolean),
+            descriptions:String(fields.get("descriptions")).split(/\r?\n/).map(s=>s.trim()).filter(Boolean),
+            keywords:String(fields.get("keywords")).split(/\r?\n/).map(s=>s.trim()).filter(Boolean),
+            finalUrl:fields.get("finalUrl"),maxCpc:fields.get("maxCpc")},
           confirmNonPolitical:fields.has("confirmNonPolitical")
         })) form.reset();
       }}>
@@ -92,6 +96,21 @@ export default function GoogleAdsPage() {
         </label>
         <label className="text-sm">Daily budget in account currency
           <input className="block rounded border p-2" name="dailyBudget" inputMode="decimal" required />
+        </label>
+        <label className="text-sm">Maximum CPC in account currency
+          <input className="block rounded border p-2" name="maxCpc" inputMode="decimal" required />
+        </label>
+        <label className="text-sm">HTTPS landing page
+          <input className="block rounded border p-2" name="finalUrl" type="url" required />
+        </label>
+        <label className="text-sm">Headlines, 3–15, one per line
+          <textarea className="block rounded border p-2" name="headlines" required />
+        </label>
+        <label className="text-sm">Descriptions, 2–4, one per line
+          <textarea className="block rounded border p-2" name="descriptions" required />
+        </label>
+        <label className="text-sm">Phrase keywords, one per line
+          <textarea className="block rounded border p-2" name="keywords" required />
         </label>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" name="confirmNonPolitical" required /> No EU political advertising

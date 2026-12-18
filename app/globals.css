@@ -2,6 +2,20 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: Inter;
+  src: url("../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+:where(h1,h2,h3) { font-family: "Plus Jakarta Sans", Inter, sans-serif; }
+
 :root {
   --font-sans: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --pf-primary: #5145E5;
@@ -162,5 +176,83 @@ button, input, select, textarea {
 
 .animate-marquee-reverse:hover {
   animation-play-state: paused;
+}
+
+/* Shared workspace surfaces and controls */
+.workspace-shell {
+  --workspace-ink: #18233b;
+  --workspace-muted: #52627a;
+  --workspace-line: #dce4f0;
+  --workspace-accent: #5145d8;
+  background: radial-gradient(ellipse at 95% 0%, #e5eaff 0%, transparent 34rem),
+    linear-gradient(150deg, #f6f8fe 0%, #edf3fa 100%);
+}
+.workspace-main { color: var(--workspace-ink); min-width: 0; max-width: 1680px; margin-inline: auto; }
+.workspace-main :is(h1,h2,h3) { overflow-wrap: anywhere; }
+.workspace-main :is(.text-\[\#98A2B3\],.text-slate-400) { color: #60718a; }
+.workspace-main :is(button,a):is(.bg-indigo-600,.bg-\[\#5145E5\]) {
+  color: white;
+  background-color: #4b40d0;
+  box-shadow: 0 2px 4px #362da020;
+}
+.workspace-main :is(button:enabled,a):is(.bg-indigo-600,.bg-\[\#5145E5\]):hover {
+  background-color: #3930ac;
+  box-shadow: 0 4px 10px #362da030;
+}
+.workspace-shell button:disabled { cursor: not-allowed; opacity: .58; }
+.workspace-main :is(input,textarea)::placeholder { color: #64748b; opacity: 1; }
+.workspace-main :is(input,select,textarea).border { border-color: #c6d0e0; border-radius: .625rem; }
+.workspace-main :is(input,select,textarea).border:focus { border-color: #6255dd; box-shadow: 0 0 0 3px #6255dd16; }
+@media (max-width: 640px) {
+  .workspace-main :is(input,textarea,select):not([type=checkbox],[type=radio],[type=file]) { font-size: 16px; max-width: 100%; }
+  .workspace-main :is(button,a).px-4 { min-height: 40px; }
+}
+.workspace-main h1, .workspace-main h2, .workspace-main h3 { letter-spacing: -0.025em; }
+.workspace-main :where(section, article, div)[class*="bg-white"][class*="rounded"][class*="border"] {
+  border-color: var(--workspace-line);
+  box-shadow: 0 3px 12px -8px rgba(33, 54, 102, .22), 0 1px 3px rgba(33, 54, 102, .04);
+}
+.workspace-main :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
+  color: var(--workspace-ink);
+  background-color: #fff;
+}
+.workspace-shell :where(button, a, input, select, textarea):focus-visible {
+  outline: 3px solid #818cf8;
+  outline-offset: 3px;
+}
+.workspace-main :where(button:not(:disabled), a) { transition: background-color .18s, color .18s, box-shadow .18s; }
+.workspace-sidebar { background: linear-gradient(180deg, #fff 0%, #f8faff 100%); }
+.workspace-nav-label { color: #64748b; letter-spacing: .09em; }
+.workspace-sidebar nav a[aria-current="page"] {
+  background: linear-gradient(100deg, #e8e7ff, #f1efff);
+  color: #4338ca;
+  box-shadow: inset 3px 0 #6355e8;
+}
+.workspace-topbar { box-shadow: 0 3px 14px rgba(35, 50, 90, .05); }
+.workspace-desktop-header { background: rgba(255,255,255,.97); border-bottom: 1px solid #dce4f0; }
+.workspace-search { border: 1px solid #dce4f0; background: #f5f7fc; border-radius: .8rem; }
+.workspace-search:focus-within { border-color: #818cf8; }
+.workspace-search-results { background: white; border: 1px solid #dce4f0; border-radius: .9rem; box-shadow: 0 12px 30px #24336924; }
+.workspace-create {
+  color: white; border-radius: .8rem;
+  background: linear-gradient(110deg, #493ac5, #6355e8);
+  box-shadow: 0 4px 10px #5145d832;
+}
+.workspace-create:hover { background: #4034bb; }
+.workspace-avatar { border-radius: 50%; background: #e9e7ff; color: #4338ca; border: 1px solid #d4d0ff; }
+.workspace-trial { background: linear-gradient(100deg, #34307d, #5145b8); }
+.workspace-trial-expired { background: linear-gradient(100deg, #9a3412, #b45309); }
+.insight-card { background: #fff; border-color: #dce4f0; }
+.insight-card:hover { box-shadow: 0 5px 16px #3442761a; border-color: #a5b4fc; }
+.insight-indigo .insight-icon { background: #e7e7ff; color: #4338ca; }
+.insight-amber .insight-icon { background: #fef3c7; color: #92400e; }
+.insight-emerald .insight-icon { background: #d1fae5; color: #047857; }
+.insight-violet .insight-icon { background: #f3e8ff; color: #7e22ce; }
+@media (prefers-reduced-motion: reduce) {
+  .workspace-shell *, .workspace-shell *::before, .workspace-shell *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 

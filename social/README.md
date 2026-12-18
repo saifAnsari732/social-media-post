@@ -53,16 +53,14 @@ Provide these server-side environment variables to the Next.js server and worker
 
 | Variable | Purpose |
 | --- | --- |
-| `SOCIAL_DATABASE_URL` | PostgreSQL connection string for the social schema |
-| `SOCIAL_REDIS_URL` | Redis connection string for OAuth state, selection tickets and rate limits |
+| `DATABASE_URL` | MongoDB connection string for social data, jobs, OAuth state and rate limits |
 | `META_APP_ID`, `META_APP_SECRET` | Meta application credentials |
 | `SOCIAL_META_REDIRECT_URI` | Exact public HTTPS callback, ending in `/api/social/oauth/callback` |
 | `SOCIAL_WEBHOOK_VERIFY_TOKEN` | Random secret used during Meta webhook verification |
 | `ENCRYPTION_MASTER_KEY` | Stable high-entropy encryption key, shared by server and worker |
 | `META_GRAPH_VERSION` | Optional pinned Graph version, such as `v23.0` |
-| `DATABASE_URL` | Existing Postflyr MongoDB connection for sessions and organization membership |
 
-Configure TLS, restricted database credentials, backups, Redis authentication and secret management. Keep the encryption key stable across deployments. Existing Postflyr session secrets must also be configured. Set up the database and run the worker as a continuously supervised process.
+Configure MongoDB TLS, restricted database credentials, backups and secret management. Keep the encryption key stable across deployments. Existing Postflyr session secrets must also be configured. Run the worker as a continuously supervised process or configure the Vercel social cron.
 
 ```sh
 npm ci
@@ -72,7 +70,7 @@ npm run build
 npm start
 ```
 
-Run the migration before starting the worker or enabling traffic. The worker uses PostgreSQL jobs with retry, dead-letter status and periodic reconciliation. Run it independently of the web process. Monitor the Sync logs tab for failed jobs and retry dead jobs after correcting the cause. Back up the encryption key securely. Key rotation requires re-encrypting stored social account tokens.
+Run the index setup before enabling traffic. MongoDB jobs use leases, retry, dead-letter status and periodic reconciliation. The Vercel cron invokes the social worker when configured. Monitor Sync logs for failed jobs. Back up the encryption key securely. Key rotation requires re-encrypting stored social account tokens. Existing data from any previous social database requires a separate migration.
 
 ## Meta configuration
 
@@ -85,9 +83,9 @@ Meta permissions and account eligibility determine which operations work. Replie
 
 ## Verification and limitations
 
-Run `npm run social:test` for encryption, signature, Graph pagination, messaging-window, PostgreSQL migration and tenant-scoping tests. Set `SOCIAL_TEST_DATABASE` to a dedicated migrated PostgreSQL database to also run the live PostgreSQL test. The embedded PostgreSQL test engine does not verify network connections, Redis behavior, Meta App Review or live delivery.
+Run `npm run social:test` for encryption, signature, Graph pagination, messaging-window and ads tests. These tests do not verify deployed MongoDB connectivity, Meta App Review or live delivery.
 
-The social workspace stores synced Meta content in PostgreSQL. Existing local publishing drafts, scheduled and failed posts are read from the existing MongoDB publishing history for organization members. They remain editable in the existing publishing interface. The separate social connection does not automatically provision accounts in the legacy publisher.
+The social workspace stores synced Meta content in MongoDB. Existing local publishing drafts, scheduled and failed posts are read from MongoDB publishing history for organization members. The separate social connection does not automatically provision accounts in the legacy publisher.
 
 Webhook handling persists events before acknowledgement and deduplicates identical deliveries. Message and comment events are processed asynchronously. Postback and mention notifications are retained in the event job payload but do not currently have dedicated UI handling. Reconciliation focuses on recent posts after the initial import; older changes depend on webhooks or a fresh connection. Meta may limit historical messages and available metrics. Media sending depends on the platform and supported public HTTPS URLs. The inbox response-time figure uses the most recent 200 stored messages.
 

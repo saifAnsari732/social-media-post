@@ -76,11 +76,12 @@ export default function WebhookLogsPage() {
 
     toast.loading("Simulating webhook...", { id: 'sim' });
     try {
-      await fetch("/api/webhook/instagram", {
+      const response = await fetch("/api/webhook/instagram", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(mockPayload)
       });
+      if (!response.ok) throw new Error("Webhook rejected");
       toast.success("Webhook processed!", { id: 'sim' });
       setShowSimulator(false);
       fetchLogs();
@@ -97,9 +98,9 @@ export default function WebhookLogsPage() {
           <p className="text-[#64748B] text-sm mt-1">Live feed of incoming webhooks from Meta for debugging.</p>
         </div>
         <div className="flex gap-3">
-          <button onClick={() => setShowSimulator(true)} className="bg-[#1E1B4B] text-white px-4 py-2 rounded-lg font-medium shadow-sm hover:bg-[#2E1065] transition-colors flex items-center gap-2">
+          {process.env.NODE_ENV !== "production" && <button onClick={() => setShowSimulator(true)} className="bg-[#1E1B4B] text-white px-4 py-2 rounded-lg font-medium shadow-sm hover:bg-[#2E1065] transition-colors flex items-center gap-2">
             <Zap className="w-4 h-4" /> Simulator
-          </button>
+          </button>}
           <button onClick={fetchLogs} className="bg-white border border-[#E2E8F0] text-[#0F172A] px-4 py-2 rounded-lg font-medium shadow-sm hover:bg-[#F8FAFC] transition-colors flex items-center gap-2">
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
           </button>
@@ -150,7 +151,7 @@ export default function WebhookLogsPage() {
         
         {logs.length === 0 && !loading && (
           <div className="text-[#64748B]">
-            No webhooks received in this session. Use the Simulator above to test.
+            No webhooks received in this session.
           </div>
         )}
 
