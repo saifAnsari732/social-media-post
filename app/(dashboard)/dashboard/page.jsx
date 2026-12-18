@@ -55,10 +55,12 @@ import toast from "react-hot-toast";
 import { PlatformIcon } from "@/components/ui/SocialIcons";
 
 import { getStoredUser } from "@/lib/user";
+import { useWorkspaceUser } from "@/components/layout/DashboardShell";
 import DashboardInsights from "@/components/marketing/DashboardInsights";
 
 export default function DashboardPage() {
-  const [user, setUser] = useState({ name: "Guest" });
+  const workspaceUser = useWorkspaceUser();
+  const [user, setUser] = useState(() => workspaceUser || { name: "Guest" });
   const [viewMode, setViewMode] = useState("admin");
   const [adminUsers, setAdminUsers] = useState([]);
   const [adminStats, setAdminStats] = useState({ totalUsers: 0, totalPosts: 0, totalAccounts: 0, totalRules: 0, activeCoupons: 0, paidUsers: 0 });
@@ -140,7 +142,7 @@ export default function DashboardPage() {
   useEffect(() => {
     let active = true;
     async function loadWorkspace() {
-      let profile = getStoredUser();
+      let profile = workspaceUser?.userId ? workspaceUser : getStoredUser();
       if (!profile.userId) {
         const response = await fetch("/api/auth/me", { cache: "no-store" });
         if (!response.ok) return;
@@ -155,9 +157,11 @@ export default function DashboardPage() {
         setIsLoading(false);
         return;
       }
-      void loadDashboardData(profile.userId);
-      const response = await fetch("/api/marketing/profile", { cache: "no-store" });
-      if (!response.ok || !active) return;
+      const [, response] = await Promise.all([
+        loadDashboardData(profile.userId),
+        fetch("/api/marketing/profile", { cache: "no-store" }).catch(() => null)
+      ]);
+      if (!response || !response.ok || !active) return;
       const data = await response.json();
       if (active && data.profile?.name) setBusinessName(data.profile.name);
     }

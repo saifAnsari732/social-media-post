@@ -72,7 +72,7 @@ import toast from "react-hot-toast";
 import { PlatformIcon } from "@/components/ui/SocialIcons";
 import { getStoredUser, checkPlanAccess } from "@/lib/user";
 import MediaPreviewModal from "@/components/modals/MediaPreviewModal";
-import { formatImageKitUrl } from "@/lib/imagekit";
+import { formatImageKitUrl } from "@/lib/imagekitUrl";
 import { sanitizeForStandardTweetTier } from "@/lib/twitterCostOptimizer";
 
 function convertToUnicodeBold(str) {

@@ -2,7 +2,7 @@
 
 import React from "react";
 import { X, Play, FileVideo, Image as ImageIcon, Download, ExternalLink } from "lucide-react";
-import { formatImageKitUrl } from "@/lib/imagekit";
+import { formatImageKitUrl } from "@/lib/imagekitUrl";
 
 export default function MediaPreviewModal({ isOpen, onClose, mediaUrl, mediaType, title, description }) {
   if (!isOpen || !mediaUrl) return null;

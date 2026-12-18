@@ -54,8 +54,10 @@ export default function PostsClient({ initialPosts = [] }) {
       const q = new URLSearchParams(window.location.search).get("q");
       if (q) setSearchQuery(q);
     }
-    fetchPosts();
-  }, []);
+    if (initialPosts.length === 0) {
+      fetchPosts();
+    }
+  }, [initialPosts.length]);
 
   async function fetchPosts() {
     try {

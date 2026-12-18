@@ -15,14 +15,15 @@ export default function MediaPage() {
   const [previewMedia, setPreviewMedia] = useState(null);
 
   useEffect(() => {
-    fetchMedia();
+    fetchMedia(false);
   }, []);
 
-  async function fetchMedia() {
+  async function fetchMedia(forceFresh = true) {
     try {
       setLoading(true);
       const user = getStoredUser();
-      const res = await fetch(`/api/post?t=${Date.now()}`, {
+      const url = forceFresh ? `/api/post?t=${Date.now()}` : "/api/post";
+      const res = await fetch(url, {
         headers: { "x-user-id": user?.userId || "" }
       });
       const data = await res.json();

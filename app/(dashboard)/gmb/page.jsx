@@ -212,13 +212,13 @@ function TabBtn({ active, icon: Icon, label, count, onClick }) {
     <button onClick={onClick}
       className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-[13px] font-semibold transition-all duration-200 cursor-pointer border whitespace-nowrap ${
         active
-          ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
-          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300'
+          ? 'bg-[#5145E5] text-white border-[#5145E5] shadow-xs'
+          : 'bg-white text-[#667085] border-[#E9EAF3] hover:bg-[#F1F0FF] hover:text-[#5145E5] hover:border-[#DCE4F0]'
       }`}>
       <Icon className="w-4 h-4" />
       <span>{label}</span>
       {count !== undefined && (
-        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'}`}>
+        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${active ? 'bg-white/20 text-white' : 'bg-[#F7F8FC] text-[#667085]'}`}>
           {count}
         </span>
       )}
@@ -569,32 +569,32 @@ export default function GMBPage() {
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
         {/* ━━━ HERO HEADER ━━━ */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 p-6 sm:p-8 text-white">
-          <div className="absolute -top-32 -right-32 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-amber-500/8 rounded-full blur-3xl pointer-events-none" />
+        <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(110deg,#3025A8,#6548EE,#5688F7)] p-6 sm:p-8 text-white shadow-sm">
+          <div className="absolute -top-32 -right-32 w-64 h-64 bg-white/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-indigo-300/15 rounded-full blur-3xl pointer-events-none" />
 
           <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-3 max-w-2xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-white/10 border border-white/10 text-blue-200 text-[11px] font-semibold uppercase tracking-wider backdrop-blur-sm">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-white/15 border border-white/15 text-white text-[11px] font-semibold uppercase tracking-wider backdrop-blur-sm">
                 <Zap className="h-3 w-3" />
                 Google Business Profile API v4.9
               </div>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
                 Google My Business Suite
               </h1>
-              <p className="text-sm text-slate-300 leading-relaxed max-w-xl">
+              <p className="text-sm text-white/85 leading-relaxed max-w-xl">
                 Connect multiple Google accounts, manage all business locations, automate AI-powered review responses, and publish Google Posts across your portfolio.
               </p>
             </div>
 
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 shrink-0">
               <button onClick={handleConnectAccount}
-                className="inline-flex items-center gap-2 bg-white text-slate-900 px-5 py-2.5 rounded-xl text-[13px] font-semibold shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-[1.02] cursor-pointer">
+                className="inline-flex items-center gap-2 bg-white text-[#3025A8] px-5 py-2.5 rounded-xl text-[13px] font-semibold shadow-sm hover:bg-[#F1F0FF] transition-all duration-200 cursor-pointer">
                 <GoogleIcon className="w-4 h-4" />
                 Connect Google Account
               </button>
               <button onClick={() => setShowCreateModal(true)}
-                className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/15 text-white px-4 py-2.5 rounded-xl text-[13px] font-medium border border-white/10 backdrop-blur-sm transition-all duration-200 cursor-pointer">
+                className="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 text-white px-4 py-2.5 rounded-xl text-[13px] font-semibold border border-white/20 backdrop-blur-sm transition-all duration-200 cursor-pointer">
                 <PlusCircle className="h-4 w-4" />
                 New Location
               </button>
@@ -609,10 +609,10 @@ export default function GMBPage() {
               { label: 'Avg Rating', value: avgRating, icon: Star },
               { label: 'Total Reviews', value: totalReviews.toLocaleString(), icon: MessageSquare },
             ].map(s => (
-              <div key={s.label} className="flex items-center gap-3 px-4 py-2.5 rounded-xl bg-white/5 border border-white/5">
-                <s.icon className="w-4 h-4 text-blue-300 shrink-0" />
+              <div key={s.label} className="flex items-center gap-3 px-4 py-2.5 rounded-xl bg-white/12 border border-white/15 backdrop-blur-xs">
+                <s.icon className="w-4 h-4 text-white/90 shrink-0" />
                 <div>
-                  <p className="text-[10px] font-medium text-slate-400 uppercase tracking-wider">{s.label}</p>
+                  <p className="text-[10px] font-semibold text-white/80 uppercase tracking-wider">{s.label}</p>
                   <p className="text-base font-bold text-white">{s.value}</p>
                 </div>
               </div>
@@ -651,7 +651,7 @@ export default function GMBPage() {
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
                   <button
                     onClick={handleConnectAccount}
-                    className="inline-flex items-center gap-2.5 bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl text-xs font-semibold shadow-sm transition-all duration-200 cursor-pointer"
+                    className="inline-flex items-center gap-2.5 bg-[#5145E5] hover:bg-[#3025A8] text-white px-5 py-3 rounded-xl text-[13px] font-semibold shadow-xs transition-all duration-200 cursor-pointer"
                   >
                     <GoogleIcon className="w-4 h-4 shrink-0" />
                     <span>Connect Google Account</span>
@@ -659,9 +659,9 @@ export default function GMBPage() {
 
                   <button
                     onClick={() => setShowCreateModal(true)}
-                    className="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white px-5 py-3 rounded-xl text-xs font-semibold shadow-sm transition-all duration-200 cursor-pointer"
+                    className="inline-flex items-center gap-2 bg-[#F1F0FF] hover:bg-[#E7E5FF] text-[#5145E5] border border-[#DCE4F0] px-5 py-3 rounded-xl text-[13px] font-semibold transition-all duration-200 cursor-pointer"
                   >
-                    <PlusCircle className="w-4 h-4 text-blue-400" />
+                    <PlusCircle className="w-4 h-4 text-[#5145E5]" />
                     <span>Create Business Profile</span>
                   </button>
                 </div>

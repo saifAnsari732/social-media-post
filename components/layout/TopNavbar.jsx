@@ -22,9 +22,9 @@ function WorkspaceNotifications({ pathname }) {
       const data=await r.json();
       if(active) {setItems(data.notifications || []); setError("");}
     }).catch(()=>{if(active) setError("Notifications unavailable.");});
-    refresh();
+    const boot = setTimeout(refresh, 350);
     const timer=setInterval(()=>{ if (!document.hidden) refresh(); },60000);
-    return ()=>{active=false;clearInterval(timer);};
+    return ()=>{active=false;clearTimeout(boot);clearInterval(timer);};
   },[]);
   useEffect(()=>{setOpen(false);},[pathname]);
   async function markRead(id) {
@@ -120,16 +120,19 @@ function TrialCountdownPill({ user }) {
   );
 }
 
-export default function TopNavbar({ onOpenMobileSidebar = () => {} }) {
+export default function TopNavbar({ initialUser = null, onOpenMobileSidebar = () => {} }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [user, setUser] = useState({ name: "Workspace", email: "", role: "user" });
-  const [planLimits, setPlanLimits] = useState({ isPaid: false, isExpired: false });
+  const [user, setUser] = useState(() => initialUser || { name: "Workspace", email: "", role: "user" });
+  const [planLimits, setPlanLimits] = useState(() =>
+    initialUser ? getUserPlanLimits(initialUser) : { isPaid: false, isExpired: false }
+  );
   const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     const syncUser = () => {
-      const activeUser = getStoredUser();
+      const stored = getStoredUser();
+      const activeUser = stored?.userId ? stored : initialUser || stored;
       setUser(activeUser);
       setPlanLimits(getUserPlanLimits(activeUser));
     };

@@ -1,137 +1,548 @@
 "use client";
-import { useEffect,useState } from "react";
 
-async function get(path,signal) {
-  const response = await fetch(`/api/google-ads/${path}`,{signal,cache:"no-store"});
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  BarChart3,
+  CheckCircle2,
+  AlertCircle,
+  Users,
+  Eye,
+  MousePointerClick,
+  DollarSign,
+  Plus,
+  Download,
+  ShieldCheck,
+  Search,
+  Link2,
+  Layers,
+  RefreshCw,
+  ArrowRight
+} from "lucide-react";
+
+const GoogleAdsLogo = ({ className = "w-4 h-4" }) => (
+  <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+    <path fill="#FBBC05" d="M3.27 15.83L9.64 4.8a2.5 2.5 0 0 1 4.33 2.5L7.6 18.33a2.5 2.5 0 1 1-4.33-2.5z" />
+    <path fill="#4285F4" d="M20.73 15.83L14.36 4.8a2.5 2.5 0 1 0-4.33 2.5l6.37 11.03a2.5 2.5 0 0 0 4.33-2.5z" />
+    <circle fill="#34A853" cx="5.43" cy="17.08" r="2.5" />
+  </svg>
+);
+
+async function get(path, signal) {
+  const response = await fetch(`/api/google-ads/${path}`, { signal, cache: "no-store" });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || "Google Ads request failed.");
   return data;
 }
 
 export default function GoogleAdsPage() {
-  const [accounts,setAccounts] = useState(null);
-  const [selected,setSelected] = useState("");
-  const [campaigns,setCampaigns] = useState([]);
-  const [loading,setLoading] = useState(true);
-  const [error,setError] = useState("");
-  const [notice,setNotice] = useState("");
-  const [writing,setWriting] = useState(false);
-  const [revision,setRevision] = useState(0);
-  useEffect(()=>{
+  const [accounts, setAccounts] = useState(null);
+  const [selected, setSelected] = useState("");
+  const [campaigns, setCampaigns] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [writing, setWriting] = useState(false);
+  const [revision, setRevision] = useState(0);
+
+  useEffect(() => {
     const controller = new AbortController();
     setNotice(new URLSearchParams(window.location.search).get("message") || "");
-    get("accounts",controller.signal).then(data=>setAccounts(data))
-      .catch(error=>{if (!controller.signal.aborted) setError(error.message);})
-      .finally(()=>{if (!controller.signal.aborted) setLoading(false);});
-    return ()=>controller.abort();
-  },[]);
-  useEffect(()=>{
+    get("accounts", controller.signal)
+      .then((data) => {
+        setAccounts(data);
+        const firstClient = (data?.items || []).find((a) => !a.manager);
+        if (firstClient) setSelected(firstClient.id);
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) setError(err.message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
     if (!selected) return;
     const controller = new AbortController();
-    setLoading(true);setCampaigns([]);setError("");
-    get(`campaigns?customer=${encodeURIComponent(selected)}`,controller.signal).then(data=>setCampaigns(data.items))
-      .catch(error=>{if (!controller.signal.aborted) setError(error.message);})
-      .finally(()=>{if (!controller.signal.aborted) setLoading(false);});
-    return ()=>controller.abort();
-  },[selected,revision]);
+    setLoading(true);
+    setCampaigns([]);
+    setError("");
+    get(`campaigns?customer=${encodeURIComponent(selected)}`, controller.signal)
+      .then((data) => setCampaigns(data.items || []))
+      .catch((err) => {
+        if (!controller.signal.aborted) setError(err.message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [selected, revision]);
 
-  async function write(action,fields = {}) {
+  async function write(action, fields = {}) {
     setWriting(true);
     setError("");
     setNotice("");
     try {
-      const response = await fetch(`/api/google-ads/${action}`,{
-        method:"POST",
-        headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({customer:selected,...fields})
+      const response = await fetch(`/api/google-ads/${action}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ customer: selected, ...fields })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Google Ads request failed.");
       if (action === "create-campaign") {
         setNotice("Paused Search campaign created.");
-        setRevision(value => value + 1);
+        setRevision((value) => value + 1);
       } else {
         setNotice(`Imported ${data.imported} new lead form submissions.`);
       }
       return true;
-    } catch (error) {
-      setError(error.message);
+    } catch (err) {
+      setError(err.message);
       return false;
     } finally {
       setWriting(false);
     }
   }
-  return <main className="mx-auto max-w-5xl space-y-5 p-6">
-    <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h1 className="text-2xl font-semibold">Google Ads</h1><p className="text-sm text-slate-600">Campaign performance for the last 30 days</p></div>
-      {accounts?.mode === "service_account"
-        ? <span className="rounded-lg bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-800">Service account connected</span>
-        : <a className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white" href="/api/google-ads/connect">{accounts?.connected ? "Reconnect Google Ads" : "Connect Google Ads"}</a>}
-    </header>
-    {notice && <p role="status">{notice}</p>}
-    <a href="/ad-leads" className="text-indigo-700 underline">Manage ad lead forms and submissions</a>
-    {error && <p role="alert" className="text-red-700">{error}</p>}
-    {accounts?.connected && <label className="block text-sm">Google Ads customer
-      <select className="ml-3 rounded-lg border p-2" value={selected} disabled={writing} onChange={e=>setSelected(e.target.value)}>
-        <option value="">Select an account</option>
-        {accounts.items.map(({id,name,manager}) => <option key={id} value={id} disabled={manager}>
-          {name ? `${name} (${id})` : id}{manager ? " · Manager" : ""}
-        </option>)}
-      </select>
-    </label>}
-    {selected && <section className="space-y-4 rounded-lg border p-4">
-      <form className="flex flex-wrap items-end gap-3" onSubmit={async event => {
-        event.preventDefault();
-        const form = event.currentTarget;
-        const fields = new FormData(form);
-        if (await write("create-campaign",{
-          name:fields.get("name"),dailyBudget:fields.get("dailyBudget"),
-          creative:{headlines:String(fields.get("headlines")).split(/\r?\n/).map(s=>s.trim()).filter(Boolean),
-            descriptions:String(fields.get("descriptions")).split(/\r?\n/).map(s=>s.trim()).filter(Boolean),
-            keywords:String(fields.get("keywords")).split(/\r?\n/).map(s=>s.trim()).filter(Boolean),
-            finalUrl:fields.get("finalUrl"),maxCpc:fields.get("maxCpc")},
-          confirmNonPolitical:fields.has("confirmNonPolitical")
-        })) form.reset();
-      }}>
-        <label className="text-sm">Search campaign name
-          <input className="block rounded border p-2" name="name" maxLength={128} required />
-        </label>
-        <label className="text-sm">Daily budget in account currency
-          <input className="block rounded border p-2" name="dailyBudget" inputMode="decimal" required />
-        </label>
-        <label className="text-sm">Maximum CPC in account currency
-          <input className="block rounded border p-2" name="maxCpc" inputMode="decimal" required />
-        </label>
-        <label className="text-sm">HTTPS landing page
-          <input className="block rounded border p-2" name="finalUrl" type="url" required />
-        </label>
-        <label className="text-sm">Headlines, 3–15, one per line
-          <textarea className="block rounded border p-2" name="headlines" required />
-        </label>
-        <label className="text-sm">Descriptions, 2–4, one per line
-          <textarea className="block rounded border p-2" name="descriptions" required />
-        </label>
-        <label className="text-sm">Phrase keywords, one per line
-          <textarea className="block rounded border p-2" name="keywords" required />
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="confirmNonPolitical" required /> No EU political advertising
-        </label>
-        <button type="submit" className="rounded border px-3 py-2" disabled={writing}>Create paused campaign</button>
-      </form>
-      <button type="button" className="rounded border px-3 py-2" disabled={writing}
-        onClick={()=>write("sync-leads")}>Import lead form submissions</button>
-    </section>}
-    {loading && <p role="status">Loading Google Ads…</p>}
-    {!loading && !error && selected && !campaigns.length && <p>No campaigns returned for this period.</p>}
-    {selected && !!campaigns.length && <div className="overflow-auto rounded-lg border bg-white"><table className="w-full text-left text-sm">
-      <thead><tr>{["Campaign","Status","Impressions","Clicks","Spend"].map(label=><th className="p-3" key={label}>{label}</th>)}</tr></thead>
-      <tbody>{campaigns.map(row=><tr key={row.campaign.id} className="border-t">
-        <td className="p-3">{row.campaign.name}</td><td className="p-3">{row.campaign.status}</td>
-        <td className="p-3">{Number(row.metrics?.impressions || 0).toLocaleString()}</td>
-        <td className="p-3">{Number(row.metrics?.clicks || 0).toLocaleString()}</td>
-        <td className="p-3">{(Number(row.metrics?.costMicros || 0)/1000000).toLocaleString(undefined,{maximumFractionDigits:2})} {row.customer?.currencyCode}</td>
-      </tr>)}</tbody>
-    </table></div>}
-  </main>;
+
+  const totalImpressions = campaigns.reduce((s, r) => s + Number(r.metrics?.impressions || 0), 0);
+  const totalClicks = campaigns.reduce((s, r) => s + Number(r.metrics?.clicks || 0), 0);
+  const totalSpend = campaigns.reduce((s, r) => s + Number(r.metrics?.costMicros || 0) / 1000000, 0);
+  const currencyCode = campaigns[0]?.customer?.currencyCode || "";
+
+  const inputClass =
+    "mt-1.5 block w-full rounded-xl border border-[#DCE4F0] bg-[#F8FAFC] px-3.5 py-2.5 text-[13px] font-medium text-[#17172E] placeholder:text-[#98A2B3] focus:bg-white focus:border-[#5145E5] focus:outline-none transition-all";
+  const labelClass = "block text-xs font-semibold text-[#17172E]";
+
+  return (
+    <div className="mx-auto max-w-[1400px] space-y-6 font-sans">
+      {/* 1. Hero Header Banner */}
+      <header
+        className="relative overflow-hidden rounded-2xl p-6 sm:p-7 text-white shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5"
+        style={{ background: "linear-gradient(110deg, #3025A8, #5145E5, #2563EB)" }}
+      >
+        <div className="space-y-2 max-w-2xl">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-xs font-semibold text-white">
+            <GoogleAdsLogo className="w-4 h-4" />
+            <span>Google Ads API · 30-Day Performance</span>
+          </div>
+          <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-white">
+            Google Ads
+          </h1>
+          <p className="text-xs sm:text-sm text-white/85 leading-relaxed">
+            Campaign performance for the last 30 days, Search campaign creation in paused mode, and automated Google lead form ingestion.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <Link
+            href="/ad-leads"
+            className="inline-flex items-center gap-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 px-4 py-2.5 text-xs font-semibold text-white no-underline transition-all whitespace-nowrap"
+          >
+            <Users className="w-4 h-4" />
+            <span>Manage ad lead forms &amp; submissions</span>
+          </Link>
+
+          {accounts?.mode === "service_account" ? (
+            <span className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-semibold text-[#5145E5] shadow-sm whitespace-nowrap">
+              <ShieldCheck className="w-4 h-4 text-[#16A36A]" />
+              <span>Service account connected</span>
+            </span>
+          ) : (
+            <a
+              className="inline-flex items-center gap-2 rounded-xl bg-white hover:bg-[#F1F0FF] px-5 py-2.5 text-[13px] font-semibold text-[#5145E5] shadow-sm no-underline transition-all whitespace-nowrap"
+              href="/api/google-ads/connect"
+            >
+              <Link2 className="w-4 h-4" />
+              <span>{accounts?.connected ? "Reconnect Google Ads" : "Connect Google Ads"}</span>
+            </a>
+          )}
+        </div>
+      </header>
+
+      {/* Status & Error Alerts */}
+      {notice && (
+        <div
+          role="status"
+          className="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs sm:text-[13px] font-medium text-emerald-800"
+        >
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+          <span>{notice}</span>
+        </div>
+      )}
+
+      {error && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs sm:text-[13px] font-medium text-rose-800"
+        >
+          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {/* 2. Customer Selector + KPI Summary Cards */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <div className="lg:col-span-4 rounded-2xl border border-[#E9EAF3] bg-white p-5 shadow-card flex flex-col justify-between space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#667085]">
+              Customer Account
+            </span>
+            <span
+              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold border ${
+                accounts?.connected
+                  ? "bg-emerald-50 text-emerald-700 border-emerald-200/70"
+                  : "bg-slate-100 text-slate-600 border-slate-200"
+              }`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  accounts?.connected ? "bg-emerald-600" : "bg-slate-400"
+                }`}
+              />
+              {accounts?.connected ? "Connected" : "Disconnected"}
+            </span>
+          </div>
+
+          {accounts?.connected ? (
+            <label className={labelClass}>
+              Google Ads customer
+              <select
+                className={inputClass}
+                value={selected}
+                disabled={writing}
+                onChange={(e) => setSelected(e.target.value)}
+              >
+                <option value="">Select an account</option>
+                {(accounts.items || []).map(({ id, name, manager }) => (
+                  <option key={id} value={id} disabled={manager}>
+                    {name ? `${name} (${id})` : id}
+                    {manager ? " · Manager" : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <p className="text-xs text-[#667085] py-2">
+              {loading
+                ? "Checking Google Ads connection..."
+                : "Connect your Google Ads account or configure scoped service account access to manage campaigns."}
+            </p>
+          )}
+
+          {selected && (
+            <button
+              type="button"
+              disabled={writing}
+              onClick={() => write("sync-leads")}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#DCE4F0] bg-[#F7F8FC] hover:bg-[#F1F0FF] hover:text-[#5145E5] px-4 py-2.5 text-xs font-semibold text-[#17172E] transition-all cursor-pointer disabled:opacity-50"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Import lead form submissions</span>
+            </button>
+          )}
+        </div>
+
+        <div className="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-4">
+          {[
+            {
+              label: "Campaigns",
+              value: campaigns.length.toLocaleString(),
+              sub: "Last 30 days",
+              icon: Layers,
+              colorBg: "bg-[#F1F0FF] text-[#5145E5]"
+            },
+            {
+              label: "Impressions",
+              value: totalImpressions.toLocaleString(),
+              sub: "Search & Display",
+              icon: Eye,
+              colorBg: "bg-blue-50 text-blue-600"
+            },
+            {
+              label: "Clicks",
+              value: totalClicks.toLocaleString(),
+              sub:
+                totalImpressions > 0
+                  ? `${((totalClicks / totalImpressions) * 100).toFixed(2)}% CTR`
+                  : "No clicks yet",
+              icon: MousePointerClick,
+              colorBg: "bg-amber-50 text-[#F59E0B]"
+            },
+            {
+              label: "Total Spend",
+              value: `${totalSpend.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${currencyCode}`.trim(),
+              sub: "30-day total",
+              icon: DollarSign,
+              colorBg: "bg-emerald-50 text-[#16A36A]"
+            }
+          ].map((kpi) => (
+            <div
+              key={kpi.label}
+              className="rounded-2xl border border-[#E9EAF3] bg-white p-4 sm:p-5 shadow-card flex flex-col justify-between"
+            >
+              <div className={`w-10 h-10 rounded-xl ${kpi.colorBg} flex items-center justify-center mb-3`}>
+                <kpi.icon className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="text-[11px] font-medium text-[#667085] block">{kpi.label}</span>
+                <div className="text-lg sm:text-xl font-bold text-[#17172E] tracking-tight mt-0.5 truncate">
+                  {kpi.value}
+                </div>
+                <span className="text-[11px] text-[#98A2B3] block mt-0.5">{kpi.sub}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* 3. Create Paused Search Campaign Builder */}
+      {selected && (
+        <section className="rounded-2xl border border-[#E9EAF3] bg-white p-5 sm:p-6 shadow-card space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E9EAF3] pb-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#F1F0FF] text-[#5145E5] flex items-center justify-center shrink-0">
+                <Search className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-[17px] font-semibold text-[#17172E]">
+                  Create Paused Search Campaign
+                </h2>
+                <p className="text-xs text-[#667085]">
+                  Build a Responsive Search campaign with keywords and budget in PAUSED status.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <form
+            className="grid grid-cols-1 md:grid-cols-2 gap-4"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              const form = event.currentTarget;
+              const fields = new FormData(form);
+              if (
+                await write("create-campaign", {
+                  name: fields.get("name"),
+                  dailyBudget: fields.get("dailyBudget"),
+                  creative: {
+                    headlines: String(fields.get("headlines"))
+                      .split(/\r?\n/)
+                      .map((s) => s.trim())
+                      .filter(Boolean),
+                    descriptions: String(fields.get("descriptions"))
+                      .split(/\r?\n/)
+                      .map((s) => s.trim())
+                      .filter(Boolean),
+                    keywords: String(fields.get("keywords"))
+                      .split(/\r?\n/)
+                      .map((s) => s.trim())
+                      .filter(Boolean),
+                    finalUrl: fields.get("finalUrl"),
+                    maxCpc: fields.get("maxCpc")
+                  },
+                  confirmNonPolitical: fields.has("confirmNonPolitical")
+                })
+              ) {
+                form.reset();
+              }
+            }}
+          >
+            <label className={labelClass}>
+              Search campaign name
+              <input
+                className={inputClass}
+                name="name"
+                maxLength={128}
+                placeholder="e.g. Brand Exact Search 2026"
+                required
+              />
+            </label>
+
+            <label className={labelClass}>
+              HTTPS landing page
+              <input
+                className={inputClass}
+                name="finalUrl"
+                type="url"
+                placeholder="https://yourdomain.com/landing"
+                required
+              />
+            </label>
+
+            <label className={labelClass}>
+              Daily budget in account currency
+              <input
+                className={inputClass}
+                name="dailyBudget"
+                inputMode="decimal"
+                placeholder="e.g. 1000"
+                required
+              />
+            </label>
+
+            <label className={labelClass}>
+              Maximum CPC in account currency
+              <input
+                className={inputClass}
+                name="maxCpc"
+                inputMode="decimal"
+                placeholder="e.g. 25"
+                required
+              />
+            </label>
+
+            <label className={labelClass}>
+              Headlines (3–15, one per line)
+              <textarea
+                className={inputClass}
+                name="headlines"
+                rows={4}
+                placeholder={"Automate Your Social Growth\nStart Your 5-Day Free Trial\nMulti-Channel Publisher"}
+                required
+              />
+            </label>
+
+            <label className={labelClass}>
+              Descriptions (2–4, one per line)
+              <textarea
+                className={inputClass}
+                name="descriptions"
+                rows={4}
+                placeholder={"Schedule posts and capture leads across social channels.\nFast setup with official API integrations."}
+                required
+              />
+            </label>
+
+            <label className={`md:col-span-2 ${labelClass}`}>
+              Phrase keywords (one per line)
+              <textarea
+                className={inputClass}
+                name="keywords"
+                rows={3}
+                placeholder={"social media scheduler\ninstagram automation tool"}
+                required
+              />
+            </label>
+
+            <div className="md:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-t border-[#E9EAF3]">
+              <label className="inline-flex items-center gap-2.5 text-xs font-medium text-[#17172E] cursor-pointer">
+                <input
+                  type="checkbox"
+                  name="confirmNonPolitical"
+                  className="w-4 h-4 rounded border-[#DCE4F0] text-[#5145E5] focus:ring-[#5145E5]"
+                  required
+                />
+                <span>No EU political advertising</span>
+              </label>
+
+              <button
+                type="submit"
+                disabled={writing}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#5145E5] hover:bg-[#4338CA] px-5 py-2.5 text-[13px] font-semibold text-white shadow-sm transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4" />
+                <span>{writing ? "Creating..." : "Create paused campaign"}</span>
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
+
+      {/* 4. Campaigns Performance Table */}
+      <section className="rounded-2xl border border-[#E9EAF3] bg-white shadow-card overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#E9EAF3] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <BarChart3 className="w-4 h-4 text-[#5145E5]" />
+            <h2 className="text-base font-semibold text-[#17172E]">Campaign Performance</h2>
+          </div>
+          {loading && (
+            <span role="status" className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5145E5]">
+              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+              Loading Google Ads…
+            </span>
+          )}
+        </div>
+
+        {!loading && !error && selected && !campaigns.length ? (
+          <div className="p-10 text-center space-y-2">
+            <BarChart3 className="w-8 h-8 text-[#98A2B3] mx-auto" />
+            <p className="text-sm font-semibold text-[#17172E]">No campaigns returned for this period.</p>
+            <p className="text-xs text-[#667085]">Create a paused Search campaign above to launch.</p>
+          </div>
+        ) : !selected && !loading ? (
+          <div className="p-10 text-center space-y-3">
+            <GoogleAdsLogo className="w-8 h-8 mx-auto" />
+            <p className="text-sm font-semibold text-[#17172E]">
+              {accounts?.connected ? "Select a customer account above" : "Connect Google Ads to inspect campaigns"}
+            </p>
+            {!accounts?.connected && accounts?.mode !== "service_account" && (
+              <a
+                href="/api/google-ads/connect"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#5145E5] hover:bg-[#4338CA] px-5 py-2.5 text-xs font-semibold text-white shadow-sm no-underline transition-all"
+              >
+                <span>Connect Google Ads</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </a>
+            )}
+          </div>
+        ) : (
+          selected &&
+          !!campaigns.length && (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs sm:text-[13px]">
+                <thead>
+                  <tr className="bg-[#F7F8FC] border-b border-[#E9EAF3] text-[11px] font-bold uppercase tracking-wider text-[#667085]">
+                    {["Campaign", "Status", "Impressions", "Clicks", "Spend"].map((label, idx) => (
+                      <th
+                        className={`py-3 px-5 ${idx >= 2 ? "text-right" : ""}`}
+                        key={label}
+                      >
+                        {label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E9EAF3]">
+                  {campaigns.map((row) => (
+                    <tr key={row.campaign.id} className="hover:bg-[#F7F8FC]/70 transition-colors">
+                      <td className="py-3.5 px-5 font-semibold text-[#17172E]">
+                        {row.campaign.name}
+                      </td>
+                      <td className="py-3.5 px-5">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                            row.campaign.status === "ENABLED"
+                              ? "bg-emerald-50 text-[#16A36A] border border-emerald-200/70"
+                              : "bg-amber-50 text-amber-700 border border-amber-200/70"
+                          }`}
+                        >
+                          {row.campaign.status}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-5 text-right text-[#667085]">
+                        {Number(row.metrics?.impressions || 0).toLocaleString()}
+                      </td>
+                      <td className="py-3.5 px-5 text-right text-[#667085]">
+                        {Number(row.metrics?.clicks || 0).toLocaleString()}
+                      </td>
+                      <td className="py-3.5 px-5 text-right font-semibold text-[#17172E]">
+                        {(Number(row.metrics?.costMicros || 0) / 1000000).toLocaleString(
+                          undefined,
+                          { maximumFractionDigits: 2 }
+                        )}{" "}
+                        {row.customer?.currencyCode}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
+        )}
+      </section>
+    </div>
+  );
 }

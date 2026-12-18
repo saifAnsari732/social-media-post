@@ -36,33 +36,45 @@ import {
   X
 } from "lucide-react";
 
+function toInitials(name = "") {
+  return name
+    ? name
+        .trim()
+        .split(/\s+/)
+        .map((n) => n[0])
+        .join("")
+        .slice(0, 2)
+        .toUpperCase()
+    : "W";
+}
+
 export default function Sidebar({
+  initialUser = null,
   mobileOpen = false,
   onCloseMobile = () => {},
   collapsed: controlledCollapsed,
   onToggleCollapse
 }) {
   const pathname = usePathname();
-  const [user, setUser] = useState({ name: "Workspace", email: "", initials: "W", role: "user" });
+  const [user, setUser] = useState(() =>
+    initialUser?.name
+      ? { ...initialUser, initials: toInitials(initialUser.name) }
+      : { name: "Workspace", email: "", initials: "W", role: "user" }
+  );
   const [internalCollapsed, setInternalCollapsed] = useState(false);
   const collapsed = typeof controlledCollapsed === "boolean" ? controlledCollapsed : internalCollapsed;
   const toggleCollapse = onToggleCollapse || (() => setInternalCollapsed((c) => !c));
-  const [limits, setLimits] = useState({ isExpired: false, planTitle: "5-Day Trial" });
+  const [limits, setLimits] = useState(() =>
+    initialUser ? getUserPlanLimits(initialUser) : { isExpired: false, planTitle: "5-Day Trial" }
+  );
 
   useEffect(() => {
     const syncUser = () => {
       const u = getStoredUser();
-      const initials = u.name
-        ? u.name
-            .trim()
-            .split(/\s+/)
-            .map((n) => n[0])
-            .join("")
-            .slice(0, 2)
-            .toUpperCase()
-        : "W";
-      setUser({ ...u, initials });
-      setLimits(getUserPlanLimits(u));
+      const source = u?.userId ? u : initialUser;
+      if (!source) return;
+      setUser({ ...source, initials: toInitials(source.name) });
+      setLimits(getUserPlanLimits(source));
     };
 
     syncUser();
@@ -217,6 +229,7 @@ export default function Sidebar({
                 <Link
                   key={item.name}
                   href={item.href}
+                  prefetch={false}
                   aria-current={isActive ? "page" : undefined}
                   onClick={onCloseMobile}
                   title={collapsed ? item.name : undefined}
