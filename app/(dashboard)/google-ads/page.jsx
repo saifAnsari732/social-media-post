@@ -64,7 +64,9 @@ export default function GoogleAdsPage() {
   return <main className="mx-auto max-w-5xl space-y-5 p-6">
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div><h1 className="text-2xl font-semibold">Google Ads</h1><p className="text-sm text-slate-600">Campaign performance for the last 30 days</p></div>
-      <a className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white" href="/api/google-ads/connect">{accounts?.connected ? "Reconnect Google Ads" : "Connect Google Ads"}</a>
+      {accounts?.mode === "service_account"
+        ? <span className="rounded-lg bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-800">Service account connected</span>
+        : <a className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white" href="/api/google-ads/connect">{accounts?.connected ? "Reconnect Google Ads" : "Connect Google Ads"}</a>}
     </header>
     {notice && <p role="status">{notice}</p>}
     <a href="/ad-leads" className="text-indigo-700 underline">Manage ad lead forms and submissions</a>

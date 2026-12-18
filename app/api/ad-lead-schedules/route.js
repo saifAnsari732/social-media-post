@@ -2,8 +2,7 @@ import { NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
-import { adsCustomers, googleAdsToken } from "@/lib/googleAds.mjs";
-import { decryptSecret } from "@/lib/security/crypto";
+import { getGoogleAdsConnection } from "@/lib/googleAdsConnection";
 import { getAdAccounts } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -43,10 +42,9 @@ export async function POST(req) {
       }
     }
     if (input.enabled && input.provider === "google") {
-      const connection = await db.collection("google_ads_connections").findOne(scope);
+      const connection = await getGoogleAdsConnection(db, scope);
       if (!connection) return json({ error: "Connect Google Ads first." }, 409);
-      const token = await googleAdsToken({ grant_type: "refresh_token", refresh_token: decryptSecret(connection.refreshToken) });
-      if (!(await adsCustomers(token.access_token)).some(account => account.id === customer && !account.manager)) {
+      if (!connection.customers.some(account => account.id === customer && !account.manager)) {
         return json({ error: "Google Ads customer is not accessible." }, 403);
       }
     }

@@ -3,8 +3,10 @@ import clientPromise from "@/lib/mongodb";
 import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
 import { createOAuthState,consumeOAuthState } from "@/lib/security/socialIntegration";
-import { encryptSecret,decryptSecret } from "@/lib/security/crypto";
-import { adsCustomers,adsRequest,googleAdsClient,googleAdsToken,googleAdsScope,pausedSearchCampaign,leadFormAsset } from "@/lib/googleAds.mjs";
+import { encryptSecret } from "@/lib/security/crypto";
+import { adsRequest,googleAdsClient,googleAdsToken,googleAdsScope,pausedSearchCampaign,leadFormAsset } from "@/lib/googleAds.mjs";
+import { getGoogleAdsConnection } from "@/lib/googleAdsConnection";
+import { googleAdsFederationFor } from "@/lib/googleAdsFederation.mjs";
 import { syncGoogleLeads } from "@/lib/adLeadSync";
 
 export const dynamic = "force-dynamic";
@@ -28,9 +30,11 @@ async function handle(req,action) {
     const auth = await requireAuth(req,{ permission:linking || writing ? PERMISSIONS.MANAGE_INTEGRATIONS : PERMISSIONS.READ });
     if (auth.error) return auth.error;
     if (!auth.organizationId) return json({error:"Workspace required."},403);
+    const filter = { organizationId:auth.organizationId,userId:auth.userId };
+    const federation = googleAdsFederationFor(filter);
     const callback = process.env.GOOGLE_ADS_REDIRECT_URI;
     const { clientId, clientSecret } = googleAdsClient();
-    if (!process.env.DATABASE_URL || !clientId || !clientSecret ||
+    if (!process.env.DATABASE_URL || (!federation && (!clientId || !clientSecret)) ||
         !callback ||
         (process.env.NODE_ENV === "production" && !process.env.ENCRYPTION_MASTER_KEY && !process.env.TOKEN_ENCRYPTION_KEY)) {
       throw new Error("Google Ads server configuration is incomplete.");
@@ -38,9 +42,9 @@ async function handle(req,action) {
     const origin = new URL(callback).origin;
     if (writing && req.headers.get("origin") !== origin) return json({error:"Invalid request origin."},403);
     const url = new URL(req.url);
-    const filter = { organizationId:auth.organizationId,userId:auth.userId };
     const db = (await clientPromise).db("postfly");
     const collection = db.collection("google_ads_connections");
+    if (federation && linking) return redirect(origin,"This workspace uses a configured Google Ads service account.");
     if (action === "connect") {
       const state = await createOAuthState({ ...filter,provider:"google_ads" });
       const authorize = new URL("https://accounts.google.com/o/oauth2/v2/auth");
@@ -68,12 +72,11 @@ async function handle(req,action) {
       response.cookies.set("google_ads_oauth","",{path:"/api/google-ads/callback",maxAge:0});
       return response;
     }
-    const connection = await collection.findOne(filter);
+    const connection = await getGoogleAdsConnection(db, filter);
     if (!connection) return writing ? json({error:"Connect Google Ads first."},409) : json({connected:false,items:[]});
-    const token = await googleAdsToken({grant_type:"refresh_token",refresh_token:decryptSecret(connection.refreshToken)});
-    const customers = await adsCustomers(token.access_token);
+    const { accessToken, customers } = connection;
     if (action === "accounts") {
-      return json({connected:true,items:customers.map(({id,name,manager}) => ({id,name,manager}))});
+      return json({connected:true,mode:federation?"service_account":"oauth",items:customers.map(({id,name,manager}) => ({id,name,manager}))});
     }
     const input = writing ? await req.json().catch(() => null) : null;
     if (writing && !input) return json({error:"Invalid request body."},400);
@@ -85,7 +88,7 @@ async function handle(req,action) {
       const items = [];
       let pageToken;
       do {
-        const page = await adsRequest(`customers/${id}/googleAds:search`,token.access_token,{
+        const page = await adsRequest(`customers/${id}/googleAds:search`,accessToken,{
           query:"SELECT campaign.id, campaign.name, campaign.advertising_channel_type FROM campaign WHERE campaign.advertising_channel_type = 'SEARCH' AND campaign.status != 'REMOVED'",
           ...(pageToken ? {pageToken} : {})
         },customer.loginCustomerId);
@@ -98,13 +101,13 @@ async function handle(req,action) {
       let mutation;
       try { mutation = leadFormAsset(id,input.campaign,input); }
       catch (error) { return json({error:error.message},400); }
-      const campaign = await adsRequest(`customers/${id}/googleAds:search`,token.access_token,{
+      const campaign = await adsRequest(`customers/${id}/googleAds:search`,accessToken,{
         query:`SELECT campaign.id, campaign.advertising_channel_type FROM campaign WHERE campaign.id = ${input.campaign}`
       },customer.loginCustomerId);
       if (campaign.results?.[0]?.campaign?.advertisingChannelType !== "SEARCH") {
         return json({error:"Select an accessible Search campaign."},400);
       }
-      await adsRequest(`customers/${id}/googleAds:mutate`,token.access_token,mutation,customer.loginCustomerId);
+      await adsRequest(`customers/${id}/googleAds:mutate`,accessToken,mutation,customer.loginCustomerId);
       return json({success:true},201);
     }
     if (action === "create-campaign") {
@@ -115,14 +118,18 @@ async function handle(req,action) {
       } catch (error) {
         return json({error:error.message},400);
       }
-      const result = await adsRequest(`customers/${id}/googleAds:mutate`,token.access_token,mutation,customer.loginCustomerId);
-      return json({campaign:result.mutateOperationResponses?.[1]?.campaignResult?.resourceName},201);
+      const result = await adsRequest(`customers/${id}/googleAds:mutate`,accessToken,mutation,customer.loginCustomerId);
+      const campaign = result.mutateOperationResponses?.[1]?.campaignResult?.resourceName;
+      if (typeof campaign !== "string" || !campaign.startsWith("customers/" + id + "/campaigns/")) {
+        return json({error:"Google Ads did not confirm the new campaign. Check the customer account before retrying."},502);
+      }
+      return json({campaign},201);
     }
     if (action === "sync-leads") {
-      const imported = await syncGoogleLeads(db, auth.organizationId, id, token.access_token, customer.loginCustomerId);
+      const imported = await syncGoogleLeads(db, auth.organizationId, id, accessToken, customer.loginCustomerId);
       return json({imported});
     }
-    const data = await adsRequest(`customers/${id}/googleAds:search`,token.access_token,{
+    const data = await adsRequest(`customers/${id}/googleAds:search`,accessToken,{
       query:"SELECT campaign.id, campaign.name, campaign.status, campaign.advertising_channel_type, metrics.impressions, metrics.clicks, metrics.cost_micros, customer.currency_code FROM campaign WHERE segments.date DURING LAST_30_DAYS LIMIT 100"
     },customer.loginCustomerId);
     return json({connected:true,items:data.results || []});
