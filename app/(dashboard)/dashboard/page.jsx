@@ -54,7 +54,7 @@ import {
 import toast from "react-hot-toast";
 import { PlatformIcon } from "@/components/ui/SocialIcons";
 
-import { setStoredUser } from "@/lib/user";
+import { getStoredUser } from "@/lib/user";
 import DashboardInsights from "@/components/marketing/DashboardInsights";
 
 export default function DashboardPage() {
@@ -114,10 +114,6 @@ export default function DashboardPage() {
   });
   const [businessName,setBusinessName]=useState("");
   const [connectedPlatforms,setConnectedPlatforms]=useState([]);
-  useEffect(()=>{
-    fetch("/api/marketing/profile",{cache:"no-store"}).then(r=>r.ok?r.json():null)
-      .then(d=>{if(d?.profile?.name) setBusinessName(d.profile.name);}).catch(()=>{});
-  },[]);
   const [scheduledPostsList, setScheduledPostsList] = useState([]);
   const [aiPrompt, setAiPrompt] = useState("");
   const [selectedChannel, setSelectedChannel] = useState("all");
@@ -142,14 +138,30 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
-    fetch("/api/auth/me",{cache:"no-store"}).then(async res=>{
-      if (!res.ok) return;
-      const {user:activeUser,role}=await res.json();
-      if (!activeUser) return;
-      setUser({...activeUser,role}); setStoredUser({...activeUser,role});
-      loadDashboardData(activeUser.userId);
-      if (role==="super_admin") loadAdminData(activeUser.userId);
-    }).catch(()=>{});
+    let active = true;
+    async function loadWorkspace() {
+      let profile = getStoredUser();
+      if (!profile.userId) {
+        const response = await fetch("/api/auth/me", { cache: "no-store" });
+        if (!response.ok) return;
+        const { user: sessionUser, role } = await response.json();
+        if (!sessionUser) return;
+        profile = { ...sessionUser, role };
+      }
+      if (!active) return;
+      setUser(profile);
+      if (["admin", "super_admin"].includes(profile.role)) {
+        if (profile.role === "super_admin") void loadAdminData(profile.userId);
+        setIsLoading(false);
+        return;
+      }
+      void loadDashboardData(profile.userId);
+      const response = await fetch("/api/marketing/profile", { cache: "no-store" });
+      if (!response.ok || !active) return;
+      const data = await response.json();
+      if (active && data.profile?.name) setBusinessName(data.profile.name);
+    }
+    loadWorkspace().catch(() => { if (active) setIsLoading(false); });
     
     const savedMode = localStorage.getItem("postfly_view_mode");
     if (savedMode) setViewMode(savedMode);
@@ -160,7 +172,10 @@ export default function DashboardPage() {
     };
     window.addEventListener("storage", handleStorageChange);
 
-    return () => window.removeEventListener("storage", handleStorageChange);
+    return () => {
+      active = false;
+      window.removeEventListener("storage", handleStorageChange);
+    };
   }, []);
 
   const loadAdminData = async (userId) => {

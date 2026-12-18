@@ -655,35 +655,29 @@ export async function GET(req, { params }) {
 
     // ── YouTube ─────────────────────────────────────────────────────────────
     if (provider === "youtube" && tokenData.access_token) {
-      let accountName = null;
-      let providerAccountId = null;
-      let followers = 0;
-      try {
-        const channelRes = await fetch(
-          "https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true",
-          { headers: { Authorization: `Bearer ${tokenData.access_token}` } }
-        );
-        const channelData = await channelRes.json();
-        if (channelData.items && channelData.items.length > 0) {
-          accountName = channelData.items[0].snippet.title;
-          providerAccountId = channelData.items[0].id;
-          followers = parseInt(channelData.items[0].statistics?.subscriberCount || 0, 10);
-        }
-      } catch (err) {
-        console.error("Failed to fetch YouTube channel info", err);
+      const channelRes = await fetch(
+        "https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true",
+        { headers: { Authorization: `Bearer ${tokenData.access_token}` }, redirect: "error", signal: AbortSignal.timeout(10000) }
+      );
+      if (!channelRes.ok) throw new Error("YouTube channel lookup failed (HTTP " + channelRes.status + ").");
+      const channelData = await channelRes.json();
+      const channel = channelData.items?.[0];
+      if (!/^UC[A-Za-z0-9_-]{22}$/.test(channel?.id || "")) {
+        throw new Error("YouTube returned no channel for this account. Choose a Google account with an accessible YouTube channel.");
       }
+      const followers = Number(channel.statistics?.subscriberCount);
 
       await upsertAccount({
         platform: provider,
-        providerAccountId,
+        providerAccountId: channel.id,
         userId,
         accessToken: tokenData.access_token,
-        refreshToken: tokenData.refresh_token || null,
-        name: accountName,
-        followers,
-        followersFormatted: followers > 1000 ? `${(followers / 1000).toFixed(1)}K` : `${followers}`,
+        ...(tokenData.refresh_token ? { refreshToken: tokenData.refresh_token } : {}),
+        tokenExpiresAt: new Date(Date.now() + (Number(tokenData.expires_in) || 3600) * 1000).toISOString(),
+        name: channel.snippet?.title || "YouTube channel",
+        ...(Number.isFinite(followers) ? { followers, followersFormatted: followers > 1000 ? `${(followers / 1000).toFixed(1)}K` : String(followers) } : {}),
         connectedAt: new Date().toISOString(),
-        raw: tokenData
+        raw: {}
       });
 
     // ── Facebook + Instagram (via Meta Graph) ────────────────────────────────
