@@ -3,11 +3,47 @@ import assert from "node:assert/strict";
 import { initializeApp,deleteApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { randomUUID } from "node:crypto";
+import { deleteApp as deleteClientApp, initializeApp as initializeClientApp } from "firebase/app";
+import { connectAuthEmulator, getAuth as getClientAuth, GoogleAuthProvider, signInWithCredential } from "firebase/auth";
 
 const origin=process.env.TEST_BASE_URL;
 assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,"127.0.0.1:19099");
 assert.equal(process.env.FIREBASE_PROJECT_ID,"demo-postflyr");
+
+test("Firebase Google sign-in creates a Postflyr session for the verified email", async () => {
+  const app = initializeClientApp({ apiKey: "demo-key", projectId: "demo-postflyr" });
+  const auth = getClientAuth(app);
+  connectAuthEmulator(auth, "http://127.0.0.1:19099", { disableWarnings: true });
+
+  try {
+    const subject = randomUUID();
+    const email = `google-${subject}@example.test`;
+    const credential = GoogleAuthProvider.credential(JSON.stringify({
+      sub: subject, email, email_verified: true, name: "Postflyr OAuth Test"
+    }));
+    const { user } = await signInWithCredential(auth, credential);
+    const idToken = await user.getIdToken();
+    assert.equal((await user.getIdTokenResult()).signInProvider, "google.com");
+
+    const exchange = (address) => fetch(origin + "/api/auth/firebase", {
+      method: "POST",
+      headers: { origin, "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "token", email: address, idToken })
+    });
+    assert.equal((await exchange("other@example.test")).status, 403);
+    const login = await exchange(email);
+    assert.equal(login.status, 200);
+
+    const cookie = login.headers.getSetCookie().map(value => value.split(";")[0]).join("; ");
+    const session = await fetch(origin + "/api/auth/me", { headers: { cookie } });
+    assert.equal(session.status, 200);
+    assert.equal((await session.json()).user.email, email);
+  } finally {
+    await deleteClientApp(app);
+  }
+});
+
 test("Firebase verification, Postflyr session binding, disablement and refresh rejection",async()=>{
   const app=initializeApp({projectId:"demo-postflyr"});
   const admin=getAuth(app);
