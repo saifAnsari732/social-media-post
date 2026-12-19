@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import "./admin.css";
 import {
   Activity,
   AlertTriangle,
@@ -56,6 +57,37 @@ export default function SuperAdminControlPanel() {
   const [blockIpInput, setBlockIpInput] = useState("");
   const [blockIpReason, setBlockIpReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const [firebaseCheck, setFirebaseCheck] = useState(null);
+
+  const checkFirebase = async () => {
+    setBusy(true);
+    try {
+      const res = await fetch("/api/super-admin/firebase-database", {
+        method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: "{}"
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Firebase check failed.");
+      setFirebaseCheck(data);
+    } catch (err) {
+      setFirebaseCheck({ status: "unavailable", error: err.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!authState.authorized || authState.role !== "super_admin" || activeTab !== "overview") return;
+    let cancelled = false;
+    fetch("/api/super-admin/firebase-database", { credentials: "include", cache: "no-store" })
+      .then(async (res) => {
+        const data = await res.json();
+        if (!cancelled) setFirebaseCheck(res.ok ? { status: "readable", ...data } : { status: "unavailable", error: data.error });
+      })
+      .catch(() => {
+        if (!cancelled) setFirebaseCheck({ status: "unavailable", error: "Realtime Database is unavailable." });
+      });
+    return () => { cancelled = true; };
+  }, [authState.authorized, authState.role, activeTab]);
 
   const notify = (msg, type = "success") => {
     setToast({ msg, type });
@@ -284,7 +316,7 @@ export default function SuperAdminControlPanel() {
 
   if (authState.loading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6">
+      <div className="admin-shell min-h-screen bg-slate-950 flex items-center justify-center p-6">
         <div className="w-full max-w-xs rounded-2xl border border-slate-800 bg-slate-900/90 p-7 text-center space-y-4 shadow-2xl">
           <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-blue-700/15 border border-blue-700/30">
             <ShieldAlert className="w-5 h-5 text-indigo-400" />
@@ -303,7 +335,7 @@ export default function SuperAdminControlPanel() {
 
   if (authState.mfaRequired) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6">
+      <div className="admin-shell min-h-screen flex items-center justify-center p-6">
         <form onSubmit={handleVerifyMfa} className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-xl bg-blue-700/15 text-indigo-400">
@@ -334,7 +366,7 @@ export default function SuperAdminControlPanel() {
 
   if (!authState.authorized) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6">
+      <div className="admin-shell min-h-screen flex items-center justify-center p-6">
         <div className="w-full max-w-md bg-slate-900 border border-red-500/30 rounded-2xl p-6 text-center space-y-4">
           <div className="mx-auto w-12 h-12 rounded-2xl bg-red-500/15 text-red-400 flex items-center justify-center">
             <Lock className="w-6 h-6" />
@@ -357,9 +389,9 @@ export default function SuperAdminControlPanel() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="admin-shell admin-workspace min-h-screen">
       {/* Top Security Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-800 bg-[#0B0F19]/95 backdrop-blur px-6 py-3.5 flex items-center justify-between gap-4">
+      <header className="admin-header z-30 border-b px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-blue-700/20 border border-blue-700/40 flex items-center justify-center text-indigo-400">
             <ShieldCheck className="w-5 h-5" />
@@ -389,7 +421,8 @@ export default function SuperAdminControlPanel() {
       </header>
 
       {/* Navigation Tabs */}
-      <nav className="border-b border-slate-800 bg-slate-900/50 px-6 flex items-center gap-2 overflow-x-auto">
+      <nav aria-label="Super Admin navigation" className="admin-sidebar">
+        <div className="admin-nav-heading">CONTROL CENTER</div>
         {TABS.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -397,7 +430,8 @@ export default function SuperAdminControlPanel() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
+              aria-current={active ? "page" : undefined}
+              className={`admin-nav-item flex items-center gap-2 px-4 py-3 text-sm font-medium transition-colors whitespace-nowrap ${
                 active
                   ? "border-blue-700 text-white"
                   : "border-transparent text-slate-400 hover:text-slate-200"
@@ -408,10 +442,13 @@ export default function SuperAdminControlPanel() {
             </button>
           );
         })}
+        <Link href="/super-admin/ai-credits" className="admin-nav-item flex items-center gap-2 px-4 py-3 text-sm font-medium whitespace-nowrap">
+          <Database className="w-4 h-4" /> AI Credit Policy
+        </Link>
       </nav>
 
       {toast && (
-        <div className="px-6 pt-4">
+        <div className="admin-toast px-6 pt-4" role="status">
           <div
             className={`px-4 py-2.5 rounded-xl text-sm border ${
               toast.type === "error"
@@ -424,8 +461,7 @@ export default function SuperAdminControlPanel() {
         </div>
       )}
 
-      <main className="flex-1 p-6 max-w-[1440px] w-full mx-auto space-y-6">
-        <Link href="/super-admin/ai-credits" className="inline-block rounded border border-slate-500 px-3 py-2 text-sm">AI credit policy and usage</Link>
+      <main className="admin-main p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto space-y-6">
         {/* PAGE 1: ADMIN OVERVIEW */}
         {activeTab === "overview" && (
           <section className="space-y-6">
@@ -444,6 +480,31 @@ export default function SuperAdminControlPanel() {
 
             {overview ? (
               <>
+                {authState.role === "super_admin" && <div className="admin-firebase-card flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <div className="admin-firebase-icon"><Database className="w-5 h-5" /></div>
+                    <div>
+                      <h3 className="font-semibold">Firebase Realtime Database</h3>
+                      <p className="text-xs text-slate-400" role="status">
+                        {firebaseCheck?.status === "connected"
+                          ? `Read and write verified at ${new Date(firebaseCheck.checkedAt).toLocaleString()}`
+                          : firebaseCheck?.status === "readable"
+                            ? "Read access verified. Sync to verify write access."
+                            : firebaseCheck?.error || "Checking server connection…"}
+                      </p>
+                      {firebaseCheck?.snapshot?.checkedAt && (
+                        <p className="text-xs text-slate-400 mt-1">
+                          Last snapshot {new Date(firebaseCheck.snapshot.checkedAt).toLocaleString()} · {firebaseCheck.snapshot.totalUsers} users · {firebaseCheck.snapshot.totalOrganizations} organizations · {firebaseCheck.snapshot.publishedPosts} published posts
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  {authState.role === "super_admin" && (
+                    <button disabled={busy} onClick={checkFirebase} className="admin-primary-button">
+                      Sync &amp; test
+                    </button>
+                  )}
+                </div>}
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
                   {[
                     { label: "Total Registered Users", value: overview.metrics.totalRegisteredUsers },
