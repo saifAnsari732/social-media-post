@@ -88,6 +88,11 @@ export async function POST(req) {
     const imported = await syncMetaLeads(db, auth.organizationId, auth.userId);
     return json({ imported });
   } catch (error) {
-    return json({ error: metaLeadSyncMessage(error) }, 502);
+    const msg = metaLeadSyncMessage(error);
+    const status =
+      error?.message === "Connect Meta Ads first." || error?.message === "No accessible Meta Pages were returned."
+        ? 409
+        : 502;
+    return json({ error: msg }, status);
   }
 }

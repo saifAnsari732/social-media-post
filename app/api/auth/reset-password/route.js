@@ -5,6 +5,7 @@ import { generateSecureToken, sha256Hex } from "@/lib/security/crypto";
 import { checkRateLimit, getClientIp, getUserAgent, logSecurityEvent } from "@/lib/security/rateLimit";
 import { validatePasswordPolicy } from "@/lib/security/password";
 import { isEmailConfigured, sendPasswordResetEmail } from "@/lib/email";
+import { firebaseAuth, hasFirebaseAdminCredentials } from "@/lib/firebaseIdentity";
 
 /**
  * Secure Password Reset Flow (Single-Use, 30-Minute Expiring Token)
@@ -37,7 +38,7 @@ export async function POST(req) {
     const { action, email, token, newPassword } = body;
     const cleanEmail = String(email || "").toLowerCase().trim();
 
-    if (action === "request_reset" || action === "verify_email") {
+    if (action === "request_reset" || action === "request" || action === "verify_email") {
       if (!cleanEmail) {
         return NextResponse.json({ error: "Email address is required." }, { status: 400 });
       }
@@ -45,7 +46,7 @@ export async function POST(req) {
       const user = await findUserByEmail(cleanEmail);
       let devToken = null;
 
-      if (user && !user.firebaseUid) {
+      if (user) {
         const db = await getDb();
         const rawToken = generateSecureToken(32);
         const tokenHash = sha256Hex(rawToken);
@@ -79,9 +80,11 @@ export async function POST(req) {
 
         const emailConfigured = isEmailConfigured();
         if (emailConfigured) {
+          const appOrigin = req.headers.get("origin") || req.nextUrl?.origin || "";
           await sendPasswordResetEmail({
             toEmail: user.email,
             resetToken: rawToken,
+            appUrlOverride: appOrigin,
             expiresInMinutes: 30
           });
         }
@@ -95,12 +98,12 @@ export async function POST(req) {
       // Generic non-enumerating response prevents account enumeration
       return NextResponse.json({
         success: true,
-        message: "If an account exists for that email, a single-use password reset token has been sent (valid for 30 minutes).",
+        message: "If an account exists for that email, a single-use password reset link has been sent (valid for 30 minutes).",
         ...(devToken ? { devResetToken: devToken } : {})
       });
     }
 
-    if (action === "confirm_reset" || action === "reset_password") {
+    if (action === "confirm_reset" || action === "confirm" || action === "reset_password") {
       if (!token || typeof token !== "string") {
         return NextResponse.json(
           { error: "A valid single-use password reset token is required." },
@@ -133,7 +136,20 @@ export async function POST(req) {
         return NextResponse.json({ error: "Invalid or already-used password reset token." }, { status: 400 });
       }
 
-      await resetPasswordByEmail({ email: record.email, newPassword });
+      await resetPasswordByEmail({ email: record.email, newPassword, allowFirebaseLinked: true });
+
+      // Keep linked Firebase Authentication password synchronized when Firebase Admin is configured
+      if (hasFirebaseAdminCredentials()) {
+        try {
+          const fb = firebaseAuth();
+          const fbUser = await fb.getUserByEmail(record.email).catch(() => null);
+          if (fbUser?.uid) {
+            await fb.updateUser(fbUser.uid, { password: newPassword });
+          }
+        } catch (fbErr) {
+          console.warn("Firebase password sync skipped:", fbErr?.message);
+        }
+      }
 
       await logSecurityEvent({
         type: "PASSWORD_RESET_COMPLETED",

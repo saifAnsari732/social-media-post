@@ -137,13 +137,13 @@ export default function RevenuePage() {
           <div>
             <div className="flex items-center justify-between mb-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Paid Subscriptions</span>
-              <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
+              <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center font-bold">
                 <Receipt className="w-4 h-4" />
               </div>
             </div>
             <div className="text-3xl font-black text-slate-950 tracking-tight">{paidCount}</div>
           </div>
-          <div className="flex items-center gap-1.5 mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-indigo-600 font-bold">
+          <div className="flex items-center gap-1.5 mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-blue-700 font-bold">
             <CheckCircle2 className="w-3.5 h-3.5" /> Verified Invoices
           </div>
         </div>
@@ -167,13 +167,13 @@ export default function RevenuePage() {
           <div>
             <div className="flex items-center justify-between mb-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Projected Run Rate (ARR)</span>
-              <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center font-bold">
+              <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center font-bold">
                 <Layers className="w-4 h-4" />
               </div>
             </div>
             <div className="text-3xl font-black text-slate-950 tracking-tight">₹{projectedARR.toLocaleString("en-IN")}</div>
           </div>
-          <div className="flex items-center gap-1.5 mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-purple-600 font-bold">
+          <div className="flex items-center gap-1.5 mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-blue-700 font-bold">
             Annualized Projection
           </div>
         </div>
@@ -191,19 +191,19 @@ export default function RevenuePage() {
           <p className="text-[11px] text-slate-400">Basic creators & trial upgrades</p>
         </div>
 
-        <div className="bg-white rounded-2xl border border-indigo-200 bg-indigo-50/20 p-5 shadow-2xs space-y-2">
+        <div className="bg-white rounded-2xl border border-blue-200 bg-blue-50/20 p-5 shadow-2xs space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-indigo-700 uppercase">Growth Tier</span>
-            <span className="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-xs font-bold">₹1,999/mo</span>
+            <span className="text-xs font-bold text-blue-700 uppercase">Growth Tier</span>
+            <span className="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 text-xs font-bold">₹1,999/mo</span>
           </div>
           <div className="text-2xl font-black text-indigo-950">{growthCount} Subscribers</div>
           <p className="text-[11px] text-slate-400">Growing agencies & power brands</p>
         </div>
 
-        <div className="bg-white rounded-2xl border border-purple-200 bg-purple-50/20 p-5 shadow-2xs space-y-2">
+        <div className="bg-white rounded-2xl border border-blue-200 bg-blue-50/20 p-5 shadow-2xs space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-purple-700 uppercase">Pro Unlimited Tier</span>
-            <span className="px-2 py-0.5 rounded-md bg-purple-100 text-purple-800 text-xs font-bold">₹3,999/mo</span>
+            <span className="text-xs font-bold text-blue-700 uppercase">Pro Unlimited Tier</span>
+            <span className="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 text-xs font-bold">₹3,999/mo</span>
           </div>
           <div className="text-2xl font-black text-purple-950">{proCount} Subscribers</div>
           <p className="text-[11px] text-slate-400">Enterprise agencies & high-volume</p>
@@ -244,14 +244,14 @@ export default function RevenuePage() {
               <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
                 {invoices.map((item, idx) => (
                   <tr key={idx} className="hover:bg-slate-50/50 transition-colors">
-                    <td className="p-3.5 font-mono font-bold text-indigo-700 text-[11px]">{item.invoiceId || `INV-2026-${idx+1}`}</td>
+                    <td className="p-3.5 font-mono font-bold text-blue-700 text-[11px]">{item.invoiceId || `INV-2026-${idx+1}`}</td>
                     <td className="p-3.5">
                       <div>
                         <span className="font-bold text-slate-950 block">{item.userName || item.user}</span>
                         <span className="text-[10.5px] text-slate-500 block">{item.userEmail || "user@example.com"}</span>
                       </div>
                     </td>
-                    <td className="p-3.5 font-semibold text-indigo-600">{item.planName || item.plan}</td>
+                    <td className="p-3.5 font-semibold text-blue-700">{item.planName || item.plan}</td>
                     <td className="p-3.5 text-slate-500 line-through font-medium">₹{item.originalAmount || item.amount || 0}</td>
                     <td className="p-3.5">
                       {item.discountAmount > 0 ? (
@@ -267,7 +267,7 @@ export default function RevenuePage() {
                     <td className="p-3.5 text-right">
                       <button
                         onClick={() => setSelectedInvoice(item)}
-                        className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-2xs transition-all cursor-pointer inline-flex items-center gap-1.5"
+                        className="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs shadow-2xs transition-all cursor-pointer inline-flex items-center gap-1.5"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         <span>View</span>
@@ -296,7 +296,7 @@ export default function RevenuePage() {
             <div className="flex items-start justify-between border-b border-slate-200 pb-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-black text-xs">
+                  <div className="w-7 h-7 rounded-lg bg-blue-700 text-white flex items-center justify-center font-black text-xs">
                     P
                   </div>
                   <span className="text-lg font-black tracking-tight text-slate-950">Postfly Technologies</span>
@@ -352,9 +352,9 @@ export default function RevenuePage() {
                       <td className="p-3 text-right font-bold text-amber-700">-₹{selectedInvoice.discountAmount}</td>
                     </tr>
                   )}
-                  <tr className="bg-indigo-50/60 font-black text-slate-950 text-sm">
+                  <tr className="bg-blue-50/60 font-black text-slate-950 text-sm">
                     <td className="p-3.5">Total Amount Charged</td>
-                    <td className="p-3.5 text-right text-indigo-700">₹{selectedInvoice.amountPaid || selectedInvoice.amount || 0}</td>
+                    <td className="p-3.5 text-right text-blue-700">₹{selectedInvoice.amountPaid || selectedInvoice.amount || 0}</td>
                   </tr>
                 </tbody>
               </table>
@@ -371,7 +371,7 @@ export default function RevenuePage() {
                 </button>
                 <button
                   onClick={() => setSelectedInvoice(null)}
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold cursor-pointer"
                 >
                   Close
                 </button>

@@ -126,7 +126,7 @@ export default function PostsClient({ initialPosts = [] }) {
       if (deleteFromChannels) {
         setDeleteProgressMessage("Communicating with social media APIs (Facebook, Instagram, YouTube, X)...");
       } else {
-        setDeleteProgressMessage("Removing post from PostFly platform...");
+        setDeleteProgressMessage("Removing post from Postflyr platform...");
       }
 
       const user = getStoredUser();
@@ -141,14 +141,14 @@ export default function PostsClient({ initialPosts = [] }) {
           const succeeded = results.filter(r => r.success).length;
           const failed = results.filter(r => !r.success).length;
           if (failed > 0 && succeeded > 0) {
-            toast.success(`Removed from ${succeeded} social channel(s) and PostFly. (${failed} channels had API restriction)`);
+            toast.success(`Removed from ${succeeded} social channel(s) and Postflyr. (${failed} channels had API restriction)`);
           } else if (succeeded > 0) {
             toast.success(`Post successfully deleted from all ${succeeded} social media channels and platform!`);
           } else {
-            toast.success("Post removed from PostFly platform.");
+            toast.success("Post removed from Postflyr platform.");
           }
         } else {
-          toast.success("Post removed from PostFly platform.");
+          toast.success("Post removed from Postflyr platform.");
         }
         setPostToDelete(null);
         fetchPosts();
@@ -199,13 +199,13 @@ export default function PostsClient({ initialPosts = [] }) {
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-all shadow-2xs cursor-pointer whitespace-nowrap shrink-0"
             title="Refresh post list"
           >
-            <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${isRefreshing ? "animate-spin text-indigo-600" : "text-slate-500"}`} />
+            <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${isRefreshing ? "animate-spin text-blue-700" : "text-slate-500"}`} />
             <span className="hidden sm:inline">Refresh</span>
           </button>
 
           <Link 
             href="/publisher"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs font-semibold text-white shadow-xs shadow-indigo-600/20 hover:shadow-indigo-600/30 transition-all no-underline cursor-pointer active:scale-[0.98] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-xs font-semibold text-white shadow-xs shadow-blue-700/20 hover:shadow-blue-700/30 transition-all no-underline cursor-pointer active:scale-[0.98] whitespace-nowrap shrink-0"
           >
             <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
             <span>Create Post</span>
@@ -232,7 +232,7 @@ export default function PostsClient({ initialPosts = [] }) {
               >
                 <span>{tab}</span>
                 <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
-                  isActive ? "bg-indigo-100 text-indigo-700" : "bg-slate-200/70 text-slate-600"
+                  isActive ? "bg-blue-100 text-blue-700" : "bg-slate-200/70 text-slate-600"
                 }`}>
                   {count}
                 </span>
@@ -242,7 +242,7 @@ export default function PostsClient({ initialPosts = [] }) {
         </div>
 
         {/* Search Field */}
-        <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-slate-300 focus-within:border-indigo-600 focus-within:ring-4 focus-within:ring-indigo-100 transition-all shadow-2xs sm:w-72">
+        <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-slate-300 focus-within:border-blue-700 focus-within:ring-4 focus-within:ring-indigo-100 transition-all shadow-2xs sm:w-72">
           <Search className="w-4 h-4 text-slate-400 shrink-0" />
           <input
             type="text"
@@ -270,11 +270,11 @@ export default function PostsClient({ initialPosts = [] }) {
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-50/80 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-200/80">
-                  <th className="py-3.5 px-6">Post Content & Media</th>
-                  <th className="py-3.5 px-4">Date & Time</th>
-                  <th className="py-3.5 px-4">Target Channels</th>
-                  <th className="py-3.5 px-4">Status</th>
-                  <th className="py-3.5 px-6 text-right">Actions</th>
+                  <th className="py-3.5 px-4">Post Content & Media</th>
+                  <th className="py-3.5 px-3">Date & Time</th>
+                  <th className="py-3.5 px-3">Channels</th>
+                  <th className="py-3.5 px-3">Status</th>
+                  <th className="py-3.5 px-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
@@ -288,7 +288,7 @@ export default function PostsClient({ initialPosts = [] }) {
                     <tr key={post._id || post.id} className="hover:bg-slate-50/70 transition-colors group">
                       
                       {/* Post Content & Media Thumbnail */}
-                      <td className="py-4 px-6 max-w-md">
+                      <td className="py-3.5 px-4 max-w-[250px] lg:max-w-[290px]">
                         <div className="flex items-start gap-3">
                           {post.mediaUrl ? (
                             <div 
@@ -300,7 +300,7 @@ export default function PostsClient({ initialPosts = [] }) {
                                 <>
                                   <video src={post.mediaUrl} className="w-full h-full object-cover opacity-80" />
                                   <div className="absolute inset-0 bg-black/40 flex items-center justify-center group-hover/media:bg-black/20 transition-colors">
-                                    <div className="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-xs">
+                                    <div className="w-5 h-5 rounded-full bg-blue-700 text-white flex items-center justify-center shadow-xs">
                                       <Play className="w-3 h-3 fill-white ml-0.5" />
                                     </div>
                                   </div>
@@ -310,7 +310,7 @@ export default function PostsClient({ initialPosts = [] }) {
                               )}
                             </div>
                           ) : (
-                            <div className="w-9 h-9 rounded-lg bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0 mt-0.5">
+                            <div className="w-9 h-9 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center shrink-0 mt-0.5">
                               <FileText className="w-4 h-4" />
                             </div>
                           )}
@@ -328,7 +328,7 @@ export default function PostsClient({ initialPosts = [] }) {
                               <button
                                 type="button"
                                 onClick={() => setPreviewMedia({ url: post.mediaUrl, type: isVideoMedia ? "video" : "image", title: post.title, description: post.description })}
-                                className="inline-flex items-center gap-1 text-[10.5px] font-bold text-indigo-600 hover:text-indigo-700 mt-1 cursor-pointer"
+                                className="inline-flex items-center gap-1 text-[10.5px] font-bold text-blue-700 hover:text-blue-700 mt-1 cursor-pointer"
                               >
                                 <Play className="w-3 h-3 fill-indigo-600" />
                                 <span>Watch Media</span>
@@ -339,17 +339,18 @@ export default function PostsClient({ initialPosts = [] }) {
                       </td>
 
                       {/* Date & Time */}
-                      <td className="py-4 px-4 whitespace-nowrap">
+                      <td className="py-3.5 px-3 whitespace-nowrap">
                         <div className="flex items-center gap-1.5 text-slate-600 text-xs font-medium">
-                          <Clock className="w-3.5 h-3.5 text-slate-400" />
-                          <span>{formattedDate}</span>
-                          <span className="text-slate-400">•</span>
-                          <span className="text-slate-500">{formattedTime}</span>
+                          <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          <div>
+                            <div className="text-slate-700 font-semibold leading-tight">{formattedDate}</div>
+                            <div className="text-[11px] text-slate-400">{formattedTime}</div>
+                          </div>
                         </div>
                       </td>
 
                       {/* Channels Badges */}
-                      <td className="py-4 px-4 max-w-[260px]">
+                      <td className="py-3.5 px-3 max-w-[180px]">
                         {post.channelDetails && post.channelDetails.length > 0 ? (
                           <div 
                             onClick={() => setSelectedPostForReport(post)}
@@ -377,7 +378,7 @@ export default function PostsClient({ initialPosts = [] }) {
                               </span>
                             ))}
                             {post.channelDetails.length > 2 && (
-                              <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 font-extrabold text-[10.5px] hover:bg-indigo-100 shadow-2xs transition-all">
+                              <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 font-extrabold text-[10.5px] hover:bg-blue-100 shadow-2xs transition-all">
                                 +{post.channelDetails.length - 2} channels
                               </span>
                             )}
@@ -388,7 +389,7 @@ export default function PostsClient({ initialPosts = [] }) {
                       </td>
 
                       {/* Status Pill (Clickable for diagnostics) */}
-                      <td className="py-4 px-4 whitespace-nowrap">
+                      <td className="py-3.5 px-3 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => setSelectedPostForReport(post)}
@@ -431,12 +432,12 @@ export default function PostsClient({ initialPosts = [] }) {
                       </td>
 
                       {/* Actions */}
-                      <td className="py-4 px-6 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1.5">
+                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1">
                           {/* Channel Report Button */}
                           <button
                             onClick={() => setSelectedPostForReport(post)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-bold text-xs transition-all cursor-pointer shadow-2xs"
+                            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-bold text-[11px] transition-all cursor-pointer shadow-2xs"
                             title="View channel delivery report & error details"
                           >
                             <BarChart2 className="w-3.5 h-3.5 text-slate-600" />
@@ -448,17 +449,17 @@ export default function PostsClient({ initialPosts = [] }) {
                               localStorage.setItem("edit_post", JSON.stringify(post));
                               router.push("/publisher");
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 font-bold text-xs transition-all cursor-pointer shadow-2xs"
+                            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 font-bold text-[11px] transition-all cursor-pointer shadow-2xs"
                             title="Edit post in composer"
                           >
-                            <Edit3 className="w-3.5 h-3.5 text-indigo-600" />
+                            <Edit3 className="w-3.5 h-3.5 text-blue-700" />
                             <span>Edit</span>
                           </button>
 
                           {post.status === "Draft" && (
                             <button
                               onClick={() => handlePublishDraft(post._id || post.id)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-2xs transition-all cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs shadow-2xs transition-all cursor-pointer"
                               title="Publish draft now"
                             >
                               <Send className="w-3 h-3" />
@@ -502,8 +503,8 @@ export default function PostsClient({ initialPosts = [] }) {
             {/* Modal Header */}
             <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-700 flex items-center justify-center font-bold shadow-2xs">
-                  <BarChart2 className="w-5 h-5 text-indigo-600" />
+                <div className="w-10 h-10 rounded-2xl bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center font-bold shadow-2xs">
+                  <BarChart2 className="w-5 h-5 text-blue-700" />
                 </div>
                 <div>
                   <h3 className="text-base font-black text-slate-950 tracking-tight flex items-center gap-2">
@@ -656,7 +657,7 @@ export default function PostsClient({ initialPosts = [] }) {
                   setSelectedPostForReport(null);
                   router.push("/publisher");
                 }}
-                className="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                className="px-4 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs"
               >
                 <Edit3 className="w-3.5 h-3.5" />
                 <span>Open in Post Composer</span>
@@ -665,7 +666,7 @@ export default function PostsClient({ initialPosts = [] }) {
               <button
                 type="button"
                 onClick={() => setSelectedPostForReport(null)}
-                className="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs cursor-pointer shadow-xs"
+                className="px-5 py-2 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-bold text-xs cursor-pointer shadow-xs"
               >
                 Close Report
               </button>
@@ -730,9 +731,9 @@ export default function PostsClient({ initialPosts = [] }) {
 
               {/* Progress feedback when deleting */}
               {isDeletingRemotely && (
-                <div className="p-4 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center gap-3 animate-pulse">
-                  <RefreshCw className="w-5 h-5 text-indigo-600 animate-spin shrink-0" />
-                  <span className="text-xs font-bold text-indigo-900">{deleteProgressMessage}</span>
+                <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200 flex items-center gap-3 animate-pulse">
+                  <RefreshCw className="w-5 h-5 text-blue-700 animate-spin shrink-0" />
+                  <span className="text-xs font-bold text-blue-800">{deleteProgressMessage}</span>
                 </div>
               )}
 
@@ -772,20 +773,20 @@ export default function PostsClient({ initialPosts = [] }) {
                       </div>
                       <div className="space-y-0.5">
                         <h4 className="text-xs font-extrabold text-slate-900">
-                          📱 Delete from PostFly Platform Only
+                          Delete from Postflyr Platform Only
                         </h4>
                         <p className="text-[11.5px] text-slate-600 leading-relaxed">
-                          Keeps the post live and published on your social media channels, but removes it from your PostFly dashboard & content history.
+                          Keeps the post live and published on your social media channels, but removes it from your Postflyr dashboard & content history.
                         </p>
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => executeDeletePost(postToDelete._id || postToDelete.id, false)}
-                      className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-[0.99] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
+                      className="w-full py-2.5 px-4 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] active:scale-[0.99] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
                     >
                       <Minus className="w-4 h-4" />
-                      <span>Remove from PostFly Only</span>
+                      <span>Remove from Postflyr Only</span>
                     </button>
                   </div>
                 </div>

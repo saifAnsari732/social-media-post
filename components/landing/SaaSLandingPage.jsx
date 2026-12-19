@@ -80,7 +80,7 @@ export default function SaaSLandingPage() {
       icon: <Send className="w-6 h-6 text-white" />, 
       title: "Multi-Platform Publishing", 
       desc: "Publish tailored content across Instagram, Facebook, X, LinkedIn, YouTube, and Threads simultaneously from one unified composer.",
-      gradient: "bg-gradient-to-br from-indigo-500 to-blue-600 shadow-indigo-500/25",
+      gradient: "bg-gradient-to-br from-blue-800 to-blue-600 shadow-blue-700/25",
       tag: "1-Click Sync",
       highlight: "Unified Composer & Preview"
     },
@@ -98,7 +98,7 @@ export default function SaaSLandingPage() {
       icon: <Sparkles className="w-6 h-6 text-white" />, 
       title: "AI Caption Assistant", 
       desc: "Generate viral captions, trending hashtags, content angles, and catchy hooks in seconds powered by Gemini AI.",
-      gradient: "bg-gradient-to-br from-purple-500 to-indigo-600 shadow-purple-500/25",
+      gradient: "bg-gradient-to-br from-blue-800 to-blue-700 shadow-blue-700/25",
       tag: "Gemini AI",
       highlight: "Tone, Hashtags & Hooks"
     },
@@ -134,7 +134,7 @@ export default function SaaSLandingPage() {
       icon: <Users className="w-6 h-6 text-white" />, 
       title: "Team Collaboration", 
       desc: "Invite colleagues, assign workspace permissions, and manage multiple client workspaces with granular role security.",
-      gradient: "bg-gradient-to-br from-violet-600 to-purple-600 shadow-violet-500/25",
+      gradient: "bg-gradient-to-br from-blue-800 to-blue-700 shadow-blue-700/25",
       tag: "Multi-Member",
       highlight: "Granular Role Permissions"
     },
@@ -161,7 +161,7 @@ export default function SaaSLandingPage() {
       icon: <Bot className="w-6 h-6 text-white" />, 
       title: "Auto Reply Automation", 
       desc: "Set intelligent trigger keywords to instantly respond to comments and DMs 24/7 to boost algorithmic reach.",
-      gradient: "bg-gradient-to-br from-indigo-600 to-violet-700 shadow-indigo-500/25",
+      gradient: "bg-gradient-to-br from-blue-800 to-blue-700 shadow-blue-700/25",
       tag: "24/7 Triggers",
       highlight: "Comment-to-DM Sales Engine"
     },
@@ -342,7 +342,7 @@ export default function SaaSLandingPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 font-sans antialiased selection:bg-indigo-500 selection:text-white">
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 font-sans antialiased selection:bg-blue-700 selection:text-white">
       <CustomCursor />
       <ScrollProgressBar />
       
@@ -466,7 +466,7 @@ export default function SaaSLandingPage() {
         {/* Supported Channels Pills */}
         <div className="pt-8 flex flex-wrap items-center justify-center gap-3">
           {socialPlatforms.map((p) => (
-            <span key={p.name} className="flex items-center gap-2.5 bg-white px-4 py-2.5 rounded-2xl border border-slate-200/90 shadow-sm text-sm font-semibold text-slate-800 hover:border-[#5145E5]/40 hover:shadow-md transition-all cursor-pointer">
+            <span key={p.name} className="flex items-center gap-2.5 bg-white px-4 py-2.5 rounded-2xl border border-slate-200/90 shadow-sm text-sm font-semibold text-slate-800 hover:border-[#1D4ED8]/40 hover:shadow-md transition-all cursor-pointer">
               <PlatformIcon platform={p.name} className="w-6 h-6 shrink-0" />
               {p.name}
             </span>
@@ -477,7 +477,7 @@ export default function SaaSLandingPage() {
 
       {/* ── Realistic Product Preview ── */}
       <section id="preview" className="scroll-reveal opacity-100 translate-y-0 transition-all duration-700 ease-out px-6 py-16 max-w-5xl mx-auto">
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl shadow-indigo-600/10 p-5 sm:p-6 space-y-6">
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xl shadow-blue-700/10 p-5 sm:p-6 space-y-6">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
             <div className="flex items-center gap-2">
               <span className="w-3 h-3 rounded-full bg-rose-400"></span>
@@ -509,7 +509,7 @@ export default function SaaSLandingPage() {
             <div className="bg-slate-50/70 p-4 rounded-xl border border-slate-200/80">
               <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Scheduled Posts</span>
               <div className="text-xl font-bold text-slate-900 mt-1">14</div>
-              <span className="text-[10px] font-bold text-indigo-600 mt-1 inline-block">Next in 2h</span>
+              <span className="text-[10px] font-bold text-blue-700 mt-1 inline-block">Next in 2h</span>
             </div>
           </div>
         </div>
@@ -525,12 +525,12 @@ export default function SaaSLandingPage() {
           
           {/* Section Header */}
           <div className="text-center max-w-3xl mx-auto space-y-4">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-50 border border-indigo-200/80 shadow-xs">
-              <Sparkles className="w-4 h-4 text-indigo-600 animate-pulse" />
-              <span className="text-xs sm:text-sm font-bold text-indigo-700 tracking-wide uppercase">Powerful All-In-One Engine</span>
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-50 border border-blue-200/80 shadow-xs">
+              <Sparkles className="w-4 h-4 text-blue-700 animate-pulse" />
+              <span className="text-xs sm:text-sm font-bold text-blue-700 tracking-wide uppercase">Powerful All-In-One Engine</span>
             </div>
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-tight">
-              Everything Needed to Manage <span className="bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent">Social Media</span>
+              Everything Needed to Manage <span className="bg-gradient-to-r from-blue-800 via-blue-700 to-blue-700 bg-clip-text text-transparent">Social Media</span>
             </h2>
             <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
               Designed for creators, marketing teams, high-growth brands, and digital agencies to scale multi-channel presence effortlessly.
@@ -725,7 +725,7 @@ export default function SaaSLandingPage() {
       {/* ── ENHANCED COMPARISON MATRIX TABLE (3 PLANNED COLUMNS) ── */}
       <section className="py-20 px-6 max-w-5xl mx-auto">
         <div className="text-center max-w-2xl mx-auto mb-12">
-          <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider">Detailed Matrix</span>
+          <span className="text-xs font-bold text-blue-700 uppercase tracking-wider">Detailed Matrix</span>
           <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">Compare Plan Features</h2>
           <p className="text-xs text-slate-500 mt-1">Full side-by-side feature comparison of Starter (₹2,999), Growth (₹4,999) and Pro (₹7,999).</p>
         </div>
@@ -774,7 +774,7 @@ export default function SaaSLandingPage() {
       {/* ── FAQ Section ── */}
       <section id="faq" className="py-20 px-6 max-w-4xl mx-auto border-t border-slate-200/80">
         <div className="text-center max-w-2xl mx-auto mb-12">
-          <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider">Got Questions?</span>
+          <span className="text-xs font-bold text-blue-700 uppercase tracking-wider">Got Questions?</span>
           <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">Frequently Asked Questions</h2>
         </div>
 
@@ -786,7 +786,7 @@ export default function SaaSLandingPage() {
                 className="w-full p-4 text-left flex items-center justify-between font-bold text-xs text-slate-900 focus:outline-none"
               >
                 <span className="pr-4">{faq.q}</span>
-                <ChevronDown className={`w-4 h-4 text-indigo-600 shrink-0 transition-transform ${openFaq === index ? 'rotate-180' : ''}`} />
+                <ChevronDown className={`w-4 h-4 text-blue-700 shrink-0 transition-transform ${openFaq === index ? 'rotate-180' : ''}`} />
               </button>
               {openFaq === index && (
                 <div className="p-4 pt-0 text-xs text-slate-600 leading-relaxed border-t border-slate-100 font-normal bg-slate-50/50">

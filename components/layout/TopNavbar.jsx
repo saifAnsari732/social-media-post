@@ -45,7 +45,7 @@ function WorkspaceNotifications({ pathname }) {
       {error && <p role="status" className="text-sm text-rose-700">{error}</p>}
       {!items.length && !error && <p className="text-sm text-slate-500">No notifications yet.</p>}
       {items.slice(0,10).map(item=><div key={item._id} className="rounded-lg bg-slate-50 p-2 text-sm">
-        <Link href="/crm" className="font-medium text-indigo-700">Lead update</Link>
+        <Link href="/crm" className="font-medium text-blue-700">Lead update</Link>
         {!item.readAt && <button onClick={()=>markRead(item._id)} className="ml-2 text-xs text-slate-600 underline">Mark read</button>}
       </div>)}
     </div>}
@@ -104,7 +104,7 @@ function TrialCountdownPill({ user }) {
       <div className="flex items-center gap-2 shrink-0">
         <Link
           href="/billing"
-          className="px-3 py-1 rounded-lg bg-white hover:bg-indigo-50 text-indigo-800 font-semibold text-[11px] transition-colors no-underline inline-flex items-center gap-1 whitespace-nowrap shadow-xs"
+          className="px-3 py-1 rounded-lg bg-white hover:bg-blue-50 text-blue-800 font-semibold text-[11px] transition-colors no-underline inline-flex items-center gap-1 whitespace-nowrap shadow-xs"
         >
           Upgrade Plan <ArrowRight className="w-3 h-3" />
         </Link>
@@ -184,7 +184,7 @@ export default function TopNavbar({ initialUser = null, onOpenMobileSidebar = ()
         <div className="flex items-center gap-3">
           <div className="relative">
             <label className="workspace-search flex items-center gap-2 px-3 py-2">
-              <Search className="h-4 w-4 text-indigo-500"/>
+              <Search className="h-4 w-4 text-blue-700"/>
               <input aria-label="Find a workspace page" placeholder="Find a page…" value={searchQuery}
                 onChange={e=>setSearchQuery(e.target.value)} onKeyDown={e=>{
                   if(e.key==="Escape") setSearchQuery("");
@@ -196,7 +196,7 @@ export default function TopNavbar({ initialUser = null, onOpenMobileSidebar = ()
             </label>
             {searchQuery.trim() && <div className="workspace-search-results absolute right-0 mt-2 w-56 p-2">
               {workspacePages.filter(([name])=>name.toLowerCase().includes(searchQuery.trim().toLowerCase())).map(([name,href])=>
-                <Link key={href} href={href} onClick={()=>setSearchQuery("")} className="block rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-indigo-50 hover:text-indigo-700">{name}</Link>)}
+                <Link key={href} href={href} onClick={()=>setSearchQuery("")} className="block rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-blue-50 hover:text-blue-700">{name}</Link>)}
               {!workspacePages.some(([name])=>name.toLowerCase().includes(searchQuery.trim().toLowerCase())) && <p className="px-3 py-2 text-sm text-slate-500">No matching pages</p>}
             </div>}
           </div>

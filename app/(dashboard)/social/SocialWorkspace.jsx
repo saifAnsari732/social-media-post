@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
 import toast from "react-hot-toast";
+import { ListSkeleton } from "@/components/ui/Skeletons";
 import styles from "./social.module.css";
 
 const tabs = ["Accounts","Posts","Comments","Inbox","Team","Sync logs","Settings","Activity"];
@@ -97,7 +98,7 @@ export default function SocialWorkspace() {
       <p>Connections use Facebook Login for Business accounts with a linked Instagram Professional account.</p>
       <p>Configure the Meta app’s Page and Instagram webhook fields to point to the social webhook endpoint. App Review and the required permissions apply.</p>
     </section>}
-    {loading ? <div className={styles.card} aria-busy="true">Loading workspace…</div> :
+    {loading ? <div className={styles.card} aria-busy="true"><ListSkeleton rows={3} /></div> :
       !error && items.length===0 ? <div className={styles.card}><h2>Nothing here yet</h2><p>{tab===0||tab===6?"Connect a Meta account to get started.":"Connect an account and run a sync, or adjust your filters."}</p></div> :
       tab===3 ? <div className={styles.inbox}>
         <section className={styles.card}><h2>Conversations</h2>{items.map(c=><button className={styles.row} key={key(c)} onClick={()=>conversation(c)}>{c.data.name || c.recipient}<small>{c.platform} · {c.data.status || "open"}</small></button>)}</section>

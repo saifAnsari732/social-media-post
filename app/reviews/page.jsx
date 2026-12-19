@@ -42,7 +42,7 @@ export default function ReviewsPage() {
       <PublicNavbar />
 
       {/* ── HERO SPLIT WITH 3D CUSTOMER COMMUNITY ILLUSTRATION ── */}
-      <section className="bg-gradient-to-br from-white via-emerald-50/25 to-[#F1F0FF]/55 pt-8 pb-14 px-4 sm:px-6 border-b border-[#E9EAF3]">
+      <section className="bg-gradient-to-br from-white via-emerald-50/25 to-[#EFF6FF]/55 pt-8 pb-14 px-4 sm:px-6 border-b border-[#E9EAF3]">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 space-y-5">
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-[#E9EAF3] text-[#059669] text-xs font-bold uppercase tracking-wider shadow-2xs">
@@ -91,7 +91,7 @@ export default function ReviewsPage() {
       {/* ── CASE STUDIES SPOTLIGHT ── */}
       <section className="max-w-7xl mx-auto pt-14 pb-6 px-4 sm:px-6 space-y-6">
         <div className="text-center max-w-2xl mx-auto space-y-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#5145E5]">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
             Verified Customer Case Studies
           </span>
           <h2 className="text-2xl sm:text-3xl font-extrabold text-[#17172E]">
@@ -103,7 +103,7 @@ export default function ReviewsPage() {
           {CASE_STUDIES.map((cs) => (
             <div key={cs.company} className="rounded-2xl bg-white border border-[#E9EAF3] p-6 shadow-2xs space-y-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#5145E5] bg-[#F1F0FF] px-2.5 py-1 rounded-full">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#1D4ED8] bg-[#EFF6FF] px-2.5 py-1 rounded-full">
                   {cs.segment}
                 </span>
                 <TrendingUp className="w-4 h-4 text-[#10B981]" />

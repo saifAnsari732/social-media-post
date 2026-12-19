@@ -87,7 +87,7 @@ export default function TermsOfServicePage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 font-sans antialiased selection:bg-indigo-500 selection:text-white">
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 font-sans antialiased selection:bg-blue-700 selection:text-white">
       <CustomCursor />
       <ScrollProgressBar />
 
@@ -103,19 +103,19 @@ export default function TermsOfServicePage() {
           </Link>
 
           <nav className="hidden md:flex items-center gap-7 text-xs font-semibold text-slate-600">
-            <Link href="/" className="hover:text-indigo-600 transition-colors no-underline">Home</Link>
-            <Link href="/#features" className="hover:text-indigo-600 transition-colors no-underline">Features</Link>
-            <Link href="/#pricing" className="hover:text-indigo-600 transition-colors no-underline">Pricing</Link>
-            <Link href="/privacy" className="hover:text-indigo-600 transition-colors no-underline">Privacy Policy</Link>
+            <Link href="/" className="hover:text-blue-700 transition-colors no-underline">Home</Link>
+            <Link href="/#features" className="hover:text-blue-700 transition-colors no-underline">Features</Link>
+            <Link href="/#pricing" className="hover:text-blue-700 transition-colors no-underline">Pricing</Link>
+            <Link href="/privacy" className="hover:text-blue-700 transition-colors no-underline">Privacy Policy</Link>
           </nav>
 
           <div className="flex items-center gap-3">
             {isLoggedIn ? (
-              <Link href="/dashboard" className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs transition-all no-underline">
+              <Link href="/dashboard" className="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs shadow-xs transition-all no-underline">
                 Dashboard →
               </Link>
             ) : (
-              <Link href="/login" className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs transition-all no-underline">
+              <Link href="/login" className="px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs shadow-xs transition-all no-underline">
                 Sign In
               </Link>
             )}
@@ -126,8 +126,8 @@ export default function TermsOfServicePage() {
       {/* ── Hero Banner ── */}
       <section className="bg-gradient-to-b from-slate-900 via-[#0F172A] to-indigo-950 text-white py-16 sm:py-20 px-6 relative overflow-hidden">
         {/* Glow accents */}
-        <div className="absolute -top-32 -left-32 w-96 h-96 bg-purple-500/20 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-32 -right-32 w-96 h-96 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -top-32 -left-32 w-96 h-96 bg-blue-700/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-32 -right-32 w-96 h-96 bg-blue-700/20 rounded-full blur-3xl pointer-events-none" />
 
         <div className="max-w-5xl mx-auto relative z-10 text-center space-y-4">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-indigo-200 text-xs font-semibold">
@@ -172,7 +172,7 @@ export default function TermsOfServicePage() {
                       href={`#${item.id}`}
                       className={`block px-3 py-2 rounded-lg font-medium transition-all no-underline ${
                         activeSection === item.id
-                          ? "bg-indigo-50 text-indigo-700 font-bold border-l-4 border-indigo-600 pl-2.5"
+                          ? "bg-blue-50 text-blue-700 font-bold border-l-4 border-blue-700 pl-2.5"
                           : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
                       }`}
                     >
@@ -190,7 +190,7 @@ export default function TermsOfServicePage() {
                 </p>
                 <a 
                   href="mailto:legal@postfly.com"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:text-indigo-800 no-underline pt-1"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 hover:text-blue-800 no-underline pt-1"
                 >
                   <Mail className="w-3.5 h-3.5" /> legal@postfly.com
                 </a>
@@ -200,7 +200,7 @@ export default function TermsOfServicePage() {
               <div className="pt-3 border-t border-slate-100">
                 <Link
                   href="/privacy"
-                  className="flex items-center justify-between text-xs font-bold text-slate-700 hover:text-indigo-600 p-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50 transition-colors no-underline"
+                  className="flex items-center justify-between text-xs font-bold text-slate-700 hover:text-blue-700 p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 transition-colors no-underline"
                 >
                   <span>Read Privacy Policy</span>
                   <ChevronRight className="w-4 h-4" />
@@ -213,11 +213,11 @@ export default function TermsOfServicePage() {
           <main className="lg:col-span-8 space-y-12 text-slate-700 leading-relaxed text-sm">
 
             {/* Notice Callout */}
-            <div className="p-5 rounded-2xl bg-indigo-50/70 border border-indigo-100 flex items-start gap-3.5">
-              <Scale className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
+            <div className="p-5 rounded-2xl bg-blue-50/70 border border-blue-200 flex items-start gap-3.5">
+              <Scale className="w-5 h-5 text-blue-700 shrink-0 mt-0.5" />
               <div className="text-xs space-y-1 text-indigo-950">
-                <strong className="font-bold text-indigo-900 block text-sm">Important Notice & Agreement</strong>
-                <p className="leading-relaxed text-indigo-900/80">
+                <strong className="font-bold text-blue-800 block text-sm">Important Notice & Agreement</strong>
+                <p className="leading-relaxed text-blue-800/80">
                   By signing up, linking any social accounts, or clicking &quot;Get Started&quot;, you enter into a legally binding contract with Postfly Inc. <strong>You retain 100% intellectual ownership of all your content, and you agree to follow the community standards of each connected platform.</strong>
                 </p>
               </div>
@@ -226,7 +226,7 @@ export default function TermsOfServicePage() {
             {/* 1. Acceptance of Terms */}
             <section id="acceptance" className="scroll-mt-28 space-y-4 bg-white p-7 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs">
               <div className="flex items-center gap-3">
-                <span className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs">01</span>
+                <span className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">01</span>
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Acceptance of Terms</h2>
               </div>
               <p>
@@ -243,7 +243,7 @@ export default function TermsOfServicePage() {
             {/* 2. Description of Service */}
             <section id="description" className="scroll-mt-28 space-y-4 bg-white p-7 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs">
               <div className="flex items-center gap-3">
-                <span className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs">02</span>
+                <span className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">02</span>
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Description of Service</h2>
               </div>
               <p>
@@ -263,7 +263,7 @@ export default function TermsOfServicePage() {
             {/* 3. Accounts & Workspaces */}
             <section id="accounts" className="scroll-mt-28 space-y-4 bg-white p-7 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs">
               <div className="flex items-center gap-3">
-                <span className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs">03</span>
+                <span className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">03</span>
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900">User Accounts, Security & Workspaces</h2>
               </div>
               <p>
@@ -285,7 +285,7 @@ export default function TermsOfServicePage() {
                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
                   <strong className="text-slate-900 font-bold block">Prompt Breach Notification</strong>
                   <p className="text-slate-600">
-                    You must notify Postfly immediately at <a href="mailto:security@postfly.com" className="text-indigo-600 font-bold underline">security@postfly.com</a> if you suspect any unauthorized access or security breach.
+                    You must notify Postfly immediately at <a href="mailto:security@postfly.com" className="text-blue-700 font-bold underline">security@postfly.com</a> if you suspect any unauthorized access or security breach.
                   </p>
                 </div>
               </div>
@@ -294,7 +294,7 @@ export default function TermsOfServicePage() {
             {/* 4. Acceptable Use & Conduct */}
             <section id="acceptable-use" className="scroll-mt-28 space-y-4 bg-white p-7 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs">
               <div className="flex items-center gap-3">
-                <span className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs">04</span>
+                <span className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">04</span>
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Acceptable Use Policy & Prohibited Conduct</h2>
               </div>
               <p>
@@ -316,7 +316,7 @@ export default function TermsOfServicePage() {
             {/* 5. Platform APIs & YouTube Terms */}
             <section id="third-party-platforms" className="scroll-mt-28 space-y-5 bg-white p-7 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs">
               <div className="flex items-center gap-3">
-                <span className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs">05</span>
+                <span className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">05</span>
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Third-Party Social Platform APIs & Dependencies</h2>
               </div>
               <p>
@@ -346,7 +346,7 @@ export default function TermsOfServicePage() {
             {/* 6. Billing, INR Pricing & Refunds */}
             <section id="billing-plans" className="scroll-mt-28 space-y-4 bg-white p-7 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs">
               <div className="flex items-center gap-3">
-                <span className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs">06</span>
+                <span className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">06</span>
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Subscription Plans, Billing & Cancellation</h2>
               </div>
               <p>
@@ -378,7 +378,7 @@ export default function TermsOfServicePage() {
             {/* 7. Content Ownership & IP */}
             <section id="intellectual-property" className="scroll-mt-28 space-y-4 bg-white p-7 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs">
               <div className="flex items-center gap-3">
-                <span className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs">07</span>
+                <span className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">07</span>
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Intellectual Property & Content Ownership</h2>
               </div>
               <div className="space-y-3 pt-1 text-xs sm:text-sm">
@@ -397,13 +397,13 @@ export default function TermsOfServicePage() {
             {/* 8. AI Disclaimers */}
             <section id="ai-disclaimers" className="scroll-mt-28 space-y-4 bg-white p-7 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs">
               <div className="flex items-center gap-3">
-                <span className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs">08</span>
+                <span className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">08</span>
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900">AI Features & Generation Disclaimers</h2>
               </div>
               <p>
                 Postfly integrates advanced generative artificial intelligence powered by the <strong>Google Gemini API</strong> for captions, hashtags, tone variations, and content ideas.
               </p>
-              <div className="p-4 rounded-xl bg-purple-50 border border-purple-100 text-xs text-purple-950 space-y-2">
+              <div className="p-4 rounded-xl bg-blue-50 border border-blue-200 text-xs text-purple-950 space-y-2">
                 <p>• <strong>Verification Responsibility:</strong> AI generates outputs based on probabilistic patterns. You are solely responsible for reviewing, verifying, and editing all AI-generated captions and claims before publishing them live.</p>
                 <p>• <strong>No Legal or Professional Advice:</strong> AI Copyright scans and suggestions provided by Postfly are automated heuristics and do not constitute formal legal counsel or guarantee against third-party copyright claims.</p>
               </div>
@@ -412,7 +412,7 @@ export default function TermsOfServicePage() {
             {/* 9. Warranty & Liability Caps */}
             <section id="warranties-liability" className="scroll-mt-28 space-y-4 bg-white p-7 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs">
               <div className="flex items-center gap-3">
-                <span className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs">09</span>
+                <span className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">09</span>
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Disclaimer of Warranties & Limitation of Liability</h2>
               </div>
               <div className="p-4 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-700 space-y-2">
@@ -431,7 +431,7 @@ export default function TermsOfServicePage() {
             {/* 10. Termination & Suspension */}
             <section id="termination" className="scroll-mt-28 space-y-4 bg-white p-7 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs">
               <div className="flex items-center gap-3">
-                <span className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs">10</span>
+                <span className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">10</span>
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Termination & Suspension</h2>
               </div>
               <p>
@@ -445,7 +445,7 @@ export default function TermsOfServicePage() {
             {/* 11. Governing Law & Jurisdiction */}
             <section id="governing-law" className="scroll-mt-28 space-y-4 bg-white p-7 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs">
               <div className="flex items-center gap-3">
-                <span className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs">11</span>
+                <span className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">11</span>
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Governing Law & Dispute Resolution</h2>
               </div>
               <p>
@@ -459,7 +459,7 @@ export default function TermsOfServicePage() {
             {/* 12. Contact & Support */}
             <section id="contact" className="scroll-mt-28 space-y-4 bg-white p-7 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs">
               <div className="flex items-center gap-3">
-                <span className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs">12</span>
+                <span className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">12</span>
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Contact & Support Information</h2>
               </div>
               <p>
@@ -473,7 +473,7 @@ export default function TermsOfServicePage() {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <div className="flex items-center gap-2 text-slate-700">
-                    <Mail className="w-4 h-4 text-indigo-600" />
+                    <Mail className="w-4 h-4 text-blue-700" />
                     <span><strong>Legal Email:</strong> legal@postfly.com / support@postfly.com</span>
                   </div>
                   <div className="flex items-center gap-2 text-slate-700">
@@ -501,9 +501,9 @@ export default function TermsOfServicePage() {
             <span className="text-slate-400 text-xs">© 2026 Postfly Inc. All rights reserved.</span>
           </div>
           <div className="flex items-center gap-6 font-semibold">
-            <Link href="/" className="hover:text-indigo-600 transition-colors no-underline">Home</Link>
-            <Link href="/privacy" className="hover:text-indigo-600 transition-colors no-underline">Privacy Policy</Link>
-            <Link href="/terms" className="text-indigo-600 font-bold no-underline">Terms of Service</Link>
+            <Link href="/" className="hover:text-blue-700 transition-colors no-underline">Home</Link>
+            <Link href="/privacy" className="hover:text-blue-700 transition-colors no-underline">Privacy Policy</Link>
+            <Link href="/terms" className="text-blue-700 font-bold no-underline">Terms of Service</Link>
           </div>
         </div>
       </footer>

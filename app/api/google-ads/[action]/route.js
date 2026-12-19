@@ -34,9 +34,15 @@ async function handle(req,action) {
     const federation = googleAdsFederationFor(filter);
     const callback = process.env.GOOGLE_ADS_REDIRECT_URI;
     const { clientId, clientSecret } = googleAdsClient();
-    if (!process.env.DATABASE_URL || (!federation && (!clientId || !clientSecret)) ||
-        !callback ||
-        (process.env.NODE_ENV === "production" && !process.env.ENCRYPTION_MASTER_KEY && !process.env.TOKEN_ENCRYPTION_KEY)) {
+    const adsConfigured = Boolean(
+      process.env.DATABASE_URL &&
+      (federation || (clientId && clientSecret)) &&
+      callback &&
+      !(process.env.NODE_ENV === "production" && !process.env.ENCRYPTION_MASTER_KEY && !process.env.TOKEN_ENCRYPTION_KEY)
+    );
+    if (!adsConfigured) {
+      if (!linking && !writing) return json({ connected: false, configured: false, items: [] }, 200);
+      if (writing) return json({ error: "Connect and configure Google Ads first." }, 409);
       throw new Error("Google Ads server configuration is incomplete.");
     }
     const origin = new URL(callback).origin;

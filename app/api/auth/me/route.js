@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/security/session";
-import { getEffectivePermissions, isPlatformAdminRole } from "@/lib/security/rbac";
+import { getDashboardPathForRole, getEffectivePermissions, isPlatformAdminRole } from "@/lib/security/rbac";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +14,7 @@ export async function GET(req) {
     authenticated: true,
     mfaRequired: auth.mfaEnabled && !auth.mfaVerified,
     isPlatformAdmin: isPlatformAdminRole(auth.role),
+    redirectTo: getDashboardPathForRole(auth.role),
     user: auth.user,
     role: auth.role,
     orgRole: auth.orgRole,

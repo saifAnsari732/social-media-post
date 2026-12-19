@@ -121,5 +121,5 @@ export function PlatformIcon({ platform, className = "w-5 h-5" }) {
   if (p === "tiktok") return <TikTokIcon className={className} />;
   if (p === "linkedin") return <LinkedInIcon className={className} />;
   if (p === "pinterest") return <PinterestIcon className={className} />;
-  return <div className={`${className} rounded-md bg-indigo-600 flex items-center justify-center text-white font-bold text-[10px]`}>{(platform || "S")[0].toUpperCase()}</div>;
+  return <div className={`${className} rounded-md bg-blue-700 flex items-center justify-center text-white font-bold text-[10px]`}>{(platform || "S")[0].toUpperCase()}</div>;
 }

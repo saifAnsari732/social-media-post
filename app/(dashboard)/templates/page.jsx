@@ -1,102 +1,359 @@
 "use client";
 
-import { useState } from "react";
-import { FileCode, ArrowRight, Check } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowRight, Eye, FileCode, Plus, Search, Sparkles, X } from "lucide-react";
 import toast from "react-hot-toast";
+
+const DEFAULT_TEMPLATES = [
+  {
+    id: "tpl-festival-1",
+    name: "Festival Discount Special Offer",
+    category: "Festival",
+    platform: "Instagram",
+    previewText:
+      "Festive Special Offer! Get up to 50% OFF on all premium plans and products this season. Limited-time offer for our community!",
+    image:
+      "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=600&auto=format&fit=crop&q=80"
+  },
+  {
+    id: "tpl-announcement-1",
+    name: "New Feature SaaS Announcement",
+    category: "Announcement",
+    platform: "LinkedIn",
+    previewText:
+      "Big News! We are launching AI-assisted scheduling and automated DM workflows to help modern marketing teams scale faster.",
+    image:
+      "https://images.unsplash.com/photo-1551836022-d5d88e9218df?w=600&auto=format&fit=crop&q=80"
+  },
+  {
+    id: "tpl-product-1",
+    name: "Product Showcase Reel Caption",
+    category: "Product",
+    platform: "Facebook",
+    previewText:
+      "Meet the future of social publishing. Schedule Reels, monitor inbox replies, and grow across 7+ channels from one workspace.",
+    image:
+      "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=600&auto=format&fit=crop&q=80"
+  },
+  {
+    id: "tpl-promo-1",
+    name: "Flash Sale Countdown Post",
+    category: "Promotion",
+    platform: "Instagram",
+    previewText:
+      "24 Hours Left! Lock in your annual upgrade and save 10% across Starter, Growth, and Pro Unlimited workspaces.",
+    image:
+      "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=600&auto=format&fit=crop&q=80"
+  },
+  {
+    id: "tpl-business-1",
+    name: "B2B Case Study Highlights",
+    category: "Business",
+    platform: "LinkedIn",
+    previewText:
+      "How modern teams cut manual scheduling time by 68% using unified campaign calendars and automated comment routing.",
+    image:
+      "https://images.unsplash.com/photo-1552664730-d307ca884978?w=600&auto=format&fit=crop&q=80"
+  },
+  {
+    id: "tpl-marketing-1",
+    name: "Educational Growth Carousel",
+    category: "Marketing",
+    platform: "Instagram",
+    previewText:
+      "5 repeatable strategies to turn high-intent post comments into qualified CRM leads automatically.",
+    image:
+      "https://images.unsplash.com/photo-1533750349088-cd871a92f312?w=600&auto=format&fit=crop&q=80"
+  }
+];
+
+const CATEGORIES = ["All", "Promotion", "Business", "Marketing", "Announcement", "Festival", "Product", "Quotes"];
 
 export default function TemplatesPage() {
   const [activeCategory, setActiveCategory] = useState("All");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [customTemplates, setCustomTemplates] = useState([]);
+  const [previewItem, setPreviewItem] = useState(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newTpl, setNewTpl] = useState({
+    name: "",
+    category: "Marketing",
+    platform: "Instagram",
+    previewText: ""
+  });
 
-  const categories = ["All", "Promotion", "Business", "Marketing", "Announcement", "Festival", "Product", "Quotes"];
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("postflyr_custom_templates");
+      if (saved) setCustomTemplates(JSON.parse(saved));
+    } catch {}
+  }, []);
 
-  const templates = [
-    {
-      id: 1,
-      name: "Festival Discount Special Offer",
-      category: "Festival",
-      platform: "Instagram",
-      previewText: "🎉 Festive Special Offer! Get up to 50% OFF on all premium products this season. Limited stock available!",
-      image: "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=400&auto=format&fit=crop&q=80"
-    },
-    {
-      id: 2,
-      name: "New Feature SaaS Announcement",
-      category: "Announcement",
-      platform: "LinkedIn",
-      previewText: "🚀 Big News! We are thrilled to launch our new AI Automations feature to help agencies scale 10x faster.",
-      image: "https://images.unsplash.com/photo-1551836022-d5d88e9218df?w=400&auto=format&fit=crop&q=80"
-    },
-    {
-      id: 3,
-      name: "Product Showcase Reel Caption",
-      category: "Product",
-      platform: "Facebook",
-      previewText: "Meet the future of social automation. Built for high-growth brands and modern marketing teams.",
-      image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=400&auto=format&fit=crop&q=80"
-    }
-  ];
-
-  const filtered = templates.filter(t => activeCategory === "All" || t.category === activeCategory);
+  const allTemplates = [...customTemplates, ...DEFAULT_TEMPLATES];
+  const filtered = allTemplates.filter((t) => {
+    const matchesCat = activeCategory === "All" || t.category === activeCategory;
+    const q = searchQuery.toLowerCase().trim();
+    const matchesSearch =
+      !q ||
+      t.name.toLowerCase().includes(q) ||
+      t.previewText.toLowerCase().includes(q) ||
+      t.platform.toLowerCase().includes(q);
+    return matchesCat && matchesSearch;
+  });
 
   const handleUseTemplate = (t) => {
     localStorage.setItem("selected_template", JSON.stringify(t));
-    toast.success(`Template "${t.name}" loaded into Publisher!`);
+    toast.success(`Template "${t.name}" loaded into Composer!`);
     window.location.href = "/publisher";
   };
 
-  return (
-    <div className="space-y-8 font-sans">
-      <div className="pb-6 border-b border-slate-200/80">
-        <h1 className="text-2xl font-black text-slate-900 tracking-tight">Template Marketplace</h1>
-        <p className="text-xs text-slate-500 mt-1 font-medium">
-          Pre-built high-converting social media post templates for your campaigns.
-        </p>
-      </div>
+  const handleCreateTemplate = (e) => {
+    e.preventDefault();
+    if (!newTpl.name.trim() || !newTpl.previewText.trim()) return;
+    const item = {
+      id: `custom-${Date.now()}`,
+      ...newTpl,
+      image:
+        "https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=600&auto=format&fit=crop&q=80"
+    };
+    const updated = [item, ...customTemplates];
+    setCustomTemplates(updated);
+    localStorage.setItem("postflyr_custom_templates", JSON.stringify(updated));
+    setNewTpl({ name: "", category: "Marketing", platform: "Instagram", previewText: "" });
+    setCreateOpen(false);
+    toast.success("Custom template saved!");
+  };
 
-      {/* Category Pills */}
-      <div className="flex flex-wrap gap-2">
-        {categories.map((cat) => (
-          <button
-            key={cat}
-            onClick={() => setActiveCategory(cat)}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-              activeCategory === cat
-                ? "bg-slate-900 text-white shadow-xs"
-                : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
-            }`}
-          >
-            {cat}
-          </button>
-        ))}
+  return (
+    <div className="space-y-5 max-w-6xl mx-auto font-sans pb-8">
+      {/* Compact Clean SaaS Header */}
+      <section className="rounded-2xl border border-slate-200 bg-white px-6 py-4 sm:py-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="h-11 w-11 rounded-xl bg-blue-50 border border-blue-100 text-blue-700 flex items-center justify-center shrink-0">
+            <FileCode className="w-5 h-5" />
+          </div>
+          <div>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+              Template Library
+            </h1>
+            <p className="text-[13px] text-slate-500 mt-0.5">
+              Launch campaigns faster with curated and custom high-converting post templates.
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setCreateOpen(true)}
+          className="inline-flex items-center gap-2 rounded-xl bg-blue-700 hover:bg-blue-800 px-4 py-2 text-[13px] font-semibold text-white shadow-2xs transition-colors cursor-pointer shrink-0"
+        >
+          <Plus className="w-4 h-4" />
+          Save New Template
+        </button>
+      </section>
+
+      {/* Search & Category Pills */}
+      <div className="rounded-2xl border border-[#E9EAF3] bg-white p-4 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex flex-wrap gap-1.5">
+          {CATEGORIES.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setActiveCategory(cat)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                activeCategory === cat
+                  ? "bg-[#1D4ED8] text-white shadow-xs"
+                  : "bg-[#F7F8FC] border border-[#E9EAF3] text-[#667085] hover:bg-[#EFF6FF] hover:text-[#1D4ED8]"
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative w-full lg:w-64 shrink-0">
+          <Search className="w-4 h-4 text-[#98A2B3] absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            placeholder="Search templates..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#DCE4F0] bg-[#F7F8FC] text-xs text-[#17172E] focus:border-[#1D4ED8] focus:bg-white focus:outline-none"
+          />
+        </div>
       </div>
 
       {/* Template Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {filtered.map((t) => (
-          <div key={t.id} className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
-            <div className="h-44 bg-slate-100 relative overflow-hidden">
-              <img src={t.image} alt={t.name} className="w-full h-full object-cover" />
-              <span className="absolute top-3 left-3 text-[10px] font-bold uppercase tracking-wider bg-[#5145E5] text-white px-2.5 py-1 rounded-full shadow-sm">
-                {t.category}
-              </span>
-            </div>
-
-            <div className="p-5 flex-1 flex flex-col justify-between">
-              <div>
-                <h3 className="text-sm font-semibold text-[#17172E] mb-2">{t.name}</h3>
-                <p className="text-xs text-[#667085] line-clamp-2 leading-relaxed mb-4">{t.previewText}</p>
+      {filtered.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-[#DCE4F0] bg-white p-10 text-center space-y-2">
+          <Sparkles className="w-8 h-8 text-[#1D4ED8] mx-auto" />
+          <h3 className="text-sm font-semibold text-[#17172E]">No templates match your filter</h3>
+          <p className="text-xs text-[#667085]">Try another category or save your own custom template above.</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filtered.map((t) => (
+            <div
+              key={t.id}
+              className="bg-white rounded-2xl border border-[#E9EAF3] overflow-hidden shadow-2xs hover:shadow-md transition-all flex flex-col justify-between"
+            >
+              <div className="h-44 bg-[#F7F8FC] relative overflow-hidden">
+                <img src={t.image} alt={t.name} className="w-full h-full object-cover" />
+                <span className="absolute top-3 left-3 text-[10px] font-bold uppercase tracking-wider bg-[#1D4ED8] text-white px-2.5 py-1 rounded-full shadow-xs">
+                  {t.category}
+                </span>
+                <span className="absolute top-3 right-3 text-[10px] font-semibold bg-white/90 text-[#17172E] px-2.5 py-1 rounded-full shadow-2xs">
+                  {t.platform}
+                </span>
               </div>
 
+              <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+                <div>
+                  <h3 className="text-[15px] font-semibold text-[#17172E] mb-1.5">{t.name}</h3>
+                  <p className="text-xs text-[#667085] line-clamp-2 leading-relaxed">{t.previewText}</p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewItem(t)}
+                    className="px-3 py-2.5 rounded-xl border border-[#DCE4F0] bg-[#F7F8FC] hover:bg-[#EFF6FF] text-[#17172E] hover:text-[#1D4ED8] text-xs font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    Preview
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleUseTemplate(t)}
+                    className="flex-1 py-2.5 px-4 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold text-xs shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    Use Template <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Preview Modal */}
+      {previewItem && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#17172E]/60 backdrop-blur-xs"
+          onClick={() => setPreviewItem(null)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl border border-[#E9EAF3] bg-white p-6 space-y-4 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="text-[11px] font-bold uppercase text-[#1D4ED8]">
+                  {previewItem.category} · {previewItem.platform}
+                </span>
+                <h3 className="text-lg font-bold text-[#17172E]">{previewItem.name}</h3>
+              </div>
               <button
-                onClick={() => handleUseTemplate(t)}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#5145E5] hover:bg-[#4338CA] text-white font-semibold text-xs shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+                type="button"
+                onClick={() => setPreviewItem(null)}
+                className="p-1.5 rounded-lg border border-[#E9EAF3] text-[#667085] hover:text-[#17172E] cursor-pointer"
               >
-                Use Template <ArrowRight className="w-3.5 h-3.5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
+            <img src={previewItem.image} alt={previewItem.name} className="w-full h-52 object-cover rounded-xl" />
+            <p className="rounded-xl bg-[#F7F8FC] border border-[#E9EAF3] p-4 text-xs text-[#17172E] leading-relaxed">
+              {previewItem.previewText}
+            </p>
+            <button
+              type="button"
+              onClick={() => handleUseTemplate(previewItem)}
+              className="w-full py-2.5 px-4 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer"
+            >
+              Load Into Post Composer <ArrowRight className="w-3.5 h-3.5" />
+            </button>
           </div>
-        ))}
-      </div>
+        </div>
+      )}
+
+      {/* Create Template Modal */}
+      {createOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#17172E]/60 backdrop-blur-xs"
+          onClick={() => setCreateOpen(false)}
+        >
+          <form
+            onSubmit={handleCreateTemplate}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl border border-[#E9EAF3] bg-white p-6 space-y-4 shadow-xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-[#17172E]">Save Custom Template</h3>
+              <button
+                type="button"
+                onClick={() => setCreateOpen(false)}
+                className="p-1.5 rounded-lg border border-[#E9EAF3] text-[#667085] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#667085] mb-1">Template Name</label>
+              <input
+                type="text"
+                required
+                value={newTpl.name}
+                onChange={(e) => setNewTpl((p) => ({ ...p, name: e.target.value }))}
+                placeholder="Product Launch Teaser"
+                className="w-full rounded-xl border border-[#DCE4F0] bg-[#F7F8FC] px-3 py-2 text-xs text-[#17172E]"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-[#667085] mb-1">Category</label>
+                <select
+                  value={newTpl.category}
+                  onChange={(e) => setNewTpl((p) => ({ ...p, category: e.target.value }))}
+                  className="w-full rounded-xl border border-[#DCE4F0] bg-[#F7F8FC] px-3 py-2 text-xs text-[#17172E]"
+                >
+                  {CATEGORIES.filter((c) => c !== "All").map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#667085] mb-1">Platform</label>
+                <select
+                  value={newTpl.platform}
+                  onChange={(e) => setNewTpl((p) => ({ ...p, platform: e.target.value }))}
+                  className="w-full rounded-xl border border-[#DCE4F0] bg-[#F7F8FC] px-3 py-2 text-xs text-[#17172E]"
+                >
+                  {["Instagram", "Facebook", "LinkedIn", "YouTube", "X", "Threads"].map((p) => (
+                    <option key={p}>{p}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#667085] mb-1">Caption Content</label>
+              <textarea
+                rows={4}
+                required
+                value={newTpl.previewText}
+                onChange={(e) => setNewTpl((p) => ({ ...p, previewText: e.target.value }))}
+                placeholder="Write reusable caption copy..."
+                className="w-full rounded-xl border border-[#DCE4F0] bg-[#F7F8FC] px-3 py-2 text-xs text-[#17172E]"
+              />
+            </div>
+            <button
+              type="submit"
+              className="w-full py-2.5 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold text-xs cursor-pointer"
+            >
+              Save Template
+            </button>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

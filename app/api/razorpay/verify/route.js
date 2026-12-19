@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
-import crypto from "crypto";
-import { updateUserPlan, incrementCouponUsage } from "@/lib/db";
 import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
-import { timingSafeEqualStr } from "@/lib/security/crypto";
+import { logSecurityEvent } from "@/lib/security/rateLimit";
+import {
+  getRazorpayCredentials,
+  getRazorpayOrderRecord,
+  settleRazorpayPayment,
+  verifyRazorpayPaymentSignature
+} from "@/lib/billing/razorpay";
 
 export const dynamic = "force-dynamic";
 
@@ -12,8 +16,8 @@ export async function POST(req) {
     const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_BILLING });
     if (auth.error) return auth.error;
 
-    const key_secret = process.env.RAZORPAY_KEY_SECRET;
-    if (!key_secret) {
+    const { keySecret } = getRazorpayCredentials();
+    if (!keySecret) {
       return NextResponse.json(
         { success: false, error: "Payment gateway secret is not configured on the server." },
         { status: 503 }
@@ -39,72 +43,74 @@ export async function POST(req) {
       );
     }
 
-    const body = `${razorpay_order_id}|${razorpay_payment_id}`;
-    const expectedSignature = crypto
-      .createHmac("sha256", key_secret)
-      .update(body)
-      .digest("hex");
-
-    const isAuthentic = timingSafeEqualStr(expectedSignature, String(razorpay_signature));
+    const isAuthentic = verifyRazorpayPaymentSignature({
+      orderId: razorpay_order_id,
+      paymentId: razorpay_payment_id,
+      signature: razorpay_signature,
+      secret: keySecret
+    });
 
     if (!isAuthentic) {
+      await logSecurityEvent({
+        type: "RAZORPAY_INVALID_SIGNATURE",
+        severity: "HIGH",
+        userId: auth.userId,
+        email: auth.user?.email,
+        organizationId: auth.organizationId,
+        ip: auth.ip,
+        userAgent: auth.userAgent,
+        message: `Invalid Razorpay payment signature rejected for order ${razorpay_order_id}.`
+      });
       return NextResponse.json(
         { success: false, message: "Invalid payment signature" },
         { status: 400 }
       );
     }
 
-    // ALWAYS bind plan update to authenticated userId (never trust client-supplied userId)
-    const targetUserId = auth.userId;
-    const updatedUser = await updateUserPlan(targetUserId, planName, {
+    // Prevent cross-tenant order replay if order record exists
+    const orderDoc = await getRazorpayOrderRecord(razorpay_order_id);
+    if (orderDoc && orderDoc.userId && orderDoc.userId !== auth.userId) {
+      await logSecurityEvent({
+        type: "RAZORPAY_ORDER_IDOR_ATTEMPT",
+        severity: "CRITICAL",
+        userId: auth.userId,
+        email: auth.user?.email,
+        organizationId: auth.organizationId,
+        ip: auth.ip,
+        userAgent: auth.userAgent,
+        message: `User ${auth.userId} attempted to verify Razorpay order ${razorpay_order_id} belonging to another tenant.`
+      });
+      return NextResponse.json(
+        { success: false, message: "Order does not belong to authenticated account." },
+        { status: 403 }
+      );
+    }
+
+    const result = await settleRazorpayPayment({
       orderId: razorpay_order_id,
       paymentId: razorpay_payment_id,
       signature: razorpay_signature,
-      couponCode: couponCode || null,
-      originalAmount: Number(originalAmount) || 0,
-      discountAmount: Number(discountAmount) || 0,
-      amountPaid: Number(amountPaid) || 0,
-      billingCycle: billingCycle || "monthly",
-      status: "paid"
+      userId: auth.userId,
+      organizationId: auth.organizationId,
+      planName: orderDoc?.planName || planName,
+      billingCycle: orderDoc?.billingCycle || billingCycle || "monthly",
+      originalAmount: orderDoc?.originalAmount ?? originalAmount,
+      discountAmount: orderDoc?.discountAmount ?? discountAmount,
+      amountPaid: orderDoc?.finalAmount ?? amountPaid,
+      couponCode: orderDoc?.couponCode || couponCode || null,
+      paymentMethod: "Razorpay (Online Payment)",
+      source: "verify"
     });
-
-    if (couponCode) {
-      await incrementCouponUsage(couponCode);
-    }
-
-    try {
-      const userEmail = updatedUser?.email || auth.user?.email;
-      const userName = updatedUser?.name || auth.user?.name || "Valued Subscriber";
-      if (userEmail) {
-        const { sendInvoiceEmail } = await import("@/lib/email");
-        sendInvoiceEmail({
-          invoiceId: `INV-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
-          userName,
-          userEmail,
-          userId: targetUserId,
-          planName: planName || "Pro Unlimited Subscription",
-          originalAmount: Number(originalAmount) || 7999,
-          discountAmount: Number(discountAmount) || 0,
-          amountPaid: Number(amountPaid) || 1,
-          couponCode: couponCode || null,
-          paymentId: razorpay_payment_id,
-          orderId: razorpay_order_id,
-          paymentMethod: "Razorpay (Online Payment)",
-          billingCycle: billingCycle || "monthly",
-          createdAt: new Date().toISOString()
-        }).catch((err) => console.error("[Razorpay Verify] Background email error:", err?.message));
-      }
-    } catch (emailErr) {
-      console.error("[Razorpay Verify] Failed to dispatch welcome email:", emailErr?.message);
-    }
 
     return NextResponse.json({
       success: true,
       message: "Payment verified successfully",
-      plan: planName
+      plan: result.planName,
+      invoice: result.invoice || null,
+      alreadySettled: Boolean(result.alreadySettled)
     });
   } catch (error) {
-    console.error("Razorpay verification error:", error?.message);
+    console.error("Razorpay verification error:", error?.message || error);
     return NextResponse.json(
       { error: "Payment verification failed." },
       { status: 500 }

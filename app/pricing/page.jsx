@@ -83,7 +83,7 @@ export default function PricingPage() {
                   <th className="py-3 pr-4">Feature</th>
                   <th className="py-3 px-4">Starter</th>
                   <th className="py-3 px-4 text-[#059669]">Growth</th>
-                  <th className="py-3 pl-4 text-[#5145E5]">Pro Unlimited</th>
+                  <th className="py-3 pl-4 text-[#1D4ED8]">Pro Unlimited</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E9EAF3]">
@@ -94,7 +94,7 @@ export default function PricingPage() {
                       <td
                         key={i}
                         className={`py-3.5 px-4 ${
-                          i === 1 ? "font-semibold text-[#059669]" : i === 2 ? "font-semibold text-[#5145E5]" : "text-[#667085]"
+                          i === 1 ? "font-semibold text-[#059669]" : i === 2 ? "font-semibold text-[#1D4ED8]" : "text-[#667085]"
                         }`}
                       >
                         {val === true ? <Check className="w-4 h-4 text-[#10B981]" /> : val}

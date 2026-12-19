@@ -33,6 +33,7 @@ export async function POST(req) {
     return NextResponse.json(content);
   } catch (err) {
     console.error("Gemini Generation Error:", err);
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    const status = /not configured/i.test(err?.message || "") ? 503 : 500;
+    return NextResponse.json({ error: err.message }, { status });
   }
 }

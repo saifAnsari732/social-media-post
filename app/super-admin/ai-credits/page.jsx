@@ -23,7 +23,7 @@ export default function CreditsAdmin() {
     } catch(e) {setMessage(e.message);} finally {setBusy(false);}
   }
   return <main className="mx-auto max-w-3xl space-y-4 p-6">
-    <Link href="/super-admin" className="text-indigo-700 underline">Back to admin</Link>
+    <Link href="/super-admin" className="text-blue-700 underline">Back to admin</Link>
     <h1 className="text-2xl font-semibold">AI credit policy</h1>
     {message && <p role="status">{message}</p>}
     {data && <section className="rounded border p-4"><p>{data.period} · {data.used} credits used across workspaces</p>
@@ -34,7 +34,7 @@ export default function CreditsAdmin() {
       <div className="grid gap-3 sm:grid-cols-2">{Object.entries(AGENTS).map(([k,label])=><label key={k}>{label}
         <input type="number" min="1" max="1000" required className="block rounded border p-2" value={policy.costs[k]}
           onChange={e=>setPolicy({...policy,costs:{...policy.costs,[k]:Number(e.target.value)}})}/></label>)}</div>
-      <button disabled={busy} className="rounded bg-indigo-600 px-4 py-2 text-white">Save policy</button>
+      <button disabled={busy} className="rounded bg-blue-700 px-4 py-2 text-white">Save policy</button>
     </form>}
   </main>;
 }

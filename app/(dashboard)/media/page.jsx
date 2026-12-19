@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import { Folder, Upload, Image as ImageIcon, Video, FileText, Trash2, Download, Eye, Plus, LayoutGrid, List, Play, RefreshCw } from "lucide-react";
 import toast from "react-hot-toast";
-import { getStoredUser } from "@/lib/user";
+import { getCsrfToken, getStoredUser } from "@/lib/user";
 import MediaPreviewModal from "@/components/modals/MediaPreviewModal";
+import { MediaGridSkeleton } from "@/components/ui/Skeletons";
 
 export default function MediaPage() {
   const [activeTab, setActiveTab] = useState("All");
@@ -24,7 +25,8 @@ export default function MediaPage() {
       const user = getStoredUser();
       const url = forceFresh ? `/api/post?t=${Date.now()}` : "/api/post";
       const res = await fetch(url, {
-        headers: { "x-user-id": user?.userId || "" }
+        credentials: "include",
+        headers: user?.userId ? { "x-user-id": user.userId } : {}
       });
       const data = await res.json();
       const posts = data.posts || [];
@@ -84,15 +86,20 @@ export default function MediaPage() {
 
     try {
       // Step 1: Get ImageKit authentication parameters from backend
-      const authRes = await fetch("/api/upload/auth");
+      const authRes = await fetch("/api/upload/auth", { credentials: "include" });
       const authData = await authRes.json();
 
-      if (authData && authData.signature && authData.token) {
+      if (authRes.status === 503) {
+        toast.error(authData.error || "ImageKit storage credentials are not configured.");
+        return;
+      }
+
+      if (authRes.ok && authData && authData.signature && authData.token && authData.publicKey) {
         // Step 2: Upload DIRECTLY to ImageKit CDN (Bypasses Vercel 4.5MB limit completely!)
         const ikFormData = new FormData();
         ikFormData.append("file", file);
         ikFormData.append("fileName", (file.name || `media_${Date.now()}`).replace(/[^a-zA-Z0-9_.-]/g, "_"));
-        ikFormData.append("publicKey", authData.publicKey || "public_zA/OEOHQn+iEQFNIGyzHV7g3e+s=");
+        ikFormData.append("publicKey", authData.publicKey);
         ikFormData.append("signature", authData.signature);
         ikFormData.append("expire", String(authData.expire));
         ikFormData.append("token", authData.token);
@@ -124,6 +131,8 @@ export default function MediaPage() {
       formData.append("file", file);
       const res = await fetch("/api/upload", {
         method: "POST",
+        credentials: "include",
+        headers: { "X-CSRF-Token": getCsrfToken() },
         body: formData
       });
       const data = await res.json();
@@ -176,22 +185,22 @@ export default function MediaPage() {
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1 bg-white border border-slate-200/80 p-1 rounded-xl shadow-xs text-xs font-bold text-slate-600">
+          <div className="flex items-center gap-1 bg-white border border-[#E9EAF3] p-1 rounded-xl shadow-2xs text-xs font-bold text-[#667085]">
             <button
               onClick={() => setViewMode("Grid")}
-              className={`p-1.5 rounded-lg transition-all ${viewMode === "Grid" ? "bg-slate-900 text-white" : "hover:bg-slate-50"}`}
+              className={`p-1.5 rounded-lg transition-all cursor-pointer ${viewMode === "Grid" ? "bg-[#1D4ED8] text-white" : "hover:bg-[#F7F8FC]"}`}
             >
               <LayoutGrid className="w-4 h-4" />
             </button>
             <button
               onClick={() => setViewMode("List")}
-              className={`p-1.5 rounded-lg transition-all ${viewMode === "List" ? "bg-slate-900 text-white" : "hover:bg-slate-50"}`}
+              className={`p-1.5 rounded-lg transition-all cursor-pointer ${viewMode === "List" ? "bg-[#1D4ED8] text-white" : "hover:bg-[#F7F8FC]"}`}
             >
               <List className="w-4 h-4" />
             </button>
           </div>
 
-          <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#5145E5] text-white font-semibold text-xs shadow-sm hover:bg-[#4338CA] transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap">
+          <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1D4ED8] text-white font-semibold text-xs shadow-sm hover:bg-[#4338CA] transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap">
             {uploading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
             <span>{uploading ? "Uploading to ImageKit..." : "Upload Media to ImageKit"}</span>
             <input type="file" accept="image/*,video/*" className="hidden" onChange={handleUploadMedia} disabled={uploading} />
@@ -207,7 +216,7 @@ export default function MediaPage() {
             onClick={() => setActiveTab(tab)}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
               activeTab === tab
-                ? "bg-violet-50 text-violet-700 border border-violet-100 shadow-xs"
+                ? "bg-blue-50 text-blue-700 border border-blue-200 shadow-xs"
                 : "text-slate-500 hover:text-slate-900"
             }`}
           >
@@ -218,10 +227,7 @@ export default function MediaPage() {
 
       {/* Media Grid */}
       {loading ? (
-        <div className="py-12 text-center text-slate-500 space-y-2">
-          <RefreshCw className="w-6 h-6 animate-spin mx-auto text-violet-600" />
-          <p className="text-xs font-semibold">Loading ImageKit CDN media library...</p>
-        </div>
+        <MediaGridSkeleton count={8} />
       ) : filteredItems.length === 0 ? (
         <div className="py-12 text-center text-slate-400 space-y-2 border-2 border-dashed border-slate-200 rounded-2xl bg-white">
           <p className="text-xs font-semibold">No media found for this category.</p>
@@ -238,7 +244,7 @@ export default function MediaPage() {
                   <>
                     <video src={item.url} className="w-full h-full object-cover opacity-80" />
                     <div className="absolute inset-0 bg-black/30 flex items-center justify-center group-hover:bg-black/10 transition-colors">
-                      <div className="w-10 h-10 rounded-full bg-violet-600 text-white flex items-center justify-center shadow-md">
+                      <div className="w-10 h-10 rounded-full bg-blue-700 text-white flex items-center justify-center shadow-md">
                         <Play className="w-5 h-5 fill-white ml-0.5" />
                       </div>
                     </div>
@@ -260,7 +266,7 @@ export default function MediaPage() {
                 <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs font-bold">
                   <button 
                     onClick={() => handleUseInPost(item)}
-                    className="text-violet-600 hover:text-violet-700 font-bold hover:underline"
+                    className="text-blue-700 hover:text-blue-700 font-bold hover:underline"
                   >
                     Use in Post
                   </button>
@@ -284,7 +290,7 @@ export default function MediaPage() {
             <div key={item.id} className="p-4 flex items-center justify-between hover:bg-slate-50/50 transition-colors">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center font-bold text-xs text-slate-600 shrink-0">
-                  {item.type === "Image" ? <ImageIcon className="w-5 h-5 text-violet-600" /> : <Video className="w-5 h-5 text-pink-600" />}
+                  {item.type === "Image" ? <ImageIcon className="w-5 h-5 text-blue-700" /> : <Video className="w-5 h-5 text-pink-600" />}
                 </div>
                 <div className="min-w-0">
                   <h4 className="text-xs font-bold text-slate-900 truncate">{item.name}</h4>
@@ -292,7 +298,7 @@ export default function MediaPage() {
                 </div>
               </div>
               <div className="flex items-center gap-3 text-xs font-bold shrink-0">
-                <button onClick={() => handleUseInPost(item)} className="text-violet-600 hover:underline">Use in Post</button>
+                <button onClick={() => handleUseInPost(item)} className="text-blue-700 hover:underline">Use in Post</button>
                 <button 
                   onClick={() => {
                     setMediaItems(prev => prev.filter(i => i.id !== item.id));

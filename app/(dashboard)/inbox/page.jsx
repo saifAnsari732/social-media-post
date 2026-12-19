@@ -22,6 +22,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import { PlatformIcon } from "@/components/ui/SocialIcons";
+import { ListSkeleton } from "@/components/ui/Skeletons";
 import { checkPlanAccess, getStoredUser } from "@/lib/user";
 
 export default function InboxPage() {
@@ -309,10 +310,10 @@ export default function InboxPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-[#17172E] tracking-tight flex items-center gap-2.5">
-            <MessageCircle className="w-6 h-6 text-[#5145E5]" />
+            <MessageCircle className="w-6 h-6 text-[#1D4ED8]" />
             <span>Social Inbox</span>
             {unreadTotal > 0 && (
-              <span className="px-2.5 py-0.5 rounded-full bg-[#F1F0FF] text-[#5145E5] text-xs font-bold">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#EFF6FF] text-[#1D4ED8] text-xs font-bold">
                 {unreadTotal} Unread
               </span>
             )}
@@ -326,7 +327,7 @@ export default function InboxPage() {
           {process.env.NODE_ENV !== "production" && <button
             type="button"
             onClick={() => setSimOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#5145E5] hover:bg-[#4338CA] text-white text-xs font-semibold shadow-xs transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1D4ED8] hover:bg-[#4338CA] text-white text-xs font-semibold shadow-xs transition-all cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" /> Test Incoming DM
           </button>}
@@ -352,7 +353,7 @@ export default function InboxPage() {
                 placeholder="Search conversations..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-8 pr-3 py-2 bg-[#F7F8FC] border border-[#E9EAF3] rounded-xl text-xs text-[#17172E] focus:outline-none focus:bg-white focus:border-[#5145E5] transition-all placeholder:text-[#98A2B3]"
+                className="w-full pl-8 pr-3 py-2 bg-[#F7F8FC] border border-[#E9EAF3] rounded-xl text-xs text-[#17172E] focus:outline-none focus:bg-white focus:border-[#1D4ED8] transition-all placeholder:text-[#98A2B3]"
               />
             </div>
 
@@ -370,8 +371,8 @@ export default function InboxPage() {
                   onClick={() => setFilterTab(tab.id)}
                   className={`px-2.5 py-1 rounded-lg font-semibold text-[11px] transition-all cursor-pointer whitespace-nowrap ${
                     filterTab === tab.id
-                      ? "bg-[#5145E5] text-white"
-                      : "bg-[#F7F8FC] text-[#667085] hover:bg-[#F1F0FF] hover:text-[#5145E5]"
+                      ? "bg-[#1D4ED8] text-white"
+                      : "bg-[#F7F8FC] text-[#667085] hover:bg-[#EFF6FF] hover:text-[#1D4ED8]"
                   }`}
                 >
                   {tab.label}
@@ -382,10 +383,8 @@ export default function InboxPage() {
 
           <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
             {loading && conversations.length === 0 ? (
-              <div className="p-3 space-y-2.5">
-                {[1, 2, 3].map((i) => (
-                  <div key={i} className="h-16 bg-slate-200/60 rounded-xl animate-pulse" />
-                ))}
+              <div className="p-2">
+                <ListSkeleton rows={4} compact />
               </div>
             ) : filteredConversations.length === 0 ? (
               <div className="p-6 text-center text-xs text-[#667085] space-y-2">
@@ -405,13 +404,13 @@ export default function InboxPage() {
                     onClick={() => selectConversation(conv)}
                     className={`w-full text-left p-3 rounded-xl transition-all cursor-pointer border ${
                       isSelected
-                        ? "bg-white border-[#5145E5]/40 shadow-xs ring-1 ring-[#F1F0FF]"
+                        ? "bg-white border-[#1D4ED8]/40 shadow-xs ring-1 ring-[#EFF6FF]"
                         : "bg-transparent border-transparent hover:bg-white/80"
                     }`}
                   >
                     <div className="flex items-start gap-2.5">
                       <div className="relative shrink-0">
-                        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#5145E5] to-[#6D4AFF] text-white font-bold text-xs flex items-center justify-center">
+                        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#1D4ED8] to-[#1D4ED8] text-white font-bold text-xs flex items-center justify-center">
                           {getInitials(conv.participant?.name)}
                         </div>
                         <span className="absolute -bottom-0.5 -right-0.5 bg-white rounded-full p-0.5 shadow-xs">
@@ -438,7 +437,7 @@ export default function InboxPage() {
                             {lastMsg?.text || "No messages yet"}
                           </p>
                           {unread > 0 && (
-                            <span className="px-1.5 py-0.5 rounded-full bg-[#5145E5] text-white text-[10px] font-bold shrink-0">
+                            <span className="px-1.5 py-0.5 rounded-full bg-[#1D4ED8] text-white text-[10px] font-bold shrink-0">
                               {unread}
                             </span>
                           )}
@@ -460,7 +459,7 @@ export default function InboxPage() {
               <div className="px-4 py-3 border-b border-[#E9EAF3] flex items-center justify-between gap-3 bg-white shrink-0">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="relative shrink-0">
-                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#5145E5] to-[#6D4AFF] text-white font-bold text-xs flex items-center justify-center">
+                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#1D4ED8] to-[#1D4ED8] text-white font-bold text-xs flex items-center justify-center">
                       {getInitials(selectedConv.participant?.name)}
                     </div>
                     <span className="absolute -bottom-0.5 -right-0.5 bg-white rounded-full p-0.5">
@@ -492,7 +491,7 @@ export default function InboxPage() {
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
                       selectedConv.status === "resolved"
                         ? "bg-emerald-50 text-[#059669] border-emerald-200 hover:bg-emerald-100"
-                        : "bg-[#F7F8FC] text-[#17172E] border-[#E9EAF3] hover:bg-[#F1F0FF] hover:text-[#5145E5]"
+                        : "bg-[#F7F8FC] text-[#17172E] border-[#E9EAF3] hover:bg-[#EFF6FF] hover:text-[#1D4ED8]"
                     }`}
                   >
                     {selectedConv.status === "resolved" ? (
@@ -511,7 +510,7 @@ export default function InboxPage() {
                     onClick={() => setShowDetails((v) => !v)}
                     className={`p-2 rounded-xl border transition-colors cursor-pointer ${
                       showDetails
-                        ? "bg-[#F1F0FF] text-[#5145E5] border-[#5145E5]/30"
+                        ? "bg-[#EFF6FF] text-[#1D4ED8] border-[#1D4ED8]/30"
                         : "bg-white text-[#667085] border-[#E9EAF3] hover:text-[#17172E]"
                     }`}
                     title="Toggle customer details"
@@ -530,7 +529,7 @@ export default function InboxPage() {
                       <div
                         className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed shadow-2xs ${
                           isAgent
-                            ? "bg-[#5145E5] text-white rounded-br-sm"
+                            ? "bg-[#1D4ED8] text-white rounded-br-sm"
                             : "bg-white border border-[#E9EAF3] text-[#17172E] rounded-bl-sm"
                         }`}
                       >
@@ -566,7 +565,7 @@ export default function InboxPage() {
               <div className="p-3.5 border-t border-[#E9EAF3] bg-white space-y-2.5 shrink-0">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-[11px] font-semibold text-[#98A2B3] flex items-center gap-1 mr-1">
-                    <Zap className="w-3 h-3 text-[#5145E5]" /> Quick Replies:
+                    <Zap className="w-3 h-3 text-[#1D4ED8]" /> Quick Replies:
                   </span>
                   {[
                     { id: "thanks", label: "Thank you" },
@@ -578,7 +577,7 @@ export default function InboxPage() {
                       key={q.id}
                       type="button"
                       onClick={() => handleQuickReply(q.id)}
-                      className="px-2.5 py-1 rounded-lg bg-[#F7F8FC] hover:bg-[#F1F0FF] border border-[#E9EAF3] text-[11px] font-medium text-[#17172E] hover:text-[#5145E5] transition-colors cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-[#F7F8FC] hover:bg-[#EFF6FF] border border-[#E9EAF3] text-[11px] font-medium text-[#17172E] hover:text-[#1D4ED8] transition-colors cursor-pointer"
                     >
                       {q.label}
                     </button>
@@ -597,12 +596,12 @@ export default function InboxPage() {
                     placeholder={`Reply to ${selectedConv.participant?.name}...`}
                     value={replyText}
                     onChange={(e) => setReplyText(e.target.value)}
-                    className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-[#F7F8FC] border border-[#E9EAF3] text-xs sm:text-[13px] text-[#17172E] focus:outline-none focus:bg-white focus:border-[#5145E5] transition-all placeholder:text-[#98A2B3]"
+                    className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-[#F7F8FC] border border-[#E9EAF3] text-xs sm:text-[13px] text-[#17172E] focus:outline-none focus:bg-white focus:border-[#1D4ED8] transition-all placeholder:text-[#98A2B3]"
                   />
                   <button
                     type="submit"
                     disabled={sending || !replyText.trim()}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#5145E5] hover:bg-[#4338CA] disabled:opacity-50 text-white text-xs font-semibold shadow-xs transition-all cursor-pointer shrink-0"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#1D4ED8] hover:bg-[#4338CA] disabled:opacity-50 text-white text-xs font-semibold shadow-xs transition-all cursor-pointer shrink-0"
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>Send</span>
@@ -612,8 +611,8 @@ export default function InboxPage() {
             </>
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-[#667085] space-y-3">
-              <div className="w-14 h-14 rounded-2xl bg-[#F1F0FF] flex items-center justify-center">
-                <MessageCircle className="w-7 h-7 text-[#5145E5]" />
+              <div className="w-14 h-14 rounded-2xl bg-[#EFF6FF] flex items-center justify-center">
+                <MessageCircle className="w-7 h-7 text-[#1D4ED8]" />
               </div>
               <p className="text-sm font-bold text-[#17172E]">
                 {connectedChannelsCount === 0
@@ -634,7 +633,7 @@ export default function InboxPage() {
                 {connectedChannelsCount === 0 && (
                   <Link
                     href="/accounts"
-                    className="px-4 py-2 rounded-xl bg-[#5145E5] hover:bg-[#4338CA] text-white text-xs font-semibold no-underline transition-colors"
+                    className="px-4 py-2 rounded-xl bg-[#1D4ED8] hover:bg-[#4338CA] text-white text-xs font-semibold no-underline transition-colors"
                   >
                     Connect Social Channels →
                   </Link>
@@ -656,7 +655,7 @@ export default function InboxPage() {
           <div className="hidden lg:flex w-64 xl:w-72 border-l border-[#E9EAF3] bg-[#F7F8FC]/50 flex-col shrink-0 overflow-y-auto p-4 space-y-5">
             {/* Customer Profile */}
             <div className="text-center space-y-2 pb-4 border-b border-[#E9EAF3]">
-              <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[#5145E5] to-[#6D4AFF] text-white font-bold text-base flex items-center justify-center mx-auto shadow-sm">
+              <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[#1D4ED8] to-[#1D4ED8] text-white font-bold text-base flex items-center justify-center mx-auto shadow-sm">
                 {getInitials(selectedConv.participant?.name)}
               </div>
               <div>
@@ -672,7 +671,7 @@ export default function InboxPage() {
                   className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold capitalize ${
                     selectedConv.status === "resolved"
                       ? "bg-emerald-50 text-[#059669]"
-                      : "bg-[#F1F0FF] text-[#5145E5]"
+                      : "bg-[#EFF6FF] text-[#1D4ED8]"
                   }`}
                 >
                   {selectedConv.status || "open"}
@@ -683,12 +682,12 @@ export default function InboxPage() {
             {/* Assignee */}
             <div className="space-y-1.5">
               <label className="text-[11px] font-bold uppercase tracking-wider text-[#667085] flex items-center gap-1.5">
-                <UserCheck className="w-3.5 h-3.5 text-[#5145E5]" /> Assigned To
+                <UserCheck className="w-3.5 h-3.5 text-[#1D4ED8]" /> Assigned To
               </label>
               <select
                 value={selectedConv.assignedTo || "Unassigned"}
                 onChange={(e) => updateConvMeta({ assignedTo: e.target.value }, `Assigned to ${e.target.value}`)}
-                className="w-full px-3 py-2 rounded-xl bg-white border border-[#E9EAF3] text-xs font-medium text-[#17172E] focus:outline-none focus:border-[#5145E5]"
+                className="w-full px-3 py-2 rounded-xl bg-white border border-[#E9EAF3] text-xs font-medium text-[#17172E] focus:outline-none focus:border-[#1D4ED8]"
               >
                 <option value="Workspace Owner">Workspace Owner</option>
                 <option value="Support Team">Support Team</option>
@@ -700,13 +699,13 @@ export default function InboxPage() {
             {/* Tags */}
             <div className="space-y-2">
               <label className="text-[11px] font-bold uppercase tracking-wider text-[#667085] flex items-center gap-1.5">
-                <Tag className="w-3.5 h-3.5 text-[#5145E5]" /> Conversation Tags
+                <Tag className="w-3.5 h-3.5 text-[#1D4ED8]" /> Conversation Tags
               </label>
               <div className="flex flex-wrap gap-1.5">
                 {(selectedConv.tags || []).map((t) => (
                   <span
                     key={t}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#F1F0FF] text-[#5145E5] text-[11px] font-semibold"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#EFF6FF] text-[#1D4ED8] text-[11px] font-semibold"
                   >
                     {t}
                     <button
@@ -725,11 +724,11 @@ export default function InboxPage() {
                   value={newTagInput}
                   onChange={(e) => setNewTagInput(e.target.value)}
                   placeholder="Add tag (e.g. VIP)..."
-                  className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-white border border-[#E9EAF3] text-xs text-[#17172E] focus:outline-none focus:border-[#5145E5]"
+                  className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-white border border-[#E9EAF3] text-xs text-[#17172E] focus:outline-none focus:border-[#1D4ED8]"
                 />
                 <button
                   type="submit"
-                  className="px-2.5 py-1.5 rounded-lg bg-[#5145E5] text-white text-xs font-semibold cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-lg bg-[#1D4ED8] text-white text-xs font-semibold cursor-pointer"
                 >
                   Add
                 </button>
@@ -739,20 +738,20 @@ export default function InboxPage() {
             {/* Internal Notes */}
             <div className="space-y-2">
               <label className="text-[11px] font-bold uppercase tracking-wider text-[#667085] flex items-center gap-1.5">
-                <StickyNote className="w-3.5 h-3.5 text-[#5145E5]" /> Internal Notes
+                <StickyNote className="w-3.5 h-3.5 text-[#1D4ED8]" /> Internal Notes
               </label>
               <textarea
                 rows={4}
                 value={notesDraft}
                 onChange={(e) => setNotesDraft(e.target.value)}
                 placeholder="Private team notes about this lead..."
-                className="w-full p-2.5 rounded-xl bg-white border border-[#E9EAF3] text-xs text-[#17172E] focus:outline-none focus:border-[#5145E5] resize-none"
+                className="w-full p-2.5 rounded-xl bg-white border border-[#E9EAF3] text-xs text-[#17172E] focus:outline-none focus:border-[#1D4ED8] resize-none"
               />
               <button
                 type="button"
                 disabled={savingMeta}
                 onClick={() => updateConvMeta({ notes: notesDraft }, "Internal note saved")}
-                className="w-full py-2 rounded-xl bg-white hover:bg-[#F1F0FF] border border-[#E9EAF3] text-xs font-semibold text-[#5145E5] transition-colors cursor-pointer"
+                className="w-full py-2 rounded-xl bg-white hover:bg-[#EFF6FF] border border-[#E9EAF3] text-xs font-semibold text-[#1D4ED8] transition-colors cursor-pointer"
               >
                 {savingMeta ? "Saving..." : "Save Note"}
               </button>
@@ -805,7 +804,7 @@ export default function InboxPage() {
                   value={simText}
                   onChange={(e) => setSimText(e.target.value)}
                   placeholder='e.g. "Hi! Can you share the price and discount link?"'
-                  className="w-full p-3 rounded-xl border border-[#E9EAF3] text-xs text-[#17172E] focus:outline-none focus:border-[#5145E5]"
+                  className="w-full p-3 rounded-xl border border-[#E9EAF3] text-xs text-[#17172E] focus:outline-none focus:border-[#1D4ED8]"
                   required
                 />
               </div>
@@ -820,7 +819,7 @@ export default function InboxPage() {
                 <button
                   type="submit"
                   disabled={simLoading}
-                  className="px-4 py-2 rounded-xl bg-[#5145E5] hover:bg-[#4338CA] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 rounded-xl bg-[#1D4ED8] hover:bg-[#4338CA] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                 >
                   {simLoading ? "Processing..." : "Simulate DM"}
                 </button>

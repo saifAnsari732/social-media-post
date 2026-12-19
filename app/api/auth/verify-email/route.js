@@ -7,6 +7,7 @@ import {
   issueEmailVerificationToken
 } from "@/lib/security/emailVerification";
 import { isEmailConfigured, sendEmailVerificationEmail } from "@/lib/email";
+import { canUseFirebaseEmailOtp, consumeFirebaseEmailOtp } from "@/lib/firebaseOtp";
 
 async function getDb() {
   const client = await clientPromise;
@@ -79,6 +80,18 @@ export async function POST(req) {
 
       const result = await consumeEmailVerificationToken(db, token, { email: targetEmail, otp });
       if (!result.ok) {
+        if (token && canUseFirebaseEmailOtp()) {
+          const fbOtpRes = await consumeFirebaseEmailOtp(db, { token }).catch(() => ({ ok: false }));
+          if (fbOtpRes.ok) {
+            await logSecurityEvent({
+              type: "EMAIL_VERIFIED",
+              severity: "INFO",
+              email: fbOtpRes.email,
+              message: `Firebase email address verified via 1-click link for ${fbOtpRes.email}`
+            });
+            return NextResponse.json({ success: true, emailVerified: true, firebase: true });
+          }
+        }
         return NextResponse.json({ error: result.error }, { status: result.status });
       }
 

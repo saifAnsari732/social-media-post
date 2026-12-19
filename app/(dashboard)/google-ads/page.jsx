@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { TableSkeleton } from "@/components/ui/Skeletons";
 import {
   BarChart3,
   CheckCircle2,
@@ -113,7 +114,7 @@ export default function GoogleAdsPage() {
   const currencyCode = campaigns[0]?.customer?.currencyCode || "";
 
   const inputClass =
-    "mt-1.5 block w-full rounded-xl border border-[#DCE4F0] bg-[#F8FAFC] px-3.5 py-2.5 text-[13px] font-medium text-[#17172E] placeholder:text-[#98A2B3] focus:bg-white focus:border-[#5145E5] focus:outline-none transition-all";
+    "mt-1.5 block w-full rounded-xl border border-[#DCE4F0] bg-[#F8FAFC] px-3.5 py-2.5 text-[13px] font-medium text-[#17172E] placeholder:text-[#98A2B3] focus:bg-white focus:border-[#1D4ED8] focus:outline-none transition-all";
   const labelClass = "block text-xs font-semibold text-[#17172E]";
 
   return (
@@ -121,7 +122,7 @@ export default function GoogleAdsPage() {
       {/* 1. Hero Header Banner */}
       <header
         className="relative overflow-hidden rounded-2xl p-6 sm:p-7 text-white shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5"
-        style={{ background: "linear-gradient(110deg, #3025A8, #5145E5, #2563EB)" }}
+        style={{ background: "linear-gradient(110deg, #1E40AF, #1D4ED8, #2563EB)" }}
       >
         <div className="space-y-2 max-w-2xl">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-xs font-semibold text-white">
@@ -146,13 +147,13 @@ export default function GoogleAdsPage() {
           </Link>
 
           {accounts?.mode === "service_account" ? (
-            <span className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-semibold text-[#5145E5] shadow-sm whitespace-nowrap">
+            <span className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-semibold text-[#1D4ED8] shadow-sm whitespace-nowrap">
               <ShieldCheck className="w-4 h-4 text-[#16A36A]" />
               <span>Service account connected</span>
             </span>
           ) : (
             <a
-              className="inline-flex items-center gap-2 rounded-xl bg-white hover:bg-[#F1F0FF] px-5 py-2.5 text-[13px] font-semibold text-[#5145E5] shadow-sm no-underline transition-all whitespace-nowrap"
+              className="inline-flex items-center gap-2 rounded-xl bg-white hover:bg-[#EFF6FF] px-5 py-2.5 text-[13px] font-semibold text-[#1D4ED8] shadow-sm no-underline transition-all whitespace-nowrap"
               href="/api/google-ads/connect"
             >
               <Link2 className="w-4 h-4" />
@@ -237,7 +238,7 @@ export default function GoogleAdsPage() {
               type="button"
               disabled={writing}
               onClick={() => write("sync-leads")}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#DCE4F0] bg-[#F7F8FC] hover:bg-[#F1F0FF] hover:text-[#5145E5] px-4 py-2.5 text-xs font-semibold text-[#17172E] transition-all cursor-pointer disabled:opacity-50"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#DCE4F0] bg-[#F7F8FC] hover:bg-[#EFF6FF] hover:text-[#1D4ED8] px-4 py-2.5 text-xs font-semibold text-[#17172E] transition-all cursor-pointer disabled:opacity-50"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Import lead form submissions</span>
@@ -252,7 +253,7 @@ export default function GoogleAdsPage() {
               value: campaigns.length.toLocaleString(),
               sub: "Last 30 days",
               icon: Layers,
-              colorBg: "bg-[#F1F0FF] text-[#5145E5]"
+              colorBg: "bg-[#EFF6FF] text-[#1D4ED8]"
             },
             {
               label: "Impressions",
@@ -303,7 +304,7 @@ export default function GoogleAdsPage() {
         <section className="rounded-2xl border border-[#E9EAF3] bg-white p-5 sm:p-6 shadow-card space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E9EAF3] pb-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#F1F0FF] text-[#5145E5] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#1D4ED8] flex items-center justify-center shrink-0">
                 <Search className="w-5 h-5" />
               </div>
               <div>
@@ -432,7 +433,7 @@ export default function GoogleAdsPage() {
                 <input
                   type="checkbox"
                   name="confirmNonPolitical"
-                  className="w-4 h-4 rounded border-[#DCE4F0] text-[#5145E5] focus:ring-[#5145E5]"
+                  className="w-4 h-4 rounded border-[#DCE4F0] text-[#1D4ED8] focus:ring-[#1D4ED8]"
                   required
                 />
                 <span>No EU political advertising</span>
@@ -441,7 +442,7 @@ export default function GoogleAdsPage() {
               <button
                 type="submit"
                 disabled={writing}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#5145E5] hover:bg-[#4338CA] px-5 py-2.5 text-[13px] font-semibold text-white shadow-sm transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] hover:bg-[#4338CA] px-5 py-2.5 text-[13px] font-semibold text-white shadow-sm transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap"
               >
                 <Plus className="w-4 h-4" />
                 <span>{writing ? "Creating..." : "Create paused campaign"}</span>
@@ -455,18 +456,22 @@ export default function GoogleAdsPage() {
       <section className="rounded-2xl border border-[#E9EAF3] bg-white shadow-card overflow-hidden">
         <div className="px-5 py-4 border-b border-[#E9EAF3] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <BarChart3 className="w-4 h-4 text-[#5145E5]" />
+            <BarChart3 className="w-4 h-4 text-[#1D4ED8]" />
             <h2 className="text-base font-semibold text-[#17172E]">Campaign Performance</h2>
           </div>
           {loading && (
-            <span role="status" className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5145E5]">
+            <span role="status" className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1D4ED8]">
               <RefreshCw className="w-3.5 h-3.5 animate-spin" />
               Loading Google Ads…
             </span>
           )}
         </div>
 
-        {!loading && !error && selected && !campaigns.length ? (
+        {loading ? (
+          <div className="p-4">
+            <TableSkeleton rows={4} />
+          </div>
+        ) : !error && selected && !campaigns.length ? (
           <div className="p-10 text-center space-y-2">
             <BarChart3 className="w-8 h-8 text-[#98A2B3] mx-auto" />
             <p className="text-sm font-semibold text-[#17172E]">No campaigns returned for this period.</p>
@@ -481,7 +486,7 @@ export default function GoogleAdsPage() {
             {!accounts?.connected && accounts?.mode !== "service_account" && (
               <a
                 href="/api/google-ads/connect"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#5145E5] hover:bg-[#4338CA] px-5 py-2.5 text-xs font-semibold text-white shadow-sm no-underline transition-all"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#1D4ED8] hover:bg-[#4338CA] px-5 py-2.5 text-xs font-semibold text-white shadow-sm no-underline transition-all"
               >
                 <span>Connect Google Ads</span>
                 <ArrowRight className="w-3.5 h-3.5" />

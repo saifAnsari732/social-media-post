@@ -89,7 +89,7 @@ export default function FaqExplorer() {
 
   return (
     <>
-      <section className="bg-gradient-to-br from-white via-emerald-50/25 to-[#F1F0FF]/55 pt-10 pb-14 px-4 sm:px-6 border-b border-[#E9EAF3] text-center">
+      <section className="bg-gradient-to-br from-white via-emerald-50/25 to-[#EFF6FF]/55 pt-10 pb-14 px-4 sm:px-6 border-b border-[#E9EAF3] text-center">
         <div className="max-w-3xl mx-auto space-y-5">
           <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#E9EAF3] text-[#059669] text-xs font-bold uppercase tracking-wider shadow-2xs">
             <HelpCircle className="w-3.5 h-3.5 text-[#10B981]" /> Knowledge Base &amp; Help Center
@@ -112,7 +112,7 @@ export default function FaqExplorer() {
                 setOpenFaq(0);
               }}
               placeholder="Search answers (e.g. OAuth, Razorpay, Reels, DM rules)..."
-              className="w-full pl-11 pr-4 py-3 rounded-2xl bg-white border border-[#E9EAF3] text-sm text-[#17172E] placeholder:text-[#98A2B3] shadow-sm focus:outline-none focus:border-[#5145E5]"
+              className="w-full pl-11 pr-4 py-3 rounded-2xl bg-white border border-[#E9EAF3] text-sm text-[#17172E] placeholder:text-[#98A2B3] shadow-sm focus:outline-none focus:border-[#1D4ED8]"
             />
           </div>
         </div>
@@ -131,8 +131,8 @@ export default function FaqExplorer() {
               }}
               className={`px-4 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
                 activeCategory === cat
-                  ? "bg-[#5145E5] text-white border-[#5145E5] shadow-xs"
-                  : "bg-white text-[#667085] border-[#E9EAF3] hover:text-[#17172E] hover:bg-[#F1F0FF]/50"
+                  ? "bg-[#1D4ED8] text-white border-[#1D4ED8] shadow-xs"
+                  : "bg-white text-[#667085] border-[#E9EAF3] hover:text-[#17172E] hover:bg-[#EFF6FF]/50"
               }`}
             >
               {cat}
@@ -155,7 +155,7 @@ export default function FaqExplorer() {
                   className="w-full p-5 text-left flex items-center justify-between gap-4 font-bold text-sm text-[#17172E] cursor-pointer hover:bg-[#F7F8FC]/60 transition-colors"
                 >
                   <div className="space-y-1">
-                    <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-[#5145E5]">
+                    <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-[#1D4ED8]">
                       {faq.category}
                     </span>
                     <div className="pr-4">{faq.q}</div>
@@ -179,7 +179,7 @@ export default function FaqExplorer() {
         {/* Support Callout */}
         <div className="mt-8 rounded-3xl bg-white border border-[#E9EAF3] p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-2xs">
           <div className="flex items-start gap-4">
-            <div className="w-11 h-11 rounded-2xl bg-[#F1F0FF] text-[#5145E5] flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-[#EFF6FF] text-[#1D4ED8] flex items-center justify-center shrink-0">
               <MessageSquare className="w-5 h-5" />
             </div>
             <div>

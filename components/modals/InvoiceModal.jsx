@@ -43,7 +43,7 @@ export default function InvoiceModal({ invoice, isOpen, onClose }) {
         <div className="flex items-start justify-between border-b border-slate-200 pb-5">
           <div className="space-y-1">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-black text-sm shadow-xs">
+              <div className="w-8 h-8 rounded-xl bg-blue-700 text-white flex items-center justify-center font-black text-sm shadow-xs">
                 P
               </div>
               <span className="text-xl font-black tracking-tight text-slate-950">Postfly Technologies</span>
@@ -65,14 +65,14 @@ export default function InvoiceModal({ invoice, isOpen, onClose }) {
         </div>
 
         {/* Welcome Callout Banner inside Modal */}
-        <div className="p-4 rounded-2xl bg-indigo-50/80 border border-indigo-200/80 text-indigo-950 space-y-1">
+        <div className="p-4 rounded-2xl bg-blue-50/80 border border-blue-200/80 text-indigo-950 space-y-1">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-indigo-600 shrink-0" />
+            <ShieldCheck className="w-4 h-4 text-blue-700 shrink-0" />
             <h4 className="text-xs font-extrabold text-indigo-950 uppercase tracking-wide">
               Subscriber Welcome & Active Workspace
             </h4>
           </div>
-          <p className="text-xs text-indigo-900 leading-relaxed font-medium">
+          <p className="text-xs text-blue-800 leading-relaxed font-medium">
             Welcome <strong>{invoice.userName || invoice.user || "Subscriber"}</strong>! Your subscription for <strong>Postfly Social Automation Platform</strong> is verified and active across all connected channels (Facebook Pages, Instagram Business, Threads, YouTube Shorts, Twitter/X, LinkedIn, Pinterest & Meta Ads Manager).
           </p>
         </div>
@@ -107,7 +107,7 @@ export default function InvoiceModal({ invoice, isOpen, onClose }) {
             </div>
             <div className="space-y-1 text-slate-700">
               <div><span className="text-slate-400 font-sans">Platform:</span> <span className="font-sans font-bold text-slate-900">Postfly Automation</span></div>
-              <div><span className="text-slate-400 font-sans">Payment ID:</span> <span className="font-bold text-indigo-700">{invoice.paymentId || invoice.payId || "pay_verified"}</span></div>
+              <div><span className="text-slate-400 font-sans">Payment ID:</span> <span className="font-bold text-blue-700">{invoice.paymentId || invoice.payId || "pay_verified"}</span></div>
               <div><span className="text-slate-400 font-sans">Order ID:</span> <span className="text-slate-800">{invoice.orderId || "order_verified"}</span></div>
               <div><span className="text-slate-400 font-sans">Status:</span> <span className="text-emerald-700 font-bold font-sans">PAID</span></div>
               <div><span className="text-slate-400 font-sans">Date:</span> <span className="font-sans">{new Date(invoice.createdAt || Date.now()).toLocaleDateString("en-IN", { year: "numeric", month: "short", day: "numeric" })}</span></div>
@@ -146,9 +146,9 @@ export default function InvoiceModal({ invoice, isOpen, onClose }) {
                 </tr>
               )}
 
-              <tr className="bg-indigo-50/70 font-black text-slate-950 text-base">
+              <tr className="bg-blue-50/70 font-black text-slate-950 text-base">
                 <td className="p-4 text-indigo-950">Total Amount Charged</td>
-                <td className="p-4 text-right text-indigo-700 font-extrabold">₹{invoice.amountPaid !== undefined ? invoice.amountPaid : invoice.amount || 0}</td>
+                <td className="p-4 text-right text-blue-700 font-extrabold">₹{invoice.amountPaid !== undefined ? invoice.amountPaid : invoice.amount || 0}</td>
               </tr>
             </tbody>
           </table>

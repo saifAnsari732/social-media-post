@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import MetaLeadAdBuilder from "@/components/marketing/MetaLeadAdBuilder";
+import { TableSkeleton } from "@/components/ui/Skeletons";
 import {
   Megaphone,
   TrendingUp,
@@ -123,14 +124,14 @@ export default function MetaAdsPage() {
   const activeCount = campaigns.filter((c) => c.status === "ACTIVE").length;
 
   const inputClass =
-    "mt-1.5 block w-full rounded-xl border border-[#DCE4F0] bg-[#F8FAFC] px-3.5 py-2.5 pr-8 text-[13px] font-medium text-[#17172E] focus:bg-white focus:border-[#5145E5] focus:outline-none transition-all";
+    "mt-1.5 block w-full rounded-xl border border-[#DCE4F0] bg-[#F8FAFC] px-3.5 py-2.5 pr-8 text-[13px] font-medium text-[#17172E] focus:bg-white focus:border-[#1D4ED8] focus:outline-none transition-all";
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-6 font-sans">
       {/* 1. Hero Header Banner */}
       <header
         className="relative overflow-hidden rounded-2xl p-6 sm:p-7 text-white shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5"
-        style={{ background: "linear-gradient(110deg, #1E3A8A, #3B5BDB, #5145E5)" }}
+        style={{ background: "linear-gradient(110deg, #1E3A8A, #3B5BDB, #1D4ED8)" }}
       >
         <div className="space-y-2 max-w-2xl">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-xs font-semibold text-white/95">
@@ -155,7 +156,7 @@ export default function MetaAdsPage() {
           </Link>
           <a
             href="/api/auth/connect/meta_ads?returnTo=/ads"
-            className="inline-flex items-center gap-2 rounded-xl bg-white hover:bg-[#F1F0FF] px-5 py-2.5 text-[13px] font-semibold text-[#5145E5] shadow-sm no-underline transition-all whitespace-nowrap"
+            className="inline-flex items-center gap-2 rounded-xl bg-white hover:bg-[#EFF6FF] px-5 py-2.5 text-[13px] font-semibold text-[#1D4ED8] shadow-sm no-underline transition-all whitespace-nowrap"
           >
             <Link2 className="w-4 h-4" />
             <span>{accounts.length > 0 ? "Reconnect Meta Ads" : "Connect Meta Ads"}</span>
@@ -232,7 +233,7 @@ export default function MetaAdsPage() {
               value: campaigns.length.toLocaleString(),
               sub: `${activeCount} Active`,
               icon: Layers,
-              colorBg: "bg-[#F1F0FF] text-[#5145E5]"
+              colorBg: "bg-[#EFF6FF] text-[#1D4ED8]"
             },
             {
               label: "Campaign Spend",
@@ -278,7 +279,7 @@ export default function MetaAdsPage() {
       {/* Empty State when no ad account connected / selected */}
       {!selected && (
         <section className="rounded-2xl border border-dashed border-[#CBD5E1] bg-white p-8 sm:p-12 text-center space-y-4">
-          <div className="w-14 h-14 rounded-2xl bg-[#F1F0FF] text-[#5145E5] flex items-center justify-center mx-auto">
+          <div className="w-14 h-14 rounded-2xl bg-[#EFF6FF] text-[#1D4ED8] flex items-center justify-center mx-auto">
             <MetaLogo className="w-7 h-7" />
           </div>
           <div className="space-y-1.5 max-w-md mx-auto">
@@ -295,7 +296,7 @@ export default function MetaAdsPage() {
             <div className="pt-1">
               <a
                 href="/api/auth/connect/meta_ads?returnTo=/ads"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#5145E5] hover:bg-[#4338CA] px-5 py-2.5 text-xs font-semibold text-white shadow-sm no-underline transition-all"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#1D4ED8] hover:bg-[#4338CA] px-5 py-2.5 text-xs font-semibold text-white shadow-sm no-underline transition-all"
               >
                 <MetaLogo className="w-4 h-4" />
                 <span>Connect Meta Ad Account</span>
@@ -311,7 +312,7 @@ export default function MetaAdsPage() {
         <section className="rounded-2xl border border-[#E9EAF3] bg-white p-5 sm:p-6 shadow-card space-y-4">
           <div className="flex items-center justify-between border-b border-[#E9EAF3] pb-3.5">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-[#F1F0FF] text-[#5145E5] flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-[#EFF6FF] text-[#1D4ED8] flex items-center justify-center shrink-0">
                 <Target className="w-4 h-4" />
               </div>
               <div>
@@ -366,7 +367,7 @@ export default function MetaAdsPage() {
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#5145E5] hover:bg-[#4338CA] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1D4ED8] hover:bg-[#4338CA] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap"
               >
                 <Plus className="w-4 h-4" />
                 <span>Create paused campaign</span>
@@ -384,7 +385,7 @@ export default function MetaAdsPage() {
         <section className="rounded-2xl border border-[#E9EAF3] bg-white shadow-card overflow-hidden">
           <div className="px-5 py-4 border-b border-[#E9EAF3] flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-[#5145E5]" />
+              <BarChart3 className="w-4 h-4 text-[#1D4ED8]" />
               <h2 className="text-base font-semibold text-[#17172E]">Campaigns</h2>
             </div>
             <span className="text-xs font-medium text-[#667085]">
@@ -393,8 +394,8 @@ export default function MetaAdsPage() {
           </div>
 
           {loadingCampaigns ? (
-            <div className="p-8 text-center text-xs font-medium text-[#667085]">
-              Loading Meta campaigns...
+            <div className="p-4">
+              <TableSkeleton rows={4} />
             </div>
           ) : campaigns.length === 0 ? (
             <div className="p-10 text-center space-y-2">
@@ -445,7 +446,7 @@ export default function MetaAdsPage() {
                       <td className="py-3.5 px-4 text-right text-[#667085]">
                         {campaign.clicks != null ? Number(campaign.clicks).toLocaleString() : "—"}
                       </td>
-                      <td className="py-3.5 px-5 text-right font-semibold text-[#5145E5]">
+                      <td className="py-3.5 px-5 text-right font-semibold text-[#1D4ED8]">
                         {campaign.ctr || "—"}{campaign.roas ? ` · ${campaign.roas}` : ""}
                       </td>
                     </tr>

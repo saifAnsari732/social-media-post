@@ -11,7 +11,7 @@ import {
   isIpBlocked,
   logSecurityEvent
 } from "@/lib/security/rateLimit";
-import { isPlatformAdminRole } from "@/lib/security/rbac";
+import { getDashboardPathForRole, isPlatformAdminRole } from "@/lib/security/rbac";
 import { verifyTotpCode, verifyBackupCode } from "@/lib/security/totp";
 
 export async function POST(req) {
@@ -155,6 +155,7 @@ export async function POST(req) {
       message: mfaVerified ? "Login successful!" : "Password verified. Please enter your 6-digit MFA code.",
       mfaRequired: !mfaVerified,
       suspiciousLoginAlert: risk.suspicious ? risk.reasons : null,
+      redirectTo: getDashboardPathForRole(user.role),
       user
     });
 

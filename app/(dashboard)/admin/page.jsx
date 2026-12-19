@@ -607,7 +607,7 @@ export default function AdminPanelPage() {
         </p>
         <button
           onClick={() => window.location.href = "/dashboard"}
-          className="mt-6 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer"
+          className="mt-6 px-5 py-2.5 bg-blue-700 hover:bg-blue-800 text-white rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer"
         >
           Return to Workspace Dashboard
         </button>
@@ -621,7 +621,7 @@ export default function AdminPanelPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 text-[11px] font-black uppercase tracking-wider mb-2 shadow-2xs">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-200 text-[11px] font-black uppercase tracking-wider mb-2 shadow-2xs">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
             <span>ROOT SUPERADMIN CONSOLE // ADVANCED CONTROLS</span>
           </div>
@@ -643,12 +643,12 @@ export default function AdminPanelPage() {
             }}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 font-bold text-xs shadow-2xs hover:bg-slate-50 cursor-pointer transition-all"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-indigo-600 ${loading ? 'animate-spin' : ''}`} /> Sync All Systems
+            <RefreshCw className={`w-3.5 h-3.5 text-blue-700 ${loading ? 'animate-spin' : ''}`} /> Sync All Systems
           </button>
 
           <button
             onClick={() => setIsAddUserOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs shadow-indigo-600/20 transition-all cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs shadow-xs shadow-blue-700/20 transition-all cursor-pointer"
           >
             <UserPlus className="w-4 h-4" /> Provision New Tenant
           </button>
@@ -673,12 +673,12 @@ export default function AdminPanelPage() {
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs hover:shadow-xs transition-all">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total Tenants</span>
-            <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
+            <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center font-bold">
               <Users className="w-4 h-4" />
             </div>
           </div>
           <div className="text-3xl font-black text-slate-900 tracking-tight">{users.length}</div>
-          <span className="text-xs font-bold text-indigo-600 mt-2 inline-block">100% Verified in Database</span>
+          <span className="text-xs font-bold text-blue-700 mt-2 inline-block">100% Verified in Database</span>
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs hover:shadow-xs transition-all">
@@ -697,12 +697,12 @@ export default function AdminPanelPage() {
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs hover:shadow-xs transition-all">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Discount Coupons</span>
-            <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center font-bold">
+            <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center font-bold">
               <Tag className="w-4 h-4" />
             </div>
           </div>
           <div className="text-3xl font-black text-slate-900 tracking-tight">{coupons.length}</div>
-          <span className="text-xs font-bold text-purple-600 mt-2 inline-block">Active Promotional Offers</span>
+          <span className="text-xs font-bold text-blue-700 mt-2 inline-block">Active Promotional Offers</span>
         </div>
       </div>
 
@@ -718,11 +718,11 @@ export default function AdminPanelPage() {
         ].map((tab) => {
           const isActive = activeTab === tab.id;
           const colorMap = {
-            indigo: { activeBg: "bg-indigo-600", activeRing: "ring-indigo-200", iconBg: "bg-indigo-100 text-indigo-600" },
+            indigo: { activeBg: "bg-blue-700", activeRing: "ring-indigo-200", iconBg: "bg-blue-100 text-blue-700" },
             emerald: { activeBg: "bg-emerald-600", activeRing: "ring-emerald-200", iconBg: "bg-emerald-100 text-emerald-600" },
             amber: { activeBg: "bg-amber-500", activeRing: "ring-amber-200", iconBg: "bg-amber-100 text-amber-600" },
             teal: { activeBg: "bg-teal-600", activeRing: "ring-teal-200", iconBg: "bg-teal-100 text-teal-700" },
-            purple: { activeBg: "bg-purple-600", activeRing: "ring-purple-200", iconBg: "bg-purple-100 text-purple-600" },
+            purple: { activeBg: "bg-blue-700", activeRing: "ring-purple-200", iconBg: "bg-blue-100 text-blue-700" },
             rose: { activeBg: "bg-rose-600", activeRing: "ring-rose-200", iconBg: "bg-rose-100 text-rose-600" }
           };
           const c = colorMap[tab.color];
@@ -816,7 +816,7 @@ export default function AdminPanelPage() {
                         <td className="py-4 px-5">
                           <div className="flex items-center gap-3">
                             <div className="relative shrink-0">
-                              <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-indigo-600 to-violet-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">
+                              <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-blue-800 to-blue-700 text-white flex items-center justify-center font-bold text-xs shadow-xs">
                                 {(u.name || "U").slice(0, 2).toUpperCase()}
                               </div>
                               <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white" />
@@ -825,7 +825,7 @@ export default function AdminPanelPage() {
                               <div className="flex items-center gap-1.5">
                                 <h4 className="font-bold text-slate-950 truncate text-xs max-w-[180px]">{u.name}</h4>
                                 {isSuperAdmin && (
-                                  <span className="px-1.5 py-0.2 rounded bg-indigo-50 text-indigo-700 text-[9px] font-black border border-indigo-200">ADMIN</span>
+                                  <span className="px-1.5 py-0.2 rounded bg-blue-50 text-blue-700 text-[9px] font-black border border-blue-200">ADMIN</span>
                                 )}
                               </div>
                               <span className="text-[11px] text-slate-500 block truncate max-w-[180px]">{u.email}</span>
@@ -838,12 +838,12 @@ export default function AdminPanelPage() {
                             onClick={() => handleToggleRole(tenantId, u.role)}
                             className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border transition-all cursor-pointer ${
                               isSuperAdmin 
-                                ? "bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100 shadow-2xs" 
+                                ? "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100 shadow-2xs" 
                                 : "bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200"
                             }`}
                             title="Click to toggle role between Admin and User"
                           >
-                            {isSuperAdmin ? <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" /> : <User className="w-3.5 h-3.5 text-slate-500" />}
+                            {isSuperAdmin ? <ShieldCheck className="w-3.5 h-3.5 text-blue-700" /> : <User className="w-3.5 h-3.5 text-slate-500" />}
                             <span>{isSuperAdmin ? "Super Admin" : "User"}</span>
                           </button>
                         </td>
@@ -853,7 +853,7 @@ export default function AdminPanelPage() {
                             <select
                               value={u.plan || "5-Day Trial"}
                               onChange={(e) => handleUpdatePlan(tenantId, e.target.value)}
-                              className="w-full pl-3 pr-8 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 bg-slate-50/80 hover:bg-white hover:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100 transition-all cursor-pointer truncate appearance-none shadow-2xs"
+                              className="w-full pl-3 pr-8 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 bg-slate-50/80 hover:bg-white hover:border-blue-200 focus:outline-none focus:ring-2 focus:ring-indigo-100 transition-all cursor-pointer truncate appearance-none shadow-2xs"
                             >
                               <option value="5-Day Trial">5-Day Trial</option>
                               <option value="Starter">Starter (₹2,999)</option>
@@ -892,7 +892,7 @@ export default function AdminPanelPage() {
                           <div className="inline-flex items-center gap-2 justify-end">
                             <button
                               onClick={() => setInspectingUser(u)}
-                              className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                              className="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
                               title="Open full tenant control drawer"
                             >
                               <Eye className="w-3.5 h-3.5" />
@@ -915,9 +915,9 @@ export default function AdminPanelPage() {
                                       handleResetTrial(tenantId);
                                       setActionMenuOpenId(null);
                                     }}
-                                    className="w-full px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 flex items-center gap-2.5 transition-colors cursor-pointer"
+                                    className="w-full px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700 flex items-center gap-2.5 transition-colors cursor-pointer"
                                   >
-                                    <RotateCcw className="w-4 h-4 text-indigo-600" />
+                                    <RotateCcw className="w-4 h-4 text-blue-700" />
                                     <span>Reset 5-Day Timer</span>
                                   </button>
 
@@ -978,7 +978,7 @@ export default function AdminPanelPage() {
                 onClick={() => fetchTodayLogs()}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer"
               >
-                <RefreshCw className={`w-3.5 h-3.5 text-indigo-600 ${logsLoading ? 'animate-spin' : ''}`} /> Refresh Logs
+                <RefreshCw className={`w-3.5 h-3.5 text-blue-700 ${logsLoading ? 'animate-spin' : ''}`} /> Refresh Logs
               </button>
             </div>
           </div>
@@ -991,11 +991,11 @@ export default function AdminPanelPage() {
             </div>
             <div className="p-3 bg-white rounded-xl border border-slate-200 shadow-2xs">
               <span className="text-[10.5px] font-bold text-slate-500 uppercase block">Meta Webhooks</span>
-              <span className="text-xl font-black text-indigo-600">{todayStats.webhooksToday}</span>
+              <span className="text-xl font-black text-blue-700">{todayStats.webhooksToday}</span>
             </div>
             <div className="p-3 bg-white rounded-xl border border-slate-200 shadow-2xs">
               <span className="text-[10.5px] font-bold text-slate-500 uppercase block">Posts Published</span>
-              <span className="text-xl font-black text-violet-600">{todayStats.postsToday}</span>
+              <span className="text-xl font-black text-blue-700">{todayStats.postsToday}</span>
             </div>
             <div className="p-3 bg-white rounded-xl border border-slate-200 shadow-2xs">
               <span className="text-[10.5px] font-bold text-slate-500 uppercase block">Channels Sync</span>
@@ -1015,7 +1015,7 @@ export default function AdminPanelPage() {
                 onClick={() => setLogFilter(f)}
                 className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer capitalize ${
                   logFilter === f 
-                    ? "bg-indigo-600 text-white shadow-xs shadow-indigo-600/20" 
+                    ? "bg-blue-700 text-white shadow-xs shadow-blue-700/20" 
                     : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
                 }`}
               >
@@ -1045,8 +1045,8 @@ export default function AdminPanelPage() {
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                          log.type === "WEBHOOK" ? "bg-indigo-50 text-indigo-700 border-indigo-200" :
-                          log.type === "POST_PUBLISHED" ? "bg-violet-50 text-violet-700 border-violet-200" :
+                          log.type === "WEBHOOK" ? "bg-blue-50 text-blue-700 border-blue-200" :
+                          log.type === "POST_PUBLISHED" ? "bg-blue-50 text-blue-700 border-blue-200" :
                           log.type === "CHANNEL_CONNECTED" ? "bg-blue-50 text-blue-700 border-blue-200" :
                           "bg-emerald-50 text-emerald-700 border-emerald-200"
                         }`}>
@@ -1079,7 +1079,7 @@ export default function AdminPanelPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-3 gap-3">
             <div>
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-indigo-600" />
+                <CreditCard className="w-4 h-4 text-blue-700" />
                 <span>Live Subscription Transactions & Tax Invoices</span>
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">Live verified subscriber purchases with breakdown of original price, coupon discounts, net total, and tax invoices</p>
@@ -1109,14 +1109,14 @@ export default function AdminPanelPage() {
                 <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
                   {invoices.map((item, idx) => (
                     <tr key={idx} className="hover:bg-slate-50/50 transition-colors">
-                      <td className="p-3.5 font-mono font-bold text-indigo-700 text-[11px]">{item.invoiceId || `INV-2026-${idx+1}`}</td>
+                      <td className="p-3.5 font-mono font-bold text-blue-700 text-[11px]">{item.invoiceId || `INV-2026-${idx+1}`}</td>
                       <td className="p-3.5">
                         <div>
                           <span className="font-bold text-slate-950 block">{item.userName || item.user}</span>
                           <span className="text-[10.5px] text-slate-500 block">{item.userEmail || "user@example.com"}</span>
                         </div>
                       </td>
-                      <td className="p-3.5 font-semibold text-indigo-600">{item.planName || item.plan}</td>
+                      <td className="p-3.5 font-semibold text-blue-700">{item.planName || item.plan}</td>
                       <td className="p-3.5 text-slate-500 line-through font-medium">₹{item.originalAmount || item.amount || 0}</td>
                       <td className="p-3.5">
                         {item.discountAmount > 0 ? (
@@ -1133,7 +1133,7 @@ export default function AdminPanelPage() {
                       <td className="p-3.5 text-right">
                         <button
                           onClick={() => setSelectedInvoice(item)}
-                          className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-2xs transition-all cursor-pointer inline-flex items-center gap-1.5"
+                          className="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs shadow-2xs transition-all cursor-pointer inline-flex items-center gap-1.5"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>View Tax Invoice</span>
@@ -1162,7 +1162,7 @@ export default function AdminPanelPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
             <div>
               <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
-                <Tag className="w-5 h-5 text-indigo-600" /> Promotional Discount Coupons
+                <Tag className="w-5 h-5 text-blue-700" /> Promotional Discount Coupons
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
                 Create and manage discount codes that users apply during checkout to receive instant discounts on subscription plans.
@@ -1170,7 +1170,7 @@ export default function AdminPanelPage() {
             </div>
             <button
               onClick={() => setIsAddCouponOpen(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs shadow-indigo-600/20 transition-all cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs shadow-xs shadow-blue-700/20 transition-all cursor-pointer"
             >
               <UserPlus className="w-4 h-4" /> Create New Coupon
             </button>
@@ -1201,7 +1201,7 @@ export default function AdminPanelPage() {
                       <tr key={c.couponId || c.code} className="hover:bg-slate-50/60 transition-colors">
                         <td className="py-3.5 px-5">
                           <div className="flex items-center gap-2">
-                            <span className="font-mono font-black text-slate-950 px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs">
+                            <span className="font-mono font-black text-slate-950 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 text-xs">
                               {c.code}
                             </span>
                             <button
@@ -1209,7 +1209,7 @@ export default function AdminPanelPage() {
                                 navigator.clipboard.writeText(c.code);
                                 toast.success(`Code ${c.code} copied!`);
                               }}
-                              className="p-1 text-slate-400 hover:text-indigo-600 transition-colors cursor-pointer"
+                              className="p-1 text-slate-400 hover:text-blue-700 transition-colors cursor-pointer"
                               title="Copy code"
                             >
                               <Copy className="w-3.5 h-3.5" />
@@ -1267,7 +1267,7 @@ export default function AdminPanelPage() {
         <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-6">
           <div className="border-b border-slate-100 pb-4">
             <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
-              <Megaphone className="w-5 h-5 text-indigo-600" /> Global Announcement & System Controls
+              <Megaphone className="w-5 h-5 text-blue-700" /> Global Announcement & System Controls
             </h3>
             <p className="text-xs text-slate-500 mt-1">
               Broadcast live system notifications, promotion banners, and configure multi-tenant platform defaults.
@@ -1285,9 +1285,9 @@ export default function AdminPanelPage() {
                     ...systemSettings,
                     announcement: { ...systemSettings.announcement, enabled: e.target.checked }
                   })}
-                  className="rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                  className="rounded text-blue-700 focus:ring-blue-700 cursor-pointer"
                 />
-                <span className="text-[11px] text-indigo-600 font-semibold">(Banner Active)</span>
+                <span className="text-[11px] text-blue-700 font-semibold">(Banner Active)</span>
               </label>
               <input
                 type="text"
@@ -1297,7 +1297,7 @@ export default function AdminPanelPage() {
                   announcement: { ...systemSettings.announcement, message: e.target.value }
                 })}
                 placeholder="e.g. 🎉 Special Offer: Use coupon WELCOME50 at checkout to get 50% OFF!"
-                className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 font-medium focus:ring-2 focus:ring-indigo-100 focus:border-indigo-600"
+                className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 font-medium focus:ring-2 focus:ring-indigo-100 focus:border-blue-700"
               />
             </div>
 
@@ -1329,7 +1329,7 @@ export default function AdminPanelPage() {
               <button
                 type="submit"
                 disabled={settingsSaving}
-                className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs shadow-indigo-600/25 transition-all cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs shadow-xs shadow-blue-700/25 transition-all cursor-pointer"
               >
                 {settingsSaving ? "Saving..." : "Save System Announcement & Settings"}
               </button>
@@ -1359,27 +1359,27 @@ export default function AdminPanelPage() {
             <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">All-Time Scans</span>
-                <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
+                <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center font-bold">
                   <ShieldCheck className="w-4 h-4" />
                 </div>
               </div>
               <div className="text-3xl font-black text-slate-900 tracking-tight">
                 {aiScanStats?.allTimeTotal || 0}
               </div>
-              <span className="text-xs font-bold text-indigo-600 mt-2 inline-block">Total AI Scans Triggered</span>
+              <span className="text-xs font-bold text-blue-700 mt-2 inline-block">Total AI Scans Triggered</span>
             </div>
 
             <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Active Users</span>
-                <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center font-bold">
+                <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center font-bold">
                   <Users className="w-4 h-4" />
                 </div>
               </div>
               <div className="text-3xl font-black text-slate-900 tracking-tight">
                 {(aiScanStats?.userStats || []).filter(u => u.todayClicks > 0).length}
               </div>
-              <span className="text-xs font-bold text-purple-600 mt-2 inline-block">Creators Scanning Today</span>
+              <span className="text-xs font-bold text-blue-700 mt-2 inline-block">Creators Scanning Today</span>
             </div>
           </div>
 
@@ -1472,7 +1472,7 @@ export default function AdminPanelPage() {
           <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
-                <Tag className="w-4 h-4 text-indigo-600" /> Create Discount Coupon
+                <Tag className="w-4 h-4 text-blue-700" /> Create Discount Coupon
               </h3>
               <button
                 onClick={() => setIsAddCouponOpen(false)}
@@ -1564,7 +1564,7 @@ export default function AdminPanelPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold cursor-pointer"
                 >
                   Create Coupon
                 </button>
@@ -1582,7 +1582,7 @@ export default function AdminPanelPage() {
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-600 text-white flex items-center justify-center font-black text-sm shadow-xs">
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-blue-800 to-blue-700 text-white flex items-center justify-center font-black text-sm shadow-xs">
                   {(inspectingUser.name || "U").slice(0, 2).toUpperCase()}
                 </div>
                 <div>
@@ -1616,7 +1616,7 @@ export default function AdminPanelPage() {
               </div>
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
                 <span className="text-[10.5px] font-bold text-slate-400 uppercase block">Current Plan</span>
-                <span className="font-bold text-indigo-600 block mt-0.5 truncate">
+                <span className="font-bold text-blue-700 block mt-0.5 truncate">
                   {inspectingUser.plan || "5-Day Trial"}
                 </span>
               </div>
@@ -1656,7 +1656,7 @@ export default function AdminPanelPage() {
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => handleResetTrial(inspectingUser.userId || inspectingUser.id)}
-                      className="px-3 py-2 flex-1 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold transition-all cursor-pointer text-center"
+                      className="px-3 py-2 flex-1 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold transition-all cursor-pointer text-center"
                     >
                       Reset 5d
                     </button>
@@ -1668,7 +1668,7 @@ export default function AdminPanelPage() {
                     </button>
                     <button
                       onClick={() => handleExtendTrial(inspectingUser.userId || inspectingUser.id, 30)}
-                      className="px-3 py-2 flex-1 rounded-xl border border-purple-200 bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold transition-all cursor-pointer text-center"
+                      className="px-3 py-2 flex-1 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold transition-all cursor-pointer text-center"
                     >
                       +30 Days
                     </button>
@@ -1701,7 +1701,7 @@ export default function AdminPanelPage() {
                   <span className="font-bold text-slate-800 block">Impersonation & Workspace</span>
                   <button
                     onClick={() => handleImpersonate(inspectingUser)}
-                    className="w-full px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-xs shadow-indigo-600/20"
+                    className="w-full px-3 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-xs shadow-blue-700/20"
                   >
                     <ExternalLink className="w-3.5 h-3.5" /> Login & View Workspace As Tenant
                   </button>
@@ -1731,7 +1731,7 @@ export default function AdminPanelPage() {
           <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-base font-black text-slate-950 flex items-center gap-2">
-                <UserPlus className="w-4 h-4 text-indigo-600" /> Provision New Tenant
+                <UserPlus className="w-4 h-4 text-blue-700" /> Provision New Tenant
               </h3>
               <button
                 onClick={() => setIsAddUserOpen(false)}
@@ -1803,7 +1803,7 @@ export default function AdminPanelPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition-all shadow-xs cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold transition-all shadow-xs cursor-pointer"
                 >
                   Provision User Now
                 </button>
@@ -1822,7 +1822,7 @@ export default function AdminPanelPage() {
             <div className="flex items-start justify-between border-b border-slate-200 pb-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-black text-xs">
+                  <div className="w-7 h-7 rounded-lg bg-blue-700 text-white flex items-center justify-center font-black text-xs">
                     P
                   </div>
                   <span className="text-lg font-black tracking-tight text-slate-950">Postfly Technologies</span>
@@ -1880,9 +1880,9 @@ export default function AdminPanelPage() {
                       <td className="p-3 text-right font-bold text-amber-700">-₹{selectedInvoice.discountAmount}</td>
                     </tr>
                   )}
-                  <tr className="bg-indigo-50/60 font-black text-slate-950 text-sm">
+                  <tr className="bg-blue-50/60 font-black text-slate-950 text-sm">
                     <td className="p-3.5">Total Amount Charged</td>
-                    <td className="p-3.5 text-right text-indigo-700">₹{selectedInvoice.amountPaid || selectedInvoice.amount || 1599}</td>
+                    <td className="p-3.5 text-right text-blue-700">₹{selectedInvoice.amountPaid || selectedInvoice.amount || 1599}</td>
                   </tr>
                 </tbody>
               </table>
@@ -1902,7 +1902,7 @@ export default function AdminPanelPage() {
                 </button>
                 <button
                   onClick={() => setSelectedInvoice(null)}
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer shadow-xs shadow-indigo-600/20"
+                  className="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold cursor-pointer shadow-xs shadow-blue-700/20"
                 >
                   Close
                 </button>

@@ -28,7 +28,7 @@ export default function BrandLogo({
       <div
         className={`${iconBox} shrink-0 flex items-center justify-center shadow-sm`}
         style={{
-          background: "linear-gradient(135deg, #5145E5 0%, #6D4AFF 60%, #8B5CF6 100%)"
+          background: "linear-gradient(135deg, #1E40AF 0%, #1D4ED8 60%, #2563EB 100%)"
         }}
       >
         <svg
@@ -43,7 +43,7 @@ export default function BrandLogo({
           />
           <path
             d="M10 14.7L20.5 4.2"
-            stroke="#3025A8"
+            stroke="#1E40AF"
             strokeWidth="1.6"
             strokeLinecap="round"
           />
@@ -54,10 +54,10 @@ export default function BrandLogo({
         <div className="flex flex-col leading-none">
           <span
             className={`${textSize} font-extrabold tracking-tight leading-none ${
-              dark ? "text-white" : "text-[#17172E]"
+              dark ? "text-white" : "text-[#0F172A]"
             }`}
           >
-            Post<span className="text-[#5145E5]">flyr</span>
+            Post<span className="text-blue-700">flyr</span>
           </span>
           {showTagline && (
             <span className="text-[10px] font-medium text-[#98A2B3] tracking-wide mt-1 whitespace-nowrap">

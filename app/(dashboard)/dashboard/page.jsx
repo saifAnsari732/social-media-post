@@ -574,8 +574,8 @@ export default function DashboardPage() {
         {/* Executive Header - Clean Light Theme */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-slate-200">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 text-[11px] font-extrabold tracking-wider mb-2 shadow-2xs">
-              <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-200 text-[11px] font-extrabold tracking-wider mb-2 shadow-2xs">
+              <ShieldCheck className="w-3.5 h-3.5 text-blue-700" />
               <span>SUPER ADMIN COMMAND CENTER // SYSTEM TELEMETRY</span>
             </div>
             <h1 className="text-2xl lg:text-3xl font-black text-slate-950 tracking-tight">
@@ -589,7 +589,7 @@ export default function DashboardPage() {
           <div className="flex items-center gap-2.5 flex-wrap">
             <button
               onClick={() => setIsAddUserOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs shadow-indigo-600/20 transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow-xs shadow-blue-700/20 transition-all cursor-pointer"
             >
               <UserPlus className="w-4 h-4" />
               <span>+ Add New Tenant</span>
@@ -603,7 +603,7 @@ export default function DashboardPage() {
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all shadow-2xs cursor-pointer"
               title="Refresh statistics"
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-indigo-600 ${isAdminLoading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 text-blue-700 ${isAdminLoading ? 'animate-spin' : ''}`} />
               <span>Sync Telemetry</span>
             </button>
           </div>
@@ -633,7 +633,7 @@ export default function DashboardPage() {
             <div>
               <div className="flex items-center justify-between mb-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Active Tenants</span>
-                <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
+                <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center font-bold">
                   <Users className="w-4 h-4" />
                 </div>
               </div>
@@ -641,8 +641,8 @@ export default function DashboardPage() {
                 {adminStats.totalUsers || adminUsers.length}
               </div>
             </div>
-            <div className="flex items-center gap-1.5 mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-indigo-600 font-bold">
-              <span className="w-1.5 h-1.5 rounded-full bg-indigo-600"></span> 100% Verified
+            <div className="flex items-center gap-1.5 mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-blue-700 font-bold">
+              <span className="w-1.5 h-1.5 rounded-full bg-blue-700"></span> 100% Verified
             </div>
           </div>
 
@@ -669,7 +669,7 @@ export default function DashboardPage() {
             <div>
               <div className="flex items-center justify-between mb-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Cross-Tenant Posts</span>
-                <div className="w-8 h-8 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center font-bold">
+                <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center font-bold">
                   <Send className="w-4 h-4" />
                 </div>
               </div>
@@ -752,11 +752,11 @@ export default function DashboardPage() {
                       </td>
                       <td className="py-2.5 px-4">
                         <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-                          (log.type || "").includes("AUTH") ? "bg-purple-50 text-purple-700 border-purple-200" :
+                          (log.type || "").includes("AUTH") ? "bg-blue-50 text-blue-700 border-blue-200" :
                           (log.type || "").includes("PAYMENT") ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
                           (log.type || "").includes("COUPON") ? "bg-amber-50 text-amber-700 border-amber-200" :
                           (log.type || "").includes("TENANT") ? "bg-blue-50 text-blue-700 border-blue-200" :
-                          "bg-indigo-50 text-indigo-700 border-indigo-200"
+                          "bg-blue-50 text-blue-700 border-blue-200"
                         }`}>
                           {log.type || "SYSTEM"}
                         </span>
@@ -797,10 +797,10 @@ export default function DashboardPage() {
           ].map(tab => {
             const isActive = adminActiveTab === tab.id;
             const colorMap = {
-              indigo: { activeBg: "bg-indigo-600", activeRing: "ring-indigo-200", iconBg: "bg-indigo-100 text-indigo-600", badgeBg: "bg-indigo-100 text-indigo-700" },
+              indigo: { activeBg: "bg-blue-700", activeRing: "ring-indigo-200", iconBg: "bg-blue-100 text-blue-700", badgeBg: "bg-blue-100 text-blue-700" },
               emerald: { activeBg: "bg-emerald-600", activeRing: "ring-emerald-200", iconBg: "bg-emerald-100 text-emerald-600", badgeBg: "bg-emerald-100 text-emerald-700" },
               amber: { activeBg: "bg-amber-500", activeRing: "ring-amber-200", iconBg: "bg-amber-100 text-amber-600", badgeBg: "bg-amber-100 text-amber-700" },
-              purple: { activeBg: "bg-purple-600", activeRing: "ring-purple-200", iconBg: "bg-purple-100 text-purple-600", badgeBg: "bg-purple-100 text-purple-700" },
+              purple: { activeBg: "bg-blue-700", activeRing: "ring-purple-200", iconBg: "bg-blue-100 text-blue-700", badgeBg: "bg-blue-100 text-blue-700" },
               rose: { activeBg: "bg-rose-600", activeRing: "ring-rose-200", iconBg: "bg-rose-100 text-rose-600", badgeBg: "bg-rose-100 text-rose-700" }
             };
             const c = colorMap[tab.color];
@@ -848,7 +848,7 @@ export default function DashboardPage() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
                 <div className="flex items-center gap-2 mb-1">
-                  <Users className="w-4 h-4 text-indigo-600" />
+                  <Users className="w-4 h-4 text-blue-700" />
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Tenants</span>
                 </div>
                 <span className="text-xl font-black text-slate-950">{adminUsers.length}</span>
@@ -909,7 +909,7 @@ export default function DashboardPage() {
                 </button>
                 <button
                   onClick={() => setIsAddUserOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-2xs cursor-pointer transition-all"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs shadow-2xs cursor-pointer transition-all"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Tenant</span>
@@ -942,7 +942,7 @@ export default function DashboardPage() {
                           <td className="py-3.5 px-5">
                             <div className="flex items-center gap-3">
                               <div className="relative">
-                                <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-600 to-violet-600 text-white font-bold flex items-center justify-center text-xs shrink-0">
+                                <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-800 to-blue-700 text-white font-bold flex items-center justify-center text-xs shrink-0">
                                   {(u.name || "U").slice(0, 2).toUpperCase()}
                                 </div>
                                 <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white"></span>
@@ -956,7 +956,7 @@ export default function DashboardPage() {
                           <td className="py-3.5 px-4">
                             <span className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border ${
                               isSaif
-                                ? "bg-indigo-50 text-indigo-700 border-indigo-200" 
+                                ? "bg-blue-50 text-blue-700 border-blue-200" 
                                 : "bg-slate-100 text-slate-700 border-slate-200"
                             }`}>
                               {isSaif ? "🛡️ Super Admin" : "User"}
@@ -966,7 +966,7 @@ export default function DashboardPage() {
                             <select
                               value={u.plan || "5-Day Trial"}
                               onChange={(e) => handleAdminPlanChange(u.userId || u.id, e.target.value)}
-                              className="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-900 bg-white hover:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100 cursor-pointer shadow-2xs"
+                              className="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-900 bg-white hover:border-blue-700 focus:outline-none focus:ring-2 focus:ring-indigo-100 cursor-pointer shadow-2xs"
                             >
                               <option value="5-Day Trial">5-Day Trial</option>
                               <option value="Starter">Starter (₹2,999)</option>
@@ -996,7 +996,7 @@ export default function DashboardPage() {
                               {/* Inspect Button */}
                               <button
                                 onClick={() => setInspectingUser(u)}
-                                className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-2xs transition-all cursor-pointer flex items-center gap-1.5"
+                                className="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs shadow-2xs transition-all cursor-pointer flex items-center gap-1.5"
                                 title="Inspect full tenant drawer"
                               >
                                 <Eye className="w-3.5 h-3.5" />
@@ -1035,9 +1035,9 @@ export default function DashboardPage() {
                                           setActionMenuOpenId(null);
                                           handleImpersonate(u);
                                         }}
-                                        className="w-full px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-purple-50 hover:text-purple-700 flex items-center gap-2.5 transition-colors cursor-pointer"
+                                        className="w-full px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700 flex items-center gap-2.5 transition-colors cursor-pointer"
                                       >
-                                        <ArrowUpRight className="w-4 h-4 text-purple-600" />
+                                        <ArrowUpRight className="w-4 h-4 text-blue-700" />
                                         <span>Login As (Workspace)</span>
                                       </button>
 
@@ -1114,10 +1114,10 @@ export default function DashboardPage() {
               </div>
               <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
                 <div className="flex items-center gap-2 mb-1">
-                  <Receipt className="w-4 h-4 text-indigo-600" />
+                  <Receipt className="w-4 h-4 text-blue-700" />
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Paid Invoices</span>
                 </div>
-                <span className="text-xl font-black text-indigo-700">{adminInvoices.length}</span>
+                <span className="text-xl font-black text-blue-700">{adminInvoices.length}</span>
               </div>
               <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
                 <div className="flex items-center gap-2 mb-1">
@@ -1143,7 +1143,7 @@ export default function DashboardPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
                 <div>
                   <h3 className="text-base font-bold text-slate-950 flex items-center gap-2">
-                    <CreditCard className="w-4 h-4 text-indigo-600" />
+                    <CreditCard className="w-4 h-4 text-blue-700" />
                     <span>Live Subscription Transactions & Tax Invoices</span>
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">Verified subscriber purchases with breakdown of original price, coupon discounts, net total, and downloadable tax invoices</p>
@@ -1194,14 +1194,14 @@ export default function DashboardPage() {
                     <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
                       {adminInvoices.map((item, idx) => (
                         <tr key={idx} className="hover:bg-slate-50/50 transition-colors">
-                          <td className="p-3.5 font-mono font-bold text-indigo-700 text-[11px]">{item.invoiceId || `INV-2026-${idx+1}`}</td>
+                          <td className="p-3.5 font-mono font-bold text-blue-700 text-[11px]">{item.invoiceId || `INV-2026-${idx+1}`}</td>
                           <td className="p-3.5">
                             <div>
                               <span className="font-bold text-slate-950 block">{item.userName || item.user}</span>
                               <span className="text-[10.5px] text-slate-500 block">{item.userEmail || "user@example.com"}</span>
                             </div>
                           </td>
-                          <td className="p-3.5 font-semibold text-indigo-600">{item.planName || item.plan}</td>
+                          <td className="p-3.5 font-semibold text-blue-700">{item.planName || item.plan}</td>
                           <td className="p-3.5 text-slate-500 line-through font-medium">₹{item.originalAmount || item.amount || 0}</td>
                           <td className="p-3.5">
                             {item.discountAmount > 0 ? (
@@ -1218,7 +1218,7 @@ export default function DashboardPage() {
                           <td className="p-3.5 text-right">
                             <button
                               onClick={() => setSelectedInvoice(item)}
-                              className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-2xs transition-all cursor-pointer inline-flex items-center gap-1.5"
+                              className="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs shadow-2xs transition-all cursor-pointer inline-flex items-center gap-1.5"
                             >
                               <Eye className="w-3.5 h-3.5" />
                               <span>View Tax Invoice</span>
@@ -1263,10 +1263,10 @@ export default function DashboardPage() {
               </div>
               <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
                 <div className="flex items-center gap-2 mb-1">
-                  <TrendingUp className="w-4 h-4 text-indigo-600" />
+                  <TrendingUp className="w-4 h-4 text-blue-700" />
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Times Redeemed</span>
                 </div>
-                <span className="text-xl font-black text-indigo-700">
+                <span className="text-xl font-black text-blue-700">
                   {adminCoupons.reduce((sum, c) => sum + (c.usedCount || 0), 0)}
                 </span>
               </div>
@@ -1284,7 +1284,7 @@ export default function DashboardPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
               <div>
                 <h3 className="text-base font-bold text-slate-950 flex items-center gap-2">
-                  <Tag className="w-4 h-4 text-indigo-600" />
+                  <Tag className="w-4 h-4 text-blue-700" />
                   <span>Discount & Promotional Coupon Engine</span>
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -1314,7 +1314,7 @@ export default function DashboardPage() {
                 </button>
                 <button
                   onClick={() => setIsAddCouponOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs shadow-indigo-600/20 transition-all cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs shadow-xs shadow-blue-700/20 transition-all cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Create New Coupon</span>
@@ -1350,7 +1350,7 @@ export default function DashboardPage() {
                         <tr key={c.couponId || c.code} className="hover:bg-slate-50/60 transition-colors">
                           <td className="py-3.5 px-5">
                             <div className="flex items-center gap-2">
-                              <span className="font-mono font-black text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-lg text-xs">
+                              <span className="font-mono font-black text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-lg text-xs">
                                 {c.code}
                               </span>
                               <button
@@ -1418,17 +1418,17 @@ export default function DashboardPage() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
                 <div className="flex items-center gap-2 mb-1">
-                  <Activity className="w-4 h-4 text-purple-600" />
+                  <Activity className="w-4 h-4 text-blue-700" />
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Telemetry</span>
                 </div>
                 <span className="text-xl font-black text-slate-950">{todayLogs.length}</span>
               </div>
               <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
                 <div className="flex items-center gap-2 mb-1">
-                  <ShieldCheck className="w-4 h-4 text-indigo-600" />
+                  <ShieldCheck className="w-4 h-4 text-blue-700" />
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Auth Events</span>
                 </div>
-                <span className="text-xl font-black text-indigo-700">
+                <span className="text-xl font-black text-blue-700">
                   {todayLogs.filter(l => (l.type || '').toUpperCase().includes('AUTH')).length}
                 </span>
               </div>
@@ -1455,7 +1455,7 @@ export default function DashboardPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
               <div>
                 <h3 className="text-base font-bold text-slate-950 flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-purple-600" />
+                  <Activity className="w-4 h-4 text-blue-700" />
                   <span>Operational Audit Trail & System Telemetry</span>
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -1515,7 +1515,7 @@ export default function DashboardPage() {
                   onClick={() => setLogFilter(f.id)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                     logFilter === f.id
-                      ? "bg-purple-600 text-white shadow-xs"
+                      ? "bg-blue-700 text-white shadow-xs"
                       : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
                   }`}
                 >
@@ -1564,9 +1564,9 @@ export default function DashboardPage() {
                             <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                               (log.type || "").includes("PAYMENT") ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
                               (log.type || "").includes("COUPON") ? "bg-amber-50 text-amber-700 border-amber-200" :
-                              (log.type || "").includes("AUTH") ? "bg-purple-50 text-purple-700 border-purple-200" :
+                              (log.type || "").includes("AUTH") ? "bg-blue-50 text-blue-700 border-blue-200" :
                               (log.type || "").includes("TENANT") ? "bg-blue-50 text-blue-700 border-blue-200" :
-                              "bg-indigo-50 text-indigo-700 border-indigo-200"
+                              "bg-blue-50 text-blue-700 border-blue-200"
                             }`}>
                               {log.type || "SYSTEM"}
                             </span>
@@ -1635,7 +1635,7 @@ export default function DashboardPage() {
                         enabled: e.target.checked
                       }
                     })}
-                    className="w-5 h-5 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500 cursor-pointer"
+                    className="w-5 h-5 text-blue-700 rounded border-slate-300 focus:ring-blue-700 cursor-pointer"
                   />
                   <div>
                     <label htmlFor="enableAnnouncement" className="text-xs font-bold text-slate-900 cursor-pointer block">
@@ -1672,7 +1672,7 @@ export default function DashboardPage() {
                         })}
                         className={`p-3 rounded-xl border text-left cursor-pointer transition-all ${
                           isSelected
-                            ? "border-indigo-600 bg-indigo-50/60 ring-2 ring-indigo-200"
+                            ? "border-blue-700 bg-blue-50/60 ring-2 ring-indigo-200"
                             : "border-slate-200 bg-white hover:bg-slate-50"
                         }`}
                       >
@@ -1704,7 +1704,7 @@ export default function DashboardPage() {
                           message: tpl
                         }
                       })}
-                      className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border border-slate-200 transition-all text-left cursor-pointer"
+                      className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 border border-slate-200 transition-all text-left cursor-pointer"
                     >
                       {tpl.slice(0, 48)}...
                     </button>
@@ -1726,7 +1726,7 @@ export default function DashboardPage() {
                     }
                   })}
                   placeholder="Type your global announcement text..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-indigo-600 font-medium shadow-2xs"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-blue-700 font-medium shadow-2xs"
                 />
               </div>
 
@@ -1736,13 +1736,13 @@ export default function DashboardPage() {
                 {(() => {
                   const annType = systemSettings?.announcement?.type || "promo";
                   const themeMap = {
-                    promo: "bg-indigo-50 border-indigo-200 text-indigo-950",
+                    promo: "bg-blue-50 border-blue-200 text-indigo-950",
                     info: "bg-blue-50 border-blue-200 text-blue-950",
                     warning: "bg-amber-50 border-amber-200 text-amber-950",
                     alert: "bg-rose-50 border-rose-200 text-rose-950"
                   };
                   const iconColorMap = {
-                    promo: "text-indigo-600",
+                    promo: "text-blue-700",
                     info: "text-blue-600",
                     warning: "text-amber-600",
                     alert: "text-rose-600"
@@ -1777,7 +1777,7 @@ export default function DashboardPage() {
                     toast.error("Failed to save broadcast");
                   }
                 }}
-                className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs shadow-indigo-600/20 transition-all cursor-pointer inline-flex items-center gap-2"
+                className="px-6 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs shadow-xs shadow-blue-700/20 transition-all cursor-pointer inline-flex items-center gap-2"
               >
                 <Megaphone className="w-3.5 h-3.5" />
                 <span>Save & Broadcast System Alert</span>
@@ -1792,7 +1792,7 @@ export default function DashboardPage() {
             <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                  <UserPlus className="w-4 h-4 text-indigo-600" /> Provision New Tenant Account
+                  <UserPlus className="w-4 h-4 text-blue-700" /> Provision New Tenant Account
                 </h3>
                 <button
                   onClick={() => setIsAddUserOpen(false)}
@@ -1811,7 +1811,7 @@ export default function DashboardPage() {
                     required
                     value={newUserForm.name}
                     onChange={e => setNewUserForm({ ...newUserForm, name: e.target.value })}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-slate-800 font-medium focus:outline-none focus:border-indigo-600"
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-slate-800 font-medium focus:outline-none focus:border-blue-700"
                   />
                 </div>
 
@@ -1823,7 +1823,7 @@ export default function DashboardPage() {
                     required
                     value={newUserForm.email}
                     onChange={e => setNewUserForm({ ...newUserForm, email: e.target.value })}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-slate-800 font-medium focus:outline-none focus:border-indigo-600"
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-slate-800 font-medium focus:outline-none focus:border-blue-700"
                   />
                 </div>
 
@@ -1833,7 +1833,7 @@ export default function DashboardPage() {
                     <select
                       value={newUserForm.plan}
                       onChange={e => setNewUserForm({ ...newUserForm, plan: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-bold focus:outline-none focus:border-indigo-600 cursor-pointer"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-bold focus:outline-none focus:border-blue-700 cursor-pointer"
                     >
                       <option value="5-Day Trial">5-Day Trial</option>
                       <option value="Starter">Starter (₹2,999)</option>
@@ -1847,7 +1847,7 @@ export default function DashboardPage() {
                     <select
                       value={newUserForm.role}
                       onChange={e => setNewUserForm({ ...newUserForm, role: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-bold focus:outline-none focus:border-indigo-600 cursor-pointer"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-bold focus:outline-none focus:border-blue-700 cursor-pointer"
                     >
                       <option value="user">Standard User</option>
                       <option value="admin">Super Admin</option>
@@ -1865,7 +1865,7 @@ export default function DashboardPage() {
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer shadow-xs shadow-indigo-600/20"
+                    className="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold cursor-pointer shadow-xs shadow-blue-700/20"
                   >
                     Create & Activate Tenant
                   </button>
@@ -1881,7 +1881,7 @@ export default function DashboardPage() {
             <div className="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-6 shadow-xl space-y-5">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-600 to-violet-600 text-white font-black flex items-center justify-center text-sm shrink-0">
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-800 to-blue-700 text-white font-black flex items-center justify-center text-sm shrink-0">
                     {(inspectingUser.name || "U").slice(0, 2).toUpperCase()}
                   </div>
                   <div>
@@ -1898,8 +1898,8 @@ export default function DashboardPage() {
               </div>
 
               <div className="grid grid-cols-3 gap-3 text-center">
-                <div className="p-3 rounded-xl bg-indigo-50/70 border border-indigo-100">
-                  <span className="text-[10px] uppercase font-bold text-indigo-600 block">Current Plan</span>
+                <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200">
+                  <span className="text-[10px] uppercase font-bold text-blue-700 block">Current Plan</span>
                   <span className="text-xs font-black text-slate-900 block truncate">{inspectingUser.plan || "5-Day Trial"}</span>
                 </div>
                 <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-100">
@@ -1951,7 +1951,7 @@ export default function DashboardPage() {
 
                 <button
                   onClick={() => handleImpersonate(inspectingUser)}
-                  className="w-full px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer shadow-xs shadow-indigo-600/20 flex items-center justify-center gap-2 transition-all"
+                  className="w-full px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold cursor-pointer shadow-xs shadow-blue-700/20 flex items-center justify-center gap-2 transition-all"
                 >
                   <ArrowUpRight className="w-4 h-4" />
                   <span>Impersonate & Inspect Workspace</span>
@@ -1984,7 +1984,7 @@ export default function DashboardPage() {
               <div className="flex items-start justify-between border-b border-slate-200 pb-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-black text-xs">
+                    <div className="w-7 h-7 rounded-lg bg-blue-700 text-white flex items-center justify-center font-black text-xs">
                       P
                     </div>
                     <span className="text-lg font-black tracking-tight text-slate-950">Postfly Technologies</span>
@@ -2042,9 +2042,9 @@ export default function DashboardPage() {
                         <td className="p-3 text-right font-bold text-amber-700">-₹{selectedInvoice.discountAmount}</td>
                       </tr>
                     )}
-                    <tr className="bg-indigo-50/60 font-black text-slate-950 text-sm">
+                    <tr className="bg-blue-50/60 font-black text-slate-950 text-sm">
                       <td className="p-3.5">Total Amount Charged</td>
-                      <td className="p-3.5 text-right text-indigo-700">₹{selectedInvoice.amountPaid || selectedInvoice.amount || 1599}</td>
+                      <td className="p-3.5 text-right text-blue-700">₹{selectedInvoice.amountPaid || selectedInvoice.amount || 1599}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -2064,7 +2064,7 @@ export default function DashboardPage() {
                   </button>
                   <button
                     onClick={() => setSelectedInvoice(null)}
-                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer shadow-xs shadow-indigo-600/20"
+                    className="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold cursor-pointer shadow-xs shadow-blue-700/20"
                   >
                     Close
                   </button>
@@ -2081,7 +2081,7 @@ export default function DashboardPage() {
             <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                  <Tag className="w-4 h-4 text-indigo-600" /> Create Promotional Coupon
+                  <Tag className="w-4 h-4 text-blue-700" /> Create Promotional Coupon
                 </h3>
                 <button
                   onClick={() => setIsAddCouponOpen(false)}
@@ -2100,7 +2100,7 @@ export default function DashboardPage() {
                     required
                     value={newCouponForm.code}
                     onChange={e => setNewCouponForm({ ...newCouponForm, code: e.target.value.toUpperCase() })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-mono font-bold uppercase focus:outline-none focus:border-indigo-600"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-mono font-bold uppercase focus:outline-none focus:border-blue-700"
                   />
                 </div>
 
@@ -2110,7 +2110,7 @@ export default function DashboardPage() {
                     <select
                       value={newCouponForm.type}
                       onChange={e => setNewCouponForm({ ...newCouponForm, type: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-bold focus:outline-none focus:border-indigo-600 cursor-pointer"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-bold focus:outline-none focus:border-blue-700 cursor-pointer"
                     >
                       <option value="percentage">Percentage (% OFF)</option>
                       <option value="fixed">Flat Amount (₹ OFF)</option>
@@ -2126,7 +2126,7 @@ export default function DashboardPage() {
                       required
                       value={newCouponForm.value}
                       onChange={e => setNewCouponForm({ ...newCouponForm, value: Number(e.target.value) })}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-bold focus:outline-none focus:border-indigo-600"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-bold focus:outline-none focus:border-blue-700"
                     />
                   </div>
                 </div>
@@ -2139,7 +2139,7 @@ export default function DashboardPage() {
                       min="0"
                       value={newCouponForm.minAmount}
                       onChange={e => setNewCouponForm({ ...newCouponForm, minAmount: Number(e.target.value) })}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-medium focus:outline-none focus:border-indigo-600"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-medium focus:outline-none focus:border-blue-700"
                     />
                   </div>
                   <div>
@@ -2149,7 +2149,7 @@ export default function DashboardPage() {
                       min="1"
                       value={newCouponForm.maxUses}
                       onChange={e => setNewCouponForm({ ...newCouponForm, maxUses: Number(e.target.value) })}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-medium focus:outline-none focus:border-indigo-600"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-medium focus:outline-none focus:border-blue-700"
                     />
                   </div>
                 </div>
@@ -2161,7 +2161,7 @@ export default function DashboardPage() {
                     placeholder="e.g. Special festive 30% discount for all creators"
                     value={newCouponForm.description}
                     onChange={e => setNewCouponForm({ ...newCouponForm, description: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-medium focus:outline-none focus:border-indigo-600"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-medium focus:outline-none focus:border-blue-700"
                   />
                 </div>
 
@@ -2175,7 +2175,7 @@ export default function DashboardPage() {
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer shadow-xs shadow-indigo-600/20"
+                    className="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold cursor-pointer shadow-xs shadow-blue-700/20"
                   >
                     Save & Activate Coupon
                   </button>
@@ -2196,48 +2196,45 @@ export default function DashboardPage() {
   const todayDay = nowDate.getDate();
 
   return (
-    <div className="space-y-6 max-w-[1440px] mx-auto font-sans">
-      {/* 1. Welcome Banner (Reference Purple Gradient) */}
-      <div
-        className="relative overflow-hidden rounded-2xl p-6 sm:p-7 text-white shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-5"
-        style={{ background: "linear-gradient(110deg, #3025A8, #6548EE, #5688F7)" }}
-      >
-        <div className="relative z-10 space-y-1.5 max-w-xl">
-          <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-white">
-            Welcome back, {businessName || (user.name ? user.name.split(" ")[0] : "User")}! 👋
+    <div className="space-y-5 max-w-[1440px] mx-auto font-sans">
+      {/* 1. Compact Welcome Header (Clean White SaaS Header + Blue-700 CTA) */}
+      <div className="rounded-2xl border border-slate-200 bg-white px-6 py-4 sm:py-5 shadow-2xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div className="space-y-1 max-w-xl">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+            Welcome back, {businessName || (user.name ? user.name.split(" ")[0] : "User")}!
           </h1>
-          <p className="text-xs sm:text-sm text-white/85 font-normal">
-            Let&apos;s create something amazing today and grow your brand across all channels.
+          <p className="text-[13px] text-slate-500">
+            Manage scheduled content, live inbox replies, and channel performance in one workspace.
           </p>
         </div>
 
-        <div className="relative z-10 flex flex-wrap items-center gap-3 shrink-0">
-          <div className="hidden sm:flex items-center -space-x-1.5 mr-2">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="hidden sm:flex items-center -space-x-1.5 mr-1">
             {connectedPlatforms.slice(0,5).map((plat) => (
               <div
                 key={plat}
-                className="w-9 h-9 rounded-full bg-white p-1.5 shadow-md ring-2 ring-white/30 flex items-center justify-center"
+                className="w-8 h-8 rounded-full bg-white p-1.5 shadow-2xs ring-2 ring-slate-100 border border-slate-200 flex items-center justify-center"
               >
                 <PlatformIcon platform={plat} className="w-full h-full" />
               </div>
             ))}
           </div>
 
-          <Link href="#marketing-overview" className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold border border-white/25 transition-all">
-            Marketing insights <ArrowRight className="w-3.5 h-3.5"/>
+          <Link href="#marketing-overview" className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold border border-slate-200 transition-colors no-underline">
+            Insights <ArrowRight className="w-3.5 h-3.5 text-slate-500"/>
           </Link>
           <button
             onClick={() => loadDashboardData(user.userId)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold border border-white/25 transition-all cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold border border-slate-200 transition-colors cursor-pointer whitespace-nowrap"
             title="Sync dashboard data"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`w-3.5 h-3.5 text-slate-500 ${isLoading ? "animate-spin" : ""}`} />
             <span>Sync</span>
           </button>
 
           <Link
             href="/publisher"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-[#F1F0FF] text-[#5145E5] text-[13px] font-semibold shadow-sm transition-all no-underline whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-[13px] font-semibold shadow-2xs transition-colors no-underline whitespace-nowrap"
           >
             <span>Create New Post</span>
             <ArrowRight className="w-4 h-4 stroke-[2.2]" />
@@ -2250,14 +2247,14 @@ export default function DashboardPage() {
         {/* Card 1: Connected Channels */}
         <div className="rounded-2xl border border-[#E9EAF3] bg-white p-5 shadow-card hover:shadow-card-hover transition-all flex flex-col justify-between">
           <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
               <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
                 <Users className="w-5 h-5" />
               </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-medium text-[#667085]">Connected Channels</span>
-                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${stats.accounts > 0 ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center flex-wrap gap-1.5">
+                  <span className="text-xs font-medium text-[#667085] truncate">Connected Channels</span>
+                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 whitespace-nowrap ${stats.accounts > 0 ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
                     <span className={`w-1.5 h-1.5 rounded-full ${stats.accounts > 0 ? "bg-emerald-600" : "bg-slate-400"}`} /> {stats.accounts > 0 ? "Active" : "Disconnected"}
                   </span>
                 </div>
@@ -2277,7 +2274,7 @@ export default function DashboardPage() {
             <Link
               href="/accounts"
               aria-label="Manage Connected Channels"
-              className="w-7 h-7 rounded-full bg-[#F7F8FC] hover:bg-[#F1F0FF] text-[#667085] hover:text-[#5145E5] flex items-center justify-center transition-colors"
+              className="w-7 h-7 rounded-full bg-[#F7F8FC] hover:bg-[#EFF6FF] text-[#667085] hover:text-[#1D4ED8] flex items-center justify-center transition-colors"
             >
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
@@ -2288,7 +2285,7 @@ export default function DashboardPage() {
         <div className="rounded-2xl border border-[#E9EAF3] bg-white p-5 shadow-card hover:shadow-card-hover transition-all flex flex-col justify-between">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-[#F1F0FF] text-[#5145E5] flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-xl bg-[#EFF6FF] text-[#1D4ED8] flex items-center justify-center shrink-0">
                 <FileText className="w-5 h-5" />
               </div>
               <div>
@@ -2304,7 +2301,7 @@ export default function DashboardPage() {
             <Link
               href="/posts"
               aria-label="View Published Content"
-              className="w-7 h-7 rounded-full bg-[#F7F8FC] hover:bg-[#F1F0FF] text-[#667085] hover:text-[#5145E5] flex items-center justify-center transition-colors"
+              className="w-7 h-7 rounded-full bg-[#F7F8FC] hover:bg-[#EFF6FF] text-[#667085] hover:text-[#1D4ED8] flex items-center justify-center transition-colors"
             >
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
@@ -2331,7 +2328,7 @@ export default function DashboardPage() {
             <Link
               href="/analytics"
               aria-label="View Engagement Analytics"
-              className="w-7 h-7 rounded-full bg-[#F7F8FC] hover:bg-[#F1F0FF] text-[#667085] hover:text-[#5145E5] flex items-center justify-center transition-colors"
+              className="w-7 h-7 rounded-full bg-[#F7F8FC] hover:bg-[#EFF6FF] text-[#667085] hover:text-[#1D4ED8] flex items-center justify-center transition-colors"
             >
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
@@ -2358,7 +2355,7 @@ export default function DashboardPage() {
             <Link
               href="/analytics"
               aria-label="View Reach Analytics"
-              className="w-7 h-7 rounded-full bg-[#F7F8FC] hover:bg-[#F1F0FF] text-[#667085] hover:text-[#5145E5] flex items-center justify-center transition-colors"
+              className="w-7 h-7 rounded-full bg-[#F7F8FC] hover:bg-[#EFF6FF] text-[#667085] hover:text-[#1D4ED8] flex items-center justify-center transition-colors"
             >
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
@@ -2373,7 +2370,7 @@ export default function DashboardPage() {
         <div className="xl:col-span-7 rounded-2xl border border-[#E9EAF3] bg-white p-6 shadow-card flex flex-col justify-between space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-[#5145E5]" />
+              <BarChart3 className="w-4 h-4 text-[#1D4ED8]" />
               <h2 className="text-[17px] font-semibold text-[#17172E] tracking-tight">Performance Overview</h2>
             </div>
             <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#F7F8FC] border border-[#E9EAF3] text-xs font-medium">
@@ -2381,7 +2378,7 @@ export default function DashboardPage() {
                 <span
                   key={r}
                   className={`px-2.5 py-1 rounded-lg ${
-                    i === 1 ? "bg-[#F1F0FF] text-[#5145E5] font-semibold" : "text-[#667085]"
+                    i === 1 ? "bg-[#EFF6FF] text-[#1D4ED8] font-semibold" : "text-[#667085]"
                   }`}
                 >
                   {r}
@@ -2393,7 +2390,7 @@ export default function DashboardPage() {
           {/* 4 Sub-Metric Strip */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
-              { label: "Reach", val: stats.totalReachFormatted, icon: Eye, bg: "bg-[#F1F0FF] text-[#5145E5]" },
+              { label: "Reach", val: stats.totalReachFormatted, icon: Eye, bg: "bg-[#EFF6FF] text-[#1D4ED8]" },
               { label: "Engagement", val: stats.totalEngagementFormatted, icon: TrendingUp, bg: "bg-blue-50 text-blue-600" },
               { label: "Posts", val: String(stats.publishedCount), icon: Send, bg: "bg-emerald-50 text-[#16A36A]" },
               { label: "Rules", val: String(stats.rules), icon: Zap, bg: "bg-amber-50 text-[#F59E0B]" }
@@ -2414,7 +2411,7 @@ export default function DashboardPage() {
           <div className="space-y-2">
             <div className="flex items-center justify-center gap-5 text-[11px] font-medium text-[#667085]">
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-[#6D4AFF]" /> Reach
+                <span className="w-2 h-2 rounded-full bg-[#1D4ED8]" /> Reach
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-[#3B82F6]" /> Engagement
@@ -2424,8 +2421,8 @@ export default function DashboardPage() {
               <svg viewBox="0 0 600 150" className="w-full h-full" preserveAspectRatio="none">
                 <defs>
                   <linearGradient id="pfReachFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#6D4AFF" stopOpacity="0.22" />
-                    <stop offset="100%" stopColor="#6D4AFF" stopOpacity="0.01" />
+                    <stop offset="0%" stopColor="#1D4ED8" stopOpacity="0.22" />
+                    <stop offset="100%" stopColor="#1D4ED8" stopOpacity="0.01" />
                   </linearGradient>
                   <linearGradient id="pfEngFill" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.18" />
@@ -2442,7 +2439,7 @@ export default function DashboardPage() {
                 <path
                   d="M 0 120 C 75 95, 120 60, 180 78 C 240 96, 300 45, 370 55 C 440 65, 510 35, 600 22"
                   fill="none"
-                  stroke="#6D4AFF"
+                  stroke="#1D4ED8"
                   strokeWidth="2.5"
                 />
                 <path
@@ -2464,14 +2461,14 @@ export default function DashboardPage() {
         <div className="xl:col-span-5 rounded-2xl border border-[#E9EAF3] bg-white p-6 shadow-card flex flex-col justify-between space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-[#5145E5]" />
+              <Calendar className="w-4 h-4 text-[#1D4ED8]" />
               <h2 className="text-[17px] font-semibold text-[#17172E] tracking-tight">Content Calendar</h2>
             </div>
             <div className="flex items-center gap-2">
               <span className="text-xs font-medium text-[#667085]">{currentMonthLabel}</span>
               <Link
                 href="/publisher"
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#5145E5] hover:bg-[#4338CA] text-white text-xs font-semibold no-underline whitespace-nowrap"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#1D4ED8] hover:bg-[#4338CA] text-white text-xs font-semibold no-underline whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" /> Create Post
               </Link>
@@ -2501,13 +2498,13 @@ export default function DashboardPage() {
                   href="/calendar"
                   className={`py-1.5 rounded-xl flex flex-col items-center justify-center no-underline transition-colors ${
                     isToday
-                      ? "bg-[#5145E5] text-white font-bold shadow-xs"
-                      : "text-[#17172E] hover:bg-[#F1F0FF] font-medium"
+                      ? "bg-[#1D4ED8] text-white font-bold shadow-xs"
+                      : "text-[#17172E] hover:bg-[#EFF6FF] font-medium"
                   }`}
                 >
                   <span>{day}</span>
                   {hasPost && (
-                    <span className={`w-1.5 h-1.5 rounded-full mt-0.5 ${isToday ? "bg-white" : "bg-[#6D4AFF]"}`} />
+                    <span className={`w-1.5 h-1.5 rounded-full mt-0.5 ${isToday ? "bg-white" : "bg-[#1D4ED8]"}`} />
                   )}
                 </Link>
               );
@@ -2522,10 +2519,10 @@ export default function DashboardPage() {
         <div className="xl:col-span-5 rounded-2xl border border-[#E9EAF3] bg-white p-6 shadow-card space-y-4">
           <div className="flex items-center justify-between border-b border-[#E9EAF3] pb-3">
             <div className="flex items-center gap-2">
-              <Send className="w-4 h-4 text-[#5145E5]" />
+              <Send className="w-4 h-4 text-[#1D4ED8]" />
               <h2 className="text-[16px] font-semibold text-[#17172E]">Recent Posts</h2>
             </div>
-            <Link href="/posts" className="text-xs font-semibold text-[#5145E5] hover:underline no-underline whitespace-nowrap">
+            <Link href="/posts" className="text-xs font-semibold text-[#1D4ED8] hover:underline no-underline whitespace-nowrap">
               View All →
             </Link>
           </div>
@@ -2538,7 +2535,7 @@ export default function DashboardPage() {
                   className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#F7F8FC] border border-[#E9EAF3] hover:border-[#CBC7FE] transition-colors"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-[#F1F0FF] text-[#5145E5] flex items-center justify-center shrink-0 overflow-hidden">
+                    <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#1D4ED8] flex items-center justify-center shrink-0 overflow-hidden">
                       <PlatformIcon platform={p.channel || "instagram"} className="w-6 h-6" />
                     </div>
                     <div className="min-w-0">
@@ -2564,7 +2561,7 @@ export default function DashboardPage() {
                 <p className="text-xs text-[#667085]">No posts published yet.</p>
                 <Link
                   href="/publisher"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#5145E5] hover:underline no-underline"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#1D4ED8] hover:underline no-underline"
                 >
                   Create your first post →
                 </Link>
@@ -2577,17 +2574,17 @@ export default function DashboardPage() {
         <div className="xl:col-span-4 rounded-2xl border border-[#E9EAF3] bg-white p-6 shadow-card space-y-4">
           <div className="flex items-center justify-between border-b border-[#E9EAF3] pb-3">
             <div className="flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-[#5145E5]" />
+              <BarChart3 className="w-4 h-4 text-[#1D4ED8]" />
               <h2 className="text-[16px] font-semibold text-[#17172E]">Top Social Platforms</h2>
             </div>
-            <Link href="/analytics" className="text-xs font-semibold text-[#5145E5] hover:underline no-underline whitespace-nowrap">
+            <Link href="/analytics" className="text-xs font-semibold text-[#1D4ED8] hover:underline no-underline whitespace-nowrap">
               View Details →
             </Link>
           </div>
 
           <div className="space-y-3.5">
             {[
-              { name: "Instagram", pct: 85, color: "bg-[#6D4AFF]" },
+              { name: "Instagram", pct: 85, color: "bg-[#1D4ED8]" },
               { name: "Facebook", pct: 72, color: "bg-[#3B82F6]" },
               { name: "YouTube", pct: 64, color: "bg-[#EF4444]" },
               { name: "LinkedIn", pct: 48, color: "bg-[#0A66C2]" },
@@ -2596,7 +2593,7 @@ export default function DashboardPage() {
               <div key={plat.name} className="flex items-center gap-3 text-xs">
                 <PlatformIcon platform={plat.name.toLowerCase()} className="w-6 h-6 shrink-0" />
                 <span className="w-20 font-semibold text-[#17172E] truncate">{plat.label || plat.name}</span>
-                <div className="flex-1 h-2 bg-[#F1F0FF] rounded-full overflow-hidden">
+                <div className="flex-1 h-2 bg-[#EFF6FF] rounded-full overflow-hidden">
                   <div style={{ width: `${plat.pct}%` }} className={`h-full ${plat.color} rounded-full`} />
                 </div>
                 <span className="text-[11px] font-semibold text-[#16A36A] w-10 text-right">Ready</span>
@@ -2606,9 +2603,9 @@ export default function DashboardPage() {
         </div>
 
         {/* Grow Your Brand CTA Card */}
-        <div className="xl:col-span-3 rounded-2xl border border-[#E4E2FF] bg-gradient-to-br from-[#F1F0FF] via-white to-[#F7F8FC] p-6 shadow-card flex flex-col justify-between space-y-5">
+        <div className="xl:col-span-3 rounded-2xl border border-[#BFDBFE] bg-gradient-to-br from-[#EFF6FF] via-white to-[#F7F8FC] p-6 shadow-card flex flex-col justify-between space-y-5">
           <div className="space-y-3">
-            <div className="w-11 h-11 rounded-2xl bg-[#5145E5] text-white flex items-center justify-center shadow-sm">
+            <div className="w-11 h-11 rounded-2xl bg-[#1D4ED8] text-white flex items-center justify-center shadow-sm">
               <TrendingUp className="w-5 h-5" />
             </div>
             <h3 className="text-lg font-bold text-[#17172E] leading-snug">
@@ -2620,7 +2617,7 @@ export default function DashboardPage() {
           </div>
           <Link
             href="/billing"
-            className="w-full py-2.5 px-4 rounded-xl bg-[#5145E5] hover:bg-[#4338CA] text-white text-xs font-semibold text-center no-underline inline-flex items-center justify-center gap-1.5 shadow-xs transition-colors"
+            className="w-full py-2.5 px-4 rounded-xl bg-[#1D4ED8] hover:bg-[#4338CA] text-white text-xs font-semibold text-center no-underline inline-flex items-center justify-center gap-1.5 shadow-xs transition-colors"
           >
             Upgrade to Pro <ArrowRight className="w-3.5 h-3.5" />
           </Link>

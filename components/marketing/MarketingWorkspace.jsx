@@ -2,6 +2,7 @@
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ListSkeleton } from "@/components/ui/Skeletons";
 import { AGENTS, LEAD_STATUSES } from "@/lib/marketingIntelligence.mjs";
 import { parseLeadCsv } from "@/lib/leadCsv.mjs";
 
@@ -17,7 +18,7 @@ const fields = [
 ];
 const panel = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm";
 const input = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900";
-const button = "rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50";
+const button = "rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50";
 const secondary = "rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800";
 async function request(action, body) {
   const res = await fetch("/api/marketing/" + action, body === undefined ? {cache:"no-store"} : {
@@ -28,7 +29,7 @@ async function request(action, body) {
   return data;
 }
 function Notice({message}) {
-  return message ? <p role="status" className="rounded-lg bg-indigo-50 p-3 text-sm text-indigo-900">{message}</p> : null;
+  return message ? <p role="status" className="rounded-lg bg-blue-50 p-3 text-sm text-blue-800">{message}</p> : null;
 }
 function Profile() {
   const [profile,setProfile] = useState({timezone:"Asia/Kolkata"});
@@ -81,7 +82,7 @@ function CampaignPlans({revision}) {
     <h2 className="font-semibold">Saved campaign plans</h2><Notice message={message}/>
     {!plans.length && <p className="text-sm text-slate-500">Save a recommendation from the campaign planner to review it here.</p>}
     {plans.map(plan=><article key={plan._id} className="space-y-3 rounded-xl border border-slate-200 p-4">
-      <p className="text-sm font-semibold text-indigo-700">{plan.status==="approved"?"Approved":"Draft"}</p>
+      <p className="text-sm font-semibold text-blue-700">{plan.status==="approved"?"Approved":"Draft"}</p>
       <div className="grid gap-3 md:grid-cols-2">{planFields.map(([key,label])=><label key={key} className="space-y-1 text-sm">
         <span>{label}</span><textarea className={input} rows={2} maxLength={2000} value={plan[key] || ""}
           onChange={e=>change(plan._id,key,e.target.value)}/></label>)}</div>
@@ -133,7 +134,7 @@ function AIWorkspace() {
   return <div className="space-y-4">
     <div className={panel + " space-y-3"}>
       <p className="text-sm text-slate-600">AI recommendations require review. Campaigns are never published or funded automatically.</p>
-      {data && !data.profileReady && <Link className="text-indigo-700 underline" href="/business-profile">Approve your business profile first</Link>}
+      {data && !data.profileReady && <Link className="text-blue-700 underline" href="/business-profile">Approve your business profile first</Link>}
       <p className="text-sm">Credits used this month · {data?.used ?? "…"}</p>
       <form onSubmit={run} className="space-y-3">
         <label className="block text-sm">Agent<select className={input} value={agent} onChange={e=>setAgent(e.target.value)}>
@@ -153,9 +154,9 @@ function AIWorkspace() {
         {item.budgetEstimate && <p>Estimated budget · {item.budgetEstimate}</p>}
         {runId && data?.history?.find(r=>r.runId===runId)?.agent==="campaign" &&
           <button className={secondary+" mr-3"} disabled={busy} onClick={()=>savePlan(i)}>Save plan</button>}
-        <Link className="text-indigo-700 underline" href={"/publisher?idea="+encodeURIComponent(item.title+"\n"+item.recommendation)}>Open in composer</Link>
+        <Link className="text-blue-700 underline" href={"/publisher?idea="+encodeURIComponent(item.title+"\n"+item.recommendation)}>Open in composer</Link>
       </article>)}
-      {result.sources.map((s,i)=><a key={i} className="block text-sm text-indigo-700 underline" href={s.url} target="_blank" rel="noreferrer">{s.title}</a>)}
+      {result.sources.map((s,i)=><a key={i} className="block text-sm text-blue-700 underline" href={s.url} target="_blank" rel="noreferrer">{s.title}</a>)}
       {!result.sources.length && <p className="text-xs text-slate-500">No verified source links returned.</p>}
     </section>}
     {path.startsWith("/ai-marketing/campaign-planner") && <CampaignPlans revision={planRevision}/>}
@@ -224,7 +225,7 @@ function CRM() {
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4">{LEAD_STATUSES.map(s=><button key={s} aria-pressed={status===s} onClick={()=>{setPage(0);setStatus(status===s?"":s);}}
         className={status===s?button:secondary}>{s} · {counts[s] ?? "…"}</button>)}</div>
       <button className={secondary} disabled={busy} onClick={()=>action("import-leads",{})}>Import synced Meta and Google leads</button>
-      <Link href="/lead-automation" className="text-indigo-700 underline">Lead automation and notifications</Link>
+      <Link href="/lead-automation" className="text-blue-700 underline">Lead automation and notifications</Link>
       <div className="flex flex-wrap items-center gap-3">
         <a className={secondary} href="/api/marketing/export">Export CSV</a>
         <label className="text-sm">Import CSV <input type="file" accept=".csv,text/csv" onChange={async e=>{
@@ -267,14 +268,14 @@ function CRM() {
           </div>)}
         </div>)}</div>
       </details>
-      {selected.length>0 && <div className="flex flex-wrap items-center gap-3 rounded-xl bg-indigo-50 p-3">
+      {selected.length>0 && <div className="flex flex-wrap items-center gap-3 rounded-xl bg-blue-50 p-3">
         <select aria-label="Assign selected leads" className={input+" max-w-xs"} value={target} onChange={e=>setTarget(e.target.value)}>
           <option value="">Unassign</option>{members.map(m=><option key={m.userId} value={m.userId}>{m.name}</option>)}
         </select>
         <button disabled={busy || loading} className={button} onClick={()=>action("assign",{ids:selected,assignee:target})}>Update {selected.length} selected</button>
       </div>}
       {status && <button className={secondary} onClick={()=>setStatus("")}>Clear {status} filter</button>}
-      {loading?<p role="status">Loading leads…</p>:!items.length?<p className="text-sm text-slate-500">{dueOnly?"No follow-ups due.":"No matching leads."}</p>:
+      {loading?<div><span role="status" className="sr-only">Loading leads…</span><ListSkeleton rows={3}/></div>:!items.length?<p className="text-sm text-slate-500">{dueOnly?"No follow-ups due.":"No matching leads."}</p>:
         items.map(lead=><div key={lead.id+":"+lead.updatedAt} className="flex items-start gap-3">
           <input className="mt-4 h-4 w-4 accent-indigo-600" aria-label={"Select "+lead.name} type="checkbox" checked={selected.includes(lead.id)}
             onChange={e=>setSelected(old=>e.target.checked?[...old,lead.id]:old.filter(id=>id!==lead.id))}/>
@@ -315,7 +316,7 @@ export default function MarketingWorkspace({area}) {
       {[["Business profile","/business-profile"],["AI hub","/ai-marketing"],["Research","/ai-marketing/daily-research"],
         ["Competitors","/ai-marketing/competitors"],["Audience","/ai-marketing/audience"],["Events","/ai-marketing/festivals"],
         ["Campaign planner","/ai-marketing/campaign-planner"],["Assistant","/ai-marketing/assistant"],["Lead CRM","/crm"]]
-        .map(([label,href])=><Link aria-current={pathname===href?"page":undefined} className={"shrink-0 rounded-xl px-3 py-2.5 text-sm font-semibold "+(pathname===href?"bg-indigo-50 text-indigo-800":"text-slate-600 hover:bg-slate-50")} key={href} href={href}>{label}</Link>)}
+        .map(([label,href])=><Link aria-current={pathname===href?"page":undefined} className={"shrink-0 rounded-xl px-3 py-2.5 text-sm font-semibold "+(pathname===href?"bg-blue-50 text-blue-800":"text-slate-600 hover:bg-slate-50")} key={href} href={href}>{label}</Link>)}
     </nav>
     {area==="profile"?<Profile/>:area==="ai"?<AIWorkspace/>:<CRM/>}
   </div>;

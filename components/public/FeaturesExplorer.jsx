@@ -202,7 +202,7 @@ export default function FeaturesExplorer() {
   return (
     <>
       {/* ── HERO SPLIT WITH 3D STUDIO CHARACTER ── */}
-      <section className="bg-gradient-to-br from-white via-emerald-50/25 to-[#F1F0FF]/55 pt-8 pb-14 px-4 sm:px-6 border-b border-[#E9EAF3]">
+      <section className="bg-gradient-to-br from-white via-emerald-50/25 to-[#EFF6FF]/55 pt-8 pb-14 px-4 sm:px-6 border-b border-[#E9EAF3]">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 space-y-5">
             <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#E9EAF3] text-[#059669] text-xs font-bold uppercase tracking-wider shadow-2xs">
@@ -265,8 +265,8 @@ export default function FeaturesExplorer() {
                 onClick={() => setActiveCategory(cat)}
                 className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                   activeCategory === cat
-                    ? "bg-[#5145E5] text-white shadow-xs"
-                    : "bg-[#F7F8FC] text-[#667085] hover:text-[#17172E] hover:bg-[#F1F0FF]"
+                    ? "bg-[#1D4ED8] text-white shadow-xs"
+                    : "bg-[#F7F8FC] text-[#667085] hover:text-[#17172E] hover:bg-[#EFF6FF]"
                 }`}
               >
                 {cat}
@@ -281,7 +281,7 @@ export default function FeaturesExplorer() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search capabilities (e.g. Reels, DM)..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#E9EAF3] bg-[#F7F8FC] text-xs text-[#17172E] placeholder:text-[#98A2B3] focus:outline-none focus:border-[#5145E5]"
+              className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#E9EAF3] bg-[#F7F8FC] text-xs text-[#17172E] placeholder:text-[#98A2B3] focus:outline-none focus:border-[#1D4ED8]"
             />
           </div>
         </div>
@@ -290,11 +290,11 @@ export default function FeaturesExplorer() {
           {filtered.map((f) => (
             <div
               key={f.num}
-              className="rounded-2xl bg-white border border-[#E9EAF3] p-6 shadow-2xs hover:border-[#5145E5]/40 hover:shadow-md transition-all flex flex-col justify-between space-y-5"
+              className="rounded-2xl bg-white border border-[#E9EAF3] p-6 shadow-2xs hover:border-[#1D4ED8]/40 hover:shadow-md transition-all flex flex-col justify-between space-y-5"
             >
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <div className="w-11 h-11 rounded-xl bg-[#F1F0FF] text-[#5145E5] border border-[#5145E5]/15 flex items-center justify-center">
+                  <div className="w-11 h-11 rounded-xl bg-[#EFF6FF] text-[#1D4ED8] border border-[#1D4ED8]/15 flex items-center justify-center">
                     <f.icon className="w-5 h-5" />
                   </div>
                   <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-50 text-[#059669] border border-emerald-200/70">
@@ -322,7 +322,7 @@ export default function FeaturesExplorer() {
 
               <Link
                 href={f.ctaHref}
-                className="inline-flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#F7F8FC] hover:bg-[#F1F0FF] text-[#5145E5] font-semibold text-xs no-underline transition-colors border border-[#E9EAF3]"
+                className="inline-flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#F7F8FC] hover:bg-[#EFF6FF] text-[#1D4ED8] font-semibold text-xs no-underline transition-colors border border-[#E9EAF3]"
               >
                 <span>{f.ctaLabel}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -346,7 +346,7 @@ export default function FeaturesExplorer() {
             </div>
             <Link
               href="/pricing"
-              className="px-5 py-2.5 rounded-xl bg-[#5145E5] hover:bg-[#4338CA] text-white font-semibold text-xs no-underline inline-flex items-center gap-1.5 self-start"
+              className="px-5 py-2.5 rounded-xl bg-[#1D4ED8] hover:bg-[#4338CA] text-white font-semibold text-xs no-underline inline-flex items-center gap-1.5 self-start"
             >
               View Full Pricing <ArrowRight className="w-3.5 h-3.5" />
             </Link>
@@ -359,7 +359,7 @@ export default function FeaturesExplorer() {
                   <th className="py-3 pr-4">Capability</th>
                   <th className="py-3 px-4">Starter</th>
                   <th className="py-3 px-4 text-[#059669]">Growth (Popular)</th>
-                  <th className="py-3 pl-4 text-[#5145E5]">Pro Unlimited</th>
+                  <th className="py-3 pl-4 text-[#1D4ED8]">Pro Unlimited</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E9EAF3]">
@@ -368,7 +368,7 @@ export default function FeaturesExplorer() {
                     <td className="py-3.5 pr-4 font-semibold text-[#17172E]">{row.capability}</td>
                     <td className="py-3.5 px-4 text-[#667085]">{row.starter}</td>
                     <td className="py-3.5 px-4 font-semibold text-[#059669]">{row.growth}</td>
-                    <td className="py-3.5 pl-4 font-semibold text-[#5145E5]">{row.pro}</td>
+                    <td className="py-3.5 pl-4 font-semibold text-[#1D4ED8]">{row.pro}</td>
                   </tr>
                 ))}
               </tbody>

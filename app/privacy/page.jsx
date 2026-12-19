@@ -84,7 +84,7 @@ export default function PrivacyPolicyPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 font-sans antialiased selection:bg-indigo-500 selection:text-white">
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 font-sans antialiased selection:bg-blue-700 selection:text-white">
       <CustomCursor />
       <ScrollProgressBar />
 
@@ -100,19 +100,19 @@ export default function PrivacyPolicyPage() {
           </Link>
 
           <nav className="hidden md:flex items-center gap-7 text-xs font-semibold text-slate-600">
-            <Link href="/" className="hover:text-indigo-600 transition-colors no-underline">Home</Link>
-            <Link href="/#features" className="hover:text-indigo-600 transition-colors no-underline">Features</Link>
-            <Link href="/#pricing" className="hover:text-indigo-600 transition-colors no-underline">Pricing</Link>
-            <Link href="/terms" className="hover:text-indigo-600 transition-colors no-underline">Terms of Service</Link>
+            <Link href="/" className="hover:text-blue-700 transition-colors no-underline">Home</Link>
+            <Link href="/#features" className="hover:text-blue-700 transition-colors no-underline">Features</Link>
+            <Link href="/#pricing" className="hover:text-blue-700 transition-colors no-underline">Pricing</Link>
+            <Link href="/terms" className="hover:text-blue-700 transition-colors no-underline">Terms of Service</Link>
           </nav>
 
           <div className="flex items-center gap-3">
             {isLoggedIn ? (
-              <Link href="/dashboard" className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs transition-all no-underline">
+              <Link href="/dashboard" className="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs shadow-xs transition-all no-underline">
                 Dashboard →
               </Link>
             ) : (
-              <Link href="/login" className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs transition-all no-underline">
+              <Link href="/login" className="px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs shadow-xs transition-all no-underline">
                 Sign In
               </Link>
             )}
@@ -123,8 +123,8 @@ export default function PrivacyPolicyPage() {
       {/* ── Hero Banner ── */}
       <section className="bg-gradient-to-b from-indigo-900 via-slate-900 to-[#0F172A] text-white py-16 sm:py-20 px-6 relative overflow-hidden">
         {/* Glow accents */}
-        <div className="absolute -top-32 -left-32 w-96 h-96 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-32 -right-32 w-96 h-96 bg-purple-500/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -top-32 -left-32 w-96 h-96 bg-blue-700/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-32 -right-32 w-96 h-96 bg-blue-700/20 rounded-full blur-3xl pointer-events-none" />
 
         <div className="max-w-5xl mx-auto relative z-10 text-center space-y-4">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-indigo-200 text-xs font-semibold">
@@ -169,7 +169,7 @@ export default function PrivacyPolicyPage() {
                       href={`#${item.id}`}
                       className={`block px-3 py-2 rounded-lg font-medium transition-all no-underline ${
                         activeSection === item.id
-                          ? "bg-indigo-50 text-indigo-700 font-bold border-l-4 border-indigo-600 pl-2.5"
+                          ? "bg-blue-50 text-blue-700 font-bold border-l-4 border-blue-700 pl-2.5"
                           : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
                       }`}
                     >
@@ -187,7 +187,7 @@ export default function PrivacyPolicyPage() {
                 </p>
                 <a 
                   href="mailto:privacy@postfly.com"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:text-indigo-800 no-underline pt-1"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 hover:text-blue-800 no-underline pt-1"
                 >
                   <Mail className="w-3.5 h-3.5" /> privacy@postfly.com
                 </a>
@@ -197,7 +197,7 @@ export default function PrivacyPolicyPage() {
               <div className="pt-3 border-t border-slate-100">
                 <Link
                   href="/terms"
-                  className="flex items-center justify-between text-xs font-bold text-slate-700 hover:text-indigo-600 p-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50 transition-colors no-underline"
+                  className="flex items-center justify-between text-xs font-bold text-slate-700 hover:text-blue-700 p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 transition-colors no-underline"
                 >
                   <span>Read Terms of Service</span>
                   <ChevronRight className="w-4 h-4" />
@@ -210,11 +210,11 @@ export default function PrivacyPolicyPage() {
           <main className="lg:col-span-8 space-y-12 text-slate-700 leading-relaxed text-sm">
 
             {/* Notice Callout */}
-            <div className="p-5 rounded-2xl bg-indigo-50/70 border border-indigo-100 flex items-start gap-3.5">
-              <Shield className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
+            <div className="p-5 rounded-2xl bg-blue-50/70 border border-blue-200 flex items-start gap-3.5">
+              <Shield className="w-5 h-5 text-blue-700 shrink-0 mt-0.5" />
               <div className="text-xs space-y-1 text-indigo-950">
-                <strong className="font-bold text-indigo-900 block text-sm">Summary of our Privacy Pledge</strong>
-                <p className="leading-relaxed text-indigo-900/80">
+                <strong className="font-bold text-blue-800 block text-sm">Summary of our Privacy Pledge</strong>
+                <p className="leading-relaxed text-blue-800/80">
                   Postfly is built on absolute privacy and security. We only request permissions necessary to publish and analyze content on your connected social channels. <strong>We never sell your personal data, we never view or store your passwords, and you can revoke access or delete your data at any moment.</strong>
                 </p>
               </div>
@@ -223,11 +223,11 @@ export default function PrivacyPolicyPage() {
             {/* 1. Overview & Scope */}
             <section id="overview" className="scroll-mt-28 space-y-4 bg-white p-7 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs">
               <div className="flex items-center gap-3">
-                <span className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs">01</span>
+                <span className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">01</span>
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Overview & Scope</h2>
               </div>
               <p>
-                This Privacy Policy describes how <strong>Postfly Inc.</strong> (&quot;Postfly&quot;, &quot;we&quot;, &quot;us&quot;, or &quot;our&quot;) collects, uses, stores, and protects personal information obtained through our website, web application (<a href="https://postfly.in" className="text-indigo-600 font-medium hover:underline">postfly.in</a>), APIs, and associated services (collectively, the &quot;Service&quot;).
+                This Privacy Policy describes how <strong>Postfly Inc.</strong> (&quot;Postfly&quot;, &quot;we&quot;, &quot;us&quot;, or &quot;our&quot;) collects, uses, stores, and protects personal information obtained through our website, web application (<a href="https://postfly.in" className="text-blue-700 font-medium hover:underline">postfly.in</a>), APIs, and associated services (collectively, the &quot;Service&quot;).
               </p>
               <p>
                 By registering for an account, connecting any social media platform (such as YouTube, Instagram, Facebook, LinkedIn, X / Twitter, Threads, or Pinterest), or using our AI tools, you consent to the data practices described in this policy. If you do not agree with any part of this policy, please do not use our Service.
@@ -240,7 +240,7 @@ export default function PrivacyPolicyPage() {
             {/* 2. Information We Collect */}
             <section id="info-collected" className="scroll-mt-28 space-y-4 bg-white p-7 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs">
               <div className="flex items-center gap-3">
-                <span className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs">02</span>
+                <span className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">02</span>
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Information We Collect</h2>
               </div>
               <p>
@@ -250,7 +250,7 @@ export default function PrivacyPolicyPage() {
               <div className="space-y-3 pt-2">
                 <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
                   <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider flex items-center gap-2">
-                    <UserCheck className="w-4 h-4 text-indigo-600" /> A. Account & Contact Information
+                    <UserCheck className="w-4 h-4 text-blue-700" /> A. Account & Contact Information
                   </h4>
                   <p className="text-xs text-slate-600">
                     When creating an account, we collect your full name, email address, password (stored via strong cryptographic one-way salted hash), phone number, workspace name, and billing details.
@@ -259,7 +259,7 @@ export default function PrivacyPolicyPage() {
 
                 <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
                   <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider flex items-center gap-2">
-                    <Share2 className="w-4 h-4 text-indigo-600" /> B. Connected Social Media Accounts & Tokens
+                    <Share2 className="w-4 h-4 text-blue-700" /> B. Connected Social Media Accounts & Tokens
                   </h4>
                   <p className="text-xs text-slate-600">
                     When you link social networks via official OAuth 2.0 authorization, we receive encrypted access tokens, refresh tokens, channel/page IDs, profile handles, and avatar URLs. <strong>We never see or store your raw social media passwords.</strong>
@@ -268,7 +268,7 @@ export default function PrivacyPolicyPage() {
 
                 <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
                   <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider flex items-center gap-2">
-                    <Database className="w-4 h-4 text-indigo-600" /> C. Content, Media & Scheduling Data
+                    <Database className="w-4 h-4 text-blue-700" /> C. Content, Media & Scheduling Data
                   </h4>
                   <p className="text-xs text-slate-600">
                     Posts, captions, images, video assets, scheduled publication timestamps, hashtags, and social comments fetched through connected APIs to power the Social Inbox and auto-reply bots.
@@ -277,7 +277,7 @@ export default function PrivacyPolicyPage() {
 
                 <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
                   <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider flex items-center gap-2">
-                    <Lock className="w-4 h-4 text-indigo-600" /> D. Payment & Transaction Data
+                    <Lock className="w-4 h-4 text-blue-700" /> D. Payment & Transaction Data
                   </h4>
                   <p className="text-xs text-slate-600">
                     All financial transactions are processed directly by our PCI-DSS Level 1 compliant payment gateway partner, <strong>Razorpay</strong>. Postfly never receives, stores, or processes raw credit/debit card numbers or UPI PINs.
@@ -289,7 +289,7 @@ export default function PrivacyPolicyPage() {
             {/* 3. Platform-Specific Disclosures */}
             <section id="platform-disclosures" className="scroll-mt-28 space-y-6 bg-white p-7 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs">
               <div className="flex items-center gap-3">
-                <span className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs">03</span>
+                <span className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">03</span>
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Third-Party Social Platform API Disclosures</h2>
               </div>
               
@@ -351,16 +351,16 @@ export default function PrivacyPolicyPage() {
             {/* 4. AI & Gemini Processing */}
             <section id="ai-gemini" className="scroll-mt-28 space-y-4 bg-white p-7 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs">
               <div className="flex items-center gap-3">
-                <span className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs">04</span>
+                <span className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">04</span>
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900">AI Features & Google Gemini Integration</h2>
               </div>
               <p>
                 Postfly offers generative AI tools including the <strong>AI Caption Generator</strong>, <strong>Hashtag Assistant</strong>, <strong>Tone Changer</strong>, and <strong>AI Copyright & Safe Harbor Scanner</strong>. These features utilize the <strong>Google Gemini API</strong>.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                <div className="p-4 rounded-xl bg-purple-50 border border-purple-100 text-xs text-purple-950 space-y-1">
-                  <strong className="font-bold text-purple-900 flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-purple-600" /> Ephemeral AI Processing
+                <div className="p-4 rounded-xl bg-blue-50 border border-blue-200 text-xs text-purple-950 space-y-1">
+                  <strong className="font-bold text-blue-800 flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-blue-700" /> Ephemeral AI Processing
                   </strong>
                   <p>
                     Prompts and post topics you send to our AI assistants are processed in real time and are not retained to train public foundational AI models.
@@ -380,7 +380,7 @@ export default function PrivacyPolicyPage() {
             {/* 5. How We Use Data */}
             <section id="how-we-use" className="scroll-mt-28 space-y-4 bg-white p-7 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs">
               <div className="flex items-center gap-3">
-                <span className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs">05</span>
+                <span className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">05</span>
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900">How We Use Your Data</h2>
               </div>
               <p>
@@ -399,7 +399,7 @@ export default function PrivacyPolicyPage() {
             {/* 6. Retention & Deletion */}
             <section id="data-retention" className="scroll-mt-28 space-y-4 bg-white p-7 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs">
               <div className="flex items-center gap-3">
-                <span className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs">06</span>
+                <span className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">06</span>
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Data Retention & Deletion Policy</h2>
               </div>
               <p>
@@ -415,7 +415,7 @@ export default function PrivacyPolicyPage() {
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-3">
-                  <RefreshCw className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+                  <RefreshCw className="w-4 h-4 text-blue-700 shrink-0 mt-0.5" />
                   <div>
                     <strong className="text-slate-900 block font-bold">Account Deletion:</strong>
                     <span className="text-slate-600">You may request complete account deletion at any time by contacting support. Upon account closure, all personal details, uploaded media assets, and scheduling history are queued for permanent deletion within 30 days.</span>
@@ -427,7 +427,7 @@ export default function PrivacyPolicyPage() {
             {/* 7. Security Measures */}
             <section id="security" className="scroll-mt-28 space-y-4 bg-white p-7 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs">
               <div className="flex items-center gap-3">
-                <span className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs">07</span>
+                <span className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">07</span>
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Security & Encryption Architecture</h2>
               </div>
               <p>
@@ -435,7 +435,7 @@ export default function PrivacyPolicyPage() {
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs">
                 <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 text-center space-y-1.5">
-                  <Lock className="w-5 h-5 text-indigo-600 mx-auto" />
+                  <Lock className="w-5 h-5 text-blue-700 mx-auto" />
                   <strong className="text-slate-900 block font-bold">TLS 1.3 Encryption</strong>
                   <p className="text-slate-500 text-[11px]">All data in transit is encrypted using modern SSL/TLS 1.3 certificates.</p>
                 </div>
@@ -445,7 +445,7 @@ export default function PrivacyPolicyPage() {
                   <p className="text-slate-500 text-[11px]">OAuth access & refresh tokens are encrypted at rest using industry-standard AES-256.</p>
                 </div>
                 <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 text-center space-y-1.5">
-                  <Building className="w-5 h-5 text-purple-600 mx-auto" />
+                  <Building className="w-5 h-5 text-blue-700 mx-auto" />
                   <strong className="text-slate-900 block font-bold">Role-Based Access</strong>
                   <p className="text-slate-500 text-[11px]">Granular workspace member roles protect publishing access and admin rights.</p>
                 </div>
@@ -455,7 +455,7 @@ export default function PrivacyPolicyPage() {
             {/* 8. Cookies & Telemetry */}
             <section id="cookies" className="scroll-mt-28 space-y-4 bg-white p-7 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs">
               <div className="flex items-center gap-3">
-                <span className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs">08</span>
+                <span className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">08</span>
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Cookies & Tracking Technologies</h2>
               </div>
               <p>
@@ -466,7 +466,7 @@ export default function PrivacyPolicyPage() {
             {/* 9. Your Legal Rights */}
             <section id="user-rights" className="scroll-mt-28 space-y-4 bg-white p-7 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs">
               <div className="flex items-center gap-3">
-                <span className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs">09</span>
+                <span className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">09</span>
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Your Legal Rights (GDPR, DPDP & CCPA)</h2>
               </div>
               <p>
@@ -484,7 +484,7 @@ export default function PrivacyPolicyPage() {
             {/* 10. Contact & Grievance Officer */}
             <section id="grievance-contact" className="scroll-mt-28 space-y-4 bg-white p-7 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs">
               <div className="flex items-center gap-3">
-                <span className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs">10</span>
+                <span className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">10</span>
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Grievance Officer & Contact Information</h2>
               </div>
               <p>
@@ -498,7 +498,7 @@ export default function PrivacyPolicyPage() {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <div className="flex items-center gap-2 text-slate-700">
-                    <Mail className="w-4 h-4 text-indigo-600" />
+                    <Mail className="w-4 h-4 text-blue-700" />
                     <span><strong>Email:</strong> privacy@postfly.com / support@postfly.com</span>
                   </div>
                   <div className="flex items-center gap-2 text-slate-700">
@@ -526,9 +526,9 @@ export default function PrivacyPolicyPage() {
             <span className="text-slate-400 text-xs">© 2026 Postfly Inc. All rights reserved.</span>
           </div>
           <div className="flex items-center gap-6 font-semibold">
-            <Link href="/" className="hover:text-indigo-600 transition-colors no-underline">Home</Link>
-            <Link href="/terms" className="hover:text-indigo-600 transition-colors no-underline">Terms of Service</Link>
-            <Link href="/privacy" className="text-indigo-600 font-bold no-underline">Privacy Policy</Link>
+            <Link href="/" className="hover:text-blue-700 transition-colors no-underline">Home</Link>
+            <Link href="/terms" className="hover:text-blue-700 transition-colors no-underline">Terms of Service</Link>
+            <Link href="/privacy" className="text-blue-700 font-bold no-underline">Privacy Policy</Link>
           </div>
         </div>
       </footer>

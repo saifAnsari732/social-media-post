@@ -115,13 +115,13 @@ export default function ConnectModal({ isOpen, onClose, userId, onFinish }) {
                 <button
                   key={p.id}
                   onClick={() => handleSelectPlatform(p)}
-                  className="group flex flex-col items-center justify-center p-4 rounded-2xl border border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50/20 hover:shadow-xs transition-all text-center space-y-2.5 cursor-pointer"
+                  className="group flex flex-col items-center justify-center p-4 rounded-2xl border border-slate-200 bg-white hover:border-blue-200 hover:bg-blue-50/20 hover:shadow-xs transition-all text-center space-y-2.5 cursor-pointer"
                 >
                   <div className="w-12 h-12 rounded-xl overflow-hidden shadow-2xs group-hover:scale-105 transition-transform">
                     <PlatformIcon platform={p.id} className="w-12 h-12" />
                   </div>
                   <div>
-                    <h4 className="text-xs font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">{p.name}</h4>
+                    <h4 className="text-xs font-bold text-slate-900 group-hover:text-blue-700 transition-colors">{p.name}</h4>
                     <span className="text-[11px] font-medium text-slate-400">Link Channel</span>
                   </div>
                 </button>
@@ -146,14 +146,14 @@ export default function ConnectModal({ isOpen, onClose, userId, onFinish }) {
                   onClick={() => setAccountType("personal")}
                   className={`p-5 rounded-2xl border cursor-pointer transition-all flex flex-col justify-between ${
                     accountType === "personal" 
-                      ? "border-indigo-600 bg-indigo-50/40 ring-2 ring-indigo-600/20 shadow-xs" 
+                      ? "border-blue-700 bg-blue-50/40 ring-2 ring-blue-700/20 shadow-xs" 
                       : "border-slate-200 hover:border-slate-300 bg-white"
                   }`}
                 >
                   <div>
                     <div className="flex items-center justify-between mb-1">
                       <h5 className="text-sm font-bold text-slate-950">Personal Account</h5>
-                      {accountType === "personal" && <Check className="w-4 h-4 text-indigo-600 stroke-[3]" />}
+                      {accountType === "personal" && <Check className="w-4 h-4 text-blue-700 stroke-[3]" />}
                     </div>
                     <p className="text-xs text-slate-500 mb-4">Standard personal profile for simple updates.</p>
                     <ul className="space-y-2 text-xs text-slate-600 mb-4">
@@ -175,17 +175,17 @@ export default function ConnectModal({ isOpen, onClose, userId, onFinish }) {
                   onClick={() => setAccountType("professional")}
                   className={`p-5 rounded-2xl border cursor-pointer transition-all flex flex-col justify-between relative ${
                     accountType === "professional" 
-                      ? "border-indigo-600 bg-indigo-50/40 ring-2 ring-indigo-600/20 shadow-xs" 
+                      ? "border-blue-700 bg-blue-50/40 ring-2 ring-blue-700/20 shadow-xs" 
                       : "border-slate-200 hover:border-slate-300 bg-white"
                   }`}
                 >
-                  <span className="absolute -top-2.5 right-4 bg-indigo-600 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-2xs">
+                  <span className="absolute -top-2.5 right-4 bg-blue-700 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-2xs">
                     Recommended
                   </span>
                   <div>
                     <div className="flex items-center justify-between mb-1">
                       <h5 className="text-sm font-bold text-slate-950">Business / Creator</h5>
-                      {accountType === "professional" && <Check className="w-4 h-4 text-indigo-600 stroke-[3]" />}
+                      {accountType === "professional" && <Check className="w-4 h-4 text-blue-700 stroke-[3]" />}
                     </div>
                     <p className="text-xs text-slate-500 mb-4">Unlocks direct automated posting & analytics.</p>
                     <ul className="space-y-2 text-xs text-slate-700 font-medium mb-4">
@@ -200,7 +200,7 @@ export default function ConnectModal({ isOpen, onClose, userId, onFinish }) {
                       </li>
                     </ul>
                   </div>
-                  <button className="w-full py-2 px-3 rounded-xl bg-indigo-600 text-xs font-semibold text-white hover:bg-indigo-700 shadow-2xs">
+                  <button className="w-full py-2 px-3 rounded-xl bg-blue-700 text-xs font-semibold text-white hover:bg-blue-800 shadow-2xs">
                     Connect Business
                   </button>
                 </div>
@@ -216,7 +216,7 @@ export default function ConnectModal({ isOpen, onClose, userId, onFinish }) {
                 </button>
                 <button
                   onClick={handleAuthorize}
-                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs shadow-indigo-600/20 transition-all cursor-pointer flex items-center gap-1.5"
+                  className="px-5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold shadow-xs shadow-blue-700/20 transition-all cursor-pointer flex items-center gap-1.5"
                 >
                   <span>Authorize with {selectedPlatform.name}</span>
                   <ArrowRight className="w-4 h-4" />

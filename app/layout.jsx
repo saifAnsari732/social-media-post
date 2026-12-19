@@ -79,7 +79,7 @@ export const metadata = {
 export const viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#5145E5"
+  themeColor: "#1D4ED8"
 };
 
 const jsonLdSchemas = [

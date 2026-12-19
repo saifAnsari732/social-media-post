@@ -37,7 +37,7 @@ export default function TrialPaywallModal() {
       <div className="bg-white rounded-3xl border border-slate-200 max-w-2xl w-full p-6 sm:p-8 shadow-2xl space-y-6 text-center relative overflow-hidden">
         
         {/* Top Decorative Gradient */}
-        <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-rose-500 via-amber-500 to-indigo-600" />
+        <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-rose-500 via-amber-500 to-blue-700" />
 
         {/* Lock Icon */}
         <div className="w-16 h-16 rounded-3xl bg-rose-50 border-2 border-rose-200 text-rose-600 flex items-center justify-center mx-auto shadow-md shadow-rose-500/10">
@@ -73,8 +73,8 @@ export default function TrialPaywallModal() {
           </div>
 
           {/* Growth (Recommended) */}
-          <div className="rounded-2xl border-2 border-indigo-600 bg-indigo-50/50 p-4 space-y-2 relative shadow-xs">
-            <span className="absolute -top-2.5 right-3 bg-indigo-600 text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-full">
+          <div className="rounded-2xl border-2 border-blue-700 bg-blue-50/50 p-4 space-y-2 relative shadow-xs">
+            <span className="absolute -top-2.5 right-3 bg-blue-700 text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-full">
               Most Popular
             </span>
             <h4 className="font-bold text-indigo-950 text-xs">Growth</h4>
@@ -82,8 +82,8 @@ export default function TrialPaywallModal() {
             <ul className="text-[11px] text-slate-700 space-y-1 font-medium">
               <li className="flex items-center gap-1.5"><Check className="w-3 h-3 text-emerald-600" /> 6 Social Accounts</li>
               <li className="flex items-center gap-1.5"><Check className="w-3 h-3 text-rose-600 font-bold" /> 🛡️ 200 AI Copyright Scans</li>
-              <li className="flex items-center gap-1.5"><Check className="w-3 h-3 text-indigo-600" /> Smart AI Assistant</li>
-              <li className="flex items-center gap-1.5"><Check className="w-3 h-3 text-indigo-600" /> Unified Inbox</li>
+              <li className="flex items-center gap-1.5"><Check className="w-3 h-3 text-blue-700" /> Smart AI Assistant</li>
+              <li className="flex items-center gap-1.5"><Check className="w-3 h-3 text-blue-700" /> Unified Inbox</li>
             </ul>
           </div>
 
@@ -94,7 +94,7 @@ export default function TrialPaywallModal() {
             <ul className="text-[11px] text-slate-600 space-y-1 font-medium">
               <li className="flex items-center gap-1.5"><Check className="w-3 h-3 text-emerald-600" /> Unlimited Channels</li>
               <li className="flex items-center gap-1.5"><Check className="w-3 h-3 text-rose-600 font-bold" /> 🛡️ UNLIMITED AI Scans</li>
-              <li className="flex items-center gap-1.5"><Check className="w-3 h-3 text-purple-600" /> 🎯 Meta Ads Manager</li>
+              <li className="flex items-center gap-1.5"><Check className="w-3 h-3 text-blue-700" /> 🎯 Meta Ads Manager</li>
               <li className="flex items-center gap-1.5"><Check className="w-3 h-3 text-emerald-600" /> Auto-Reply Bot Rules</li>
             </ul>
           </div>
@@ -111,7 +111,7 @@ export default function TrialPaywallModal() {
         <div className="space-y-2.5 pt-2">
           <Link
             href="/billing"
-            className="w-full py-3.5 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm shadow-lg shadow-indigo-600/30 transition-all flex items-center justify-center gap-2 no-underline active:scale-[0.99] cursor-pointer"
+            className="w-full py-3.5 px-6 rounded-2xl bg-blue-700 hover:bg-blue-800 text-white font-black text-sm shadow-lg shadow-blue-700/30 transition-all flex items-center justify-center gap-2 no-underline active:scale-[0.99] cursor-pointer"
           >
             <span>Choose Plan & Reactivate Workspace</span>
             <ArrowRight className="w-4 h-4 stroke-[2.5]" />

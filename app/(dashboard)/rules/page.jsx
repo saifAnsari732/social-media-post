@@ -19,6 +19,7 @@ import {
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { PlatformIcon } from "@/components/ui/SocialIcons";
+import { CardSkeleton } from "@/components/ui/Skeletons";
 import { checkPlanAccess } from "@/lib/user";
 
 export default function RulesPage() {
@@ -114,7 +115,7 @@ export default function RulesPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
           <h1 className="text-2xl lg:text-3xl font-bold text-slate-950 tracking-tight flex items-center gap-2.5">
-            <Zap className="w-7 h-7 text-indigo-600" />
+            <Zap className="w-7 h-7 text-blue-700" />
             <span>Automation & Auto-Reply Rules</span>
           </h1>
           <p className="text-xs lg:text-sm text-slate-600 mt-1 font-normal">
@@ -124,7 +125,7 @@ export default function RulesPage() {
 
         <Link 
           href="/rules/new"
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs shadow-indigo-600/20 hover:shadow-indigo-600/35 transition-all no-underline cursor-pointer active:scale-[0.98] whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs shadow-xs shadow-blue-700/20 hover:shadow-blue-700/35 transition-all no-underline cursor-pointer active:scale-[0.98] whitespace-nowrap shrink-0"
         >
           <Plus className="w-4 h-4 stroke-[2.5] shrink-0" /> Create Automation Rule
         </Link>
@@ -145,7 +146,7 @@ export default function RulesPage() {
         </div>
         <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-1">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Automated Replies Sent</span>
-          <p className="text-2xl font-black text-indigo-600 flex items-center gap-2">
+          <p className="text-2xl font-black text-blue-700 flex items-center gap-2">
             <span>{totalReplies}</span>
             <TrendingUp className="w-4 h-4 text-emerald-500" />
           </p>
@@ -165,7 +166,7 @@ export default function RulesPage() {
             onClick={() => setActiveFilter(tab.id)}
             className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer ${
               activeFilter === tab.id 
-                ? "bg-white text-indigo-700 shadow-2xs font-extrabold" 
+                ? "bg-white text-blue-700 shadow-2xs font-extrabold" 
                 : "text-slate-600 hover:text-slate-950"
             }`}
           >
@@ -178,13 +179,13 @@ export default function RulesPage() {
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {[1, 2, 3].map(i => (
-            <div key={i} className="h-48 bg-slate-200/60 rounded-2xl animate-pulse"></div>
+            <CardSkeleton key={i} />
           ))}
         </div>
       ) : filteredRules.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center shadow-2xs">
-          <div className="w-14 h-14 bg-indigo-50 rounded-2xl flex items-center justify-center mx-auto mb-3 border border-indigo-100">
-            <Zap className="w-7 h-7 text-indigo-600" />
+          <div className="w-14 h-14 bg-blue-50 rounded-2xl flex items-center justify-center mx-auto mb-3 border border-blue-200">
+            <Zap className="w-7 h-7 text-blue-700" />
           </div>
           <h3 className="text-base font-bold text-slate-950 mb-1">No automation rules matching this filter</h3>
           <p className="text-xs text-slate-500 max-w-sm mx-auto mb-5">
@@ -192,7 +193,7 @@ export default function RulesPage() {
           </p>
           <Link 
             href="/rules/new" 
-            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold no-underline inline-flex items-center gap-1.5 shadow-xs shadow-indigo-600/20"
+            className="px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-xl text-xs font-bold no-underline inline-flex items-center gap-1.5 shadow-xs shadow-blue-700/20"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" /> Create First Rule
           </Link>
@@ -206,7 +207,7 @@ export default function RulesPage() {
             return (
               <div 
                 key={rule._id} 
-                className="bg-white border border-slate-200/90 rounded-2xl p-5 hover:border-indigo-300 hover:shadow-md transition-all flex flex-col justify-between shadow-2xs group"
+                className="bg-white border border-slate-200/90 rounded-2xl p-5 hover:border-blue-200 hover:shadow-md transition-all flex flex-col justify-between shadow-2xs group"
               >
                 <div>
                   {/* Card Header */}
@@ -220,13 +221,13 @@ export default function RulesPage() {
                         </span>
 
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-50 text-slate-600 text-[10.5px] font-medium border border-slate-200">
-                          {rule.type === 'dm' ? <MessageCircle className="w-3 h-3 text-indigo-600" /> : <MessageSquareQuote className="w-3 h-3 text-violet-600" />}
+                          {rule.type === 'dm' ? <MessageCircle className="w-3 h-3 text-blue-700" /> : <MessageSquareQuote className="w-3 h-3 text-blue-700" />}
                           <span className="capitalize">{rule.type === 'both' ? 'DM & Comment' : rule.type}</span>
                         </span>
 
                         {usesAI && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-[10px] font-bold border border-indigo-200">
-                            <Zap className="w-3 h-3 text-indigo-600" /> Smart Reply
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-50 text-blue-700 text-[10px] font-bold border border-blue-200">
+                            <Zap className="w-3 h-3 text-blue-700" /> Smart Reply
                           </span>
                         )}
                       </div>
@@ -251,7 +252,7 @@ export default function RulesPage() {
                         rule.trigger.keywords.map((kw, i) => (
                           <span 
                             key={i} 
-                            className="text-[11px] font-semibold bg-white text-indigo-700 px-2 py-0.5 rounded-md border border-indigo-100 shadow-2xs"
+                            className="text-[11px] font-semibold bg-white text-blue-700 px-2 py-0.5 rounded-md border border-blue-200 shadow-2xs"
                           >
                             {kw}
                           </span>

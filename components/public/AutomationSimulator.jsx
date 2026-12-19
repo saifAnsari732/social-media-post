@@ -55,7 +55,7 @@ export default function AutomationSimulator() {
   return (
     <>
       {/* ── HERO SECTION WITH 3D AUTOMATION WORKFLOW VISUAL ── */}
-      <section className="bg-gradient-to-br from-white via-emerald-50/25 to-[#F1F0FF]/55 pt-8 pb-14 px-4 sm:px-6 border-b border-[#E9EAF3]">
+      <section className="bg-gradient-to-br from-white via-emerald-50/25 to-[#EFF6FF]/55 pt-8 pb-14 px-4 sm:px-6 border-b border-[#E9EAF3]">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 space-y-5">
             <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#E9EAF3] text-[#059669] text-xs font-bold uppercase tracking-wider shadow-2xs">
@@ -110,7 +110,7 @@ export default function AutomationSimulator() {
       {/* ── INTERACTIVE LIVE WORKFLOW SIMULATOR ── */}
       <section className="max-w-7xl mx-auto pt-14 px-4 sm:px-6 space-y-6">
         <div className="text-center max-w-2xl mx-auto space-y-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#5145E5]">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
             Interactive Workflow Simulator
           </span>
           <h2 className="text-2xl sm:text-3xl font-extrabold text-[#17172E]">
@@ -129,8 +129,8 @@ export default function AutomationSimulator() {
               onClick={() => setSelectedSimId(sim.id)}
               className={`px-4 py-2.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
                 selectedSimId === sim.id
-                  ? "bg-[#5145E5] text-white border-[#5145E5] shadow-sm"
-                  : "bg-white text-[#17172E] border-[#E9EAF3] hover:bg-[#F1F0FF]/60"
+                  ? "bg-[#1D4ED8] text-white border-[#1D4ED8] shadow-sm"
+                  : "bg-white text-[#17172E] border-[#E9EAF3] hover:bg-[#EFF6FF]/60"
               }`}
             >
               {sim.label}
@@ -141,7 +141,7 @@ export default function AutomationSimulator() {
         <div className="bg-white rounded-3xl border border-[#E9EAF3] p-6 sm:p-8 shadow-sm space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="rounded-2xl bg-[#F7F8FC] border border-[#E9EAF3] p-4 space-y-1.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#5145E5]">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#1D4ED8]">
                 1. WHEN (Trigger)
               </span>
               <p className="text-sm font-bold text-[#17172E]">{activeSim.trigger}</p>
@@ -169,7 +169,7 @@ export default function AutomationSimulator() {
               <button
                 type="button"
                 onClick={() => setTestedCount((c) => c + 1)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#5145E5] hover:bg-[#6D4AFF] text-white text-xs font-semibold cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#1D4ED8] hover:bg-[#1D4ED8] text-white text-xs font-semibold cursor-pointer transition-colors"
               >
                 <Play className="w-3 h-3 fill-white" /> Re-run Simulation
               </button>
@@ -213,7 +213,7 @@ export default function AutomationSimulator() {
               <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#059669] flex items-center justify-center">
                 <card.icon className="w-5 h-5" />
               </div>
-              <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#F1F0FF] text-[#5145E5]">
+              <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#EFF6FF] text-[#1D4ED8]">
                 {card.tag}
               </span>
             </div>

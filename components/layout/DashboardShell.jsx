@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Sidebar from "@/components/layout/Sidebar";
 import TopNavbar from "@/components/layout/TopNavbar";
 import TrialPaywallModal from "@/components/ui/TrialPaywallModal";
+import { WorkspacePageSkeleton } from "@/components/ui/Skeletons";
 import { clearStoredUser, setStoredUser, syncUserBillingStatus } from "@/lib/user";
 
 const WorkspaceUserContext = createContext(null);
@@ -103,8 +104,40 @@ export default function DashboardShell({ initialUser = null, children }) {
 
   if (!authorized) {
     return (
-      <div className="min-h-screen bg-[#F7F8FC] flex items-center justify-center text-[#667085] text-sm font-medium">
-        Verifying secure workspace session...
+      <div className="workspace-shell min-h-screen flex" aria-busy="true">
+        {/* Sidebar Skeleton */}
+        <aside className="hidden lg:flex fixed left-0 top-0 h-screen w-[260px] border-r border-[#E9EAF3] bg-white p-4 flex-col justify-between">
+          <div className="space-y-6">
+            <div className="flex items-center gap-2.5 px-1">
+              <div className="h-9 w-9 rounded-xl pf-shimmer shrink-0" />
+              <div className="space-y-1.5 flex-1">
+                <div className="h-4 w-24 rounded-md pf-shimmer" />
+                <div className="h-2.5 w-32 rounded-md pf-shimmer" />
+              </div>
+            </div>
+            <div className="space-y-2.5 pt-2">
+              {Array.from({ length: 8 }).map((_, idx) => (
+                <div key={idx} className="h-9 rounded-xl pf-shimmer" />
+              ))}
+            </div>
+          </div>
+          <div className="h-20 rounded-2xl pf-shimmer" />
+        </aside>
+
+        {/* Main Shell Skeleton */}
+        <div className="lg:pl-[260px] flex-1 flex flex-col min-w-0">
+          <div className="h-16 border-b border-[#DCE4F0] bg-white/95 px-6 flex items-center justify-between">
+            <div className="h-4 w-40 rounded-md pf-shimmer" />
+            <div className="flex items-center gap-3">
+              <div className="h-9 w-36 rounded-xl pf-shimmer hidden sm:block" />
+              <div className="h-9 w-28 rounded-xl pf-shimmer" />
+              <div className="h-9 w-9 rounded-full pf-shimmer" />
+            </div>
+          </div>
+          <div className="workspace-main flex-1 p-4 sm:p-6 lg:p-7 w-full">
+            <WorkspacePageSkeleton />
+          </div>
+        </div>
       </div>
     );
   }

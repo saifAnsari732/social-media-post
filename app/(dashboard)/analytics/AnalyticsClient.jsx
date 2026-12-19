@@ -101,7 +101,7 @@ export default function AnalyticsClient({ initialData = null }) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
           <h1 className="text-2xl lg:text-3xl font-bold text-slate-950 tracking-tight flex items-center gap-2.5">
-            <BarChart3 className="w-7 h-7 text-indigo-600" />
+            <BarChart3 className="w-7 h-7 text-blue-700" />
             <span>Social Performance & Intelligence</span>
           </h1>
           <p className="text-xs lg:text-sm text-slate-600 mt-1 font-normal">
@@ -122,7 +122,7 @@ export default function AnalyticsClient({ initialData = null }) {
                 onClick={() => setTimeRange(range.id)}
                 className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
                   timeRange === range.id 
-                    ? "bg-white text-indigo-600 shadow-2xs font-extrabold" 
+                    ? "bg-white text-blue-700 shadow-2xs font-extrabold" 
                     : "text-slate-600 hover:text-slate-950"
                 }`}
               >
@@ -144,7 +144,7 @@ export default function AnalyticsClient({ initialData = null }) {
               navigator.clipboard?.writeText(window.location.href);
               toast.success("Shareable live report link copied!");
             }}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs shadow-indigo-600/20 hover:shadow-indigo-600/30 transition-all cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs shadow-xs shadow-blue-700/20 hover:shadow-blue-700/30 transition-all cursor-pointer whitespace-nowrap shrink-0"
           >
             <Share2 className="w-3.5 h-3.5 shrink-0" />
             <span>Share Report</span>
@@ -164,7 +164,7 @@ export default function AnalyticsClient({ initialData = null }) {
                 <Users className="w-4 h-4" />
               </div>
             </div>
-            <div className="text-2xl lg:text-3xl font-black text-slate-950 tracking-tight">
+            <div className="text-xl xl:text-2xl font-bold text-slate-950 tracking-tight truncate">
               {loading ? "..." : (data.stats?.totalFollowers || "0")}
             </div>
           </div>
@@ -181,11 +181,11 @@ export default function AnalyticsClient({ initialData = null }) {
           <div>
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Total Interactions</span>
-              <div className="w-8 h-8 rounded-xl bg-violet-50 text-violet-600 border border-violet-100 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center">
                 <Heart className="w-4 h-4" />
               </div>
             </div>
-            <div className="text-2xl lg:text-3xl font-black text-slate-950 tracking-tight">
+            <div className="text-xl xl:text-2xl font-bold text-slate-950 tracking-tight truncate">
               {loading ? "..." : (data.stats?.totalEngagement || "0")}
             </div>
           </div>
@@ -206,7 +206,7 @@ export default function AnalyticsClient({ initialData = null }) {
                 <Eye className="w-4 h-4" />
               </div>
             </div>
-            <div className="text-2xl lg:text-3xl font-black text-slate-950 tracking-tight">
+            <div className="text-xl xl:text-2xl font-bold text-slate-950 tracking-tight truncate">
               {loading ? "..." : (data.stats?.totalReach || "0")}
             </div>
           </div>
@@ -223,11 +223,11 @@ export default function AnalyticsClient({ initialData = null }) {
           <div>
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Feed Impressions</span>
-              <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center">
                 <Target className="w-4 h-4" />
               </div>
             </div>
-            <div className="text-2xl lg:text-3xl font-black text-slate-950 tracking-tight">
+            <div className="text-xl xl:text-2xl font-bold text-slate-950 tracking-tight truncate">
               {loading ? "..." : (data.stats?.totalImpressions || "0")}
             </div>
           </div>
@@ -268,7 +268,7 @@ export default function AnalyticsClient({ initialData = null }) {
                   onClick={() => setActiveMetricTab(tab.id)}
                   className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-all cursor-pointer ${
                     activeMetricTab === tab.id
-                      ? "bg-indigo-600 text-white shadow-2xs"
+                      ? "bg-blue-700 text-white shadow-2xs"
                       : "text-slate-600 hover:text-slate-950"
                   }`}
                 >
@@ -288,12 +288,12 @@ export default function AnalyticsClient({ initialData = null }) {
                     const heightPercent = val ? Math.max(Math.round((val / dynamicMax) * 100), 2) : 0;
                 return (
                   <div key={i} className="flex-1 flex flex-col items-center gap-2 h-full justify-end group">
-                    <span className="text-[10px] font-bold text-indigo-600 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <span className="text-[10px] font-bold text-blue-700 opacity-0 group-hover:opacity-100 transition-opacity">
                       {val}K
                     </span>
                     <div 
                       style={{ height: `${heightPercent}%` }} 
-                      className="w-full max-w-[42px] rounded-xl bg-gradient-to-t from-indigo-600 to-violet-500 group-hover:from-indigo-500 group-hover:to-violet-400 transition-all shadow-2xs"
+                      className="w-full max-w-[42px] rounded-xl bg-gradient-to-t from-blue-800 to-blue-700 group-hover:from-blue-800 group-hover:to-violet-400 transition-all shadow-2xs"
                     ></div>
                     <span className="text-[11px] font-bold text-slate-500 mt-1">{d.label}</span>
                   </div>
@@ -335,11 +335,11 @@ export default function AnalyticsClient({ initialData = null }) {
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
                   Gemini AI Tokens Consumed
                 </span>
-                <span className="text-xl font-black text-indigo-700 block mt-0.5">
+                <span className="text-xl font-black text-blue-700 block mt-0.5">
                   {loading ? "..." : (data.stats?.aiTokensUsed ?? "0")} Tokens
                 </span>
               </div>
-              <span className="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold border border-indigo-200">
+              <span className="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-[11px] font-bold border border-blue-200">
                 Gemini 2.5 Flash
               </span>
             </div>

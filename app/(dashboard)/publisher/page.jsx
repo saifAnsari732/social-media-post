@@ -100,7 +100,7 @@ function convertToUnicodeItalic(str) {
   return str.split('').map(c => map[c] || c).join('');
 }
 
-function renderFormattedHashtags(text, customHighlightClass = "text-indigo-600 font-semibold hover:underline cursor-pointer") {
+function renderFormattedHashtags(text, customHighlightClass = "text-blue-700 font-semibold hover:underline cursor-pointer") {
   if (!text) return null;
   const regex = /(#[a-zA-Z0-9_\u0900-\u097F]+|@[a-zA-Z0-9_.]+|https?:\/\/[^\s]+)/g;
   const parts = text.split(regex);
@@ -114,7 +114,7 @@ function renderFormattedHashtags(text, customHighlightClass = "text-indigo-600 f
     }
     if (part.startsWith("@")) {
       return (
-        <span key={i} className="text-indigo-600 font-bold hover:underline cursor-pointer">
+        <span key={i} className="text-blue-700 font-bold hover:underline cursor-pointer">
           {part}
         </span>
       );
@@ -1374,17 +1374,17 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
 
       {/* Active Edit Mode Banner */}
       {editingPost && (
-        <div className="p-4 rounded-2xl bg-indigo-50 border-2 border-indigo-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-indigo-950 shadow-sm animate-in fade-in duration-200">
+        <div className="p-4 rounded-2xl bg-blue-50 border-2 border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-indigo-950 shadow-sm animate-in fade-in duration-200">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-indigo-600 text-white font-bold shrink-0">
+            <div className="p-2.5 rounded-xl bg-blue-700 text-white font-bold shrink-0">
               <Edit3 className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-black uppercase tracking-wider text-indigo-700 bg-indigo-200/70 px-2 py-0.5 rounded-md">
+                <span className="text-[10px] font-black uppercase tracking-wider text-blue-700 bg-indigo-200/70 px-2 py-0.5 rounded-md">
                   Editing Mode Active
                 </span>
-                <span className="text-xs text-indigo-800 font-medium">• Changes will update this saved draft</span>
+                <span className="text-xs text-blue-800 font-medium">• Changes will update this saved draft</span>
               </div>
               <h4 className="text-sm font-bold text-indigo-950 truncate max-w-lg mt-0.5">
                 "{editingPost.title || "Untitled Draft"}"
@@ -1401,7 +1401,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
               removeFile();
               toast("Cancelled edit mode", { icon: "🧹" });
             }}
-            className="px-3.5 py-2 rounded-xl bg-white border border-indigo-200 text-xs font-bold text-slate-700 hover:bg-slate-100 transition-all cursor-pointer shadow-2xs shrink-0"
+            className="px-3.5 py-2 rounded-xl bg-white border border-blue-200 text-xs font-bold text-slate-700 hover:bg-slate-100 transition-all cursor-pointer shadow-2xs shrink-0"
           >
             Cancel Editing
           </button>
@@ -1417,7 +1417,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div>
               <h2 className="text-base font-bold text-slate-950 flex items-center gap-2">
-                <Edit3 className="w-4 h-4 text-indigo-600" />
+                <Edit3 className="w-4 h-4 text-blue-700" />
                 <span>1. Content & Creative Studio</span>
               </h2>
               <p className="text-[11px] text-slate-500 font-normal mt-0.5">
@@ -1425,7 +1425,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <span className="text-[11px] font-semibold text-[#5145E5] bg-[#F1F0FF] px-2.5 py-1 rounded-full border border-[#E4E2FF] whitespace-nowrap">
+              <span className="text-[11px] font-semibold text-[#1D4ED8] bg-[#EFF6FF] px-2.5 py-1 rounded-full border border-[#BFDBFE] whitespace-nowrap">
                 Step 1 of 3
               </span>
             </div>
@@ -1435,10 +1435,10 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
           <div className="p-4 sm:p-5 rounded-2xl bg-[#F7F8FC] border border-[#E9EAF3] space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-bold text-[#17172E]">
-                <Sliders className="w-4 h-4 text-[#5145E5]" />
+                <Sliders className="w-4 h-4 text-[#1D4ED8]" />
                 <span>Content &amp; Caption Studio Engine</span>
               </div>
-              <span className="text-[10.5px] font-semibold text-[#5145E5] uppercase tracking-wider bg-[#F1F0FF] px-2.5 py-1 rounded-full border border-[#E4E2FF] whitespace-nowrap shrink-0">
+              <span className="text-[10.5px] font-semibold text-[#1D4ED8] uppercase tracking-wider bg-[#EFF6FF] px-2.5 py-1 rounded-full border border-[#BFDBFE] whitespace-nowrap shrink-0">
                 Studio Generator
               </span>
             </div>
@@ -1451,7 +1451,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                   value={topic}
                   onChange={e => setTopic(e.target.value)}
                   onKeyDown={e => e.key === "Enter" && handleGenerate()}
-                  className="w-full h-11 pl-3.5 pr-8 rounded-xl bg-white border border-slate-300 text-xs font-semibold text-slate-900 focus:outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100 transition-all placeholder:text-slate-400 shadow-2xs"
+                  className="w-full h-11 pl-3.5 pr-8 rounded-xl bg-white border border-slate-300 text-xs font-semibold text-slate-900 focus:outline-none focus:border-blue-700 focus:ring-4 focus:ring-indigo-100 transition-all placeholder:text-slate-400 shadow-2xs"
                 />
                 {topic && (
                   <button
@@ -1470,7 +1470,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                 type="button"
                 onClick={handleEnhancePrompt}
                 disabled={enhancingPrompt || generating}
-                className="px-3.5 h-11 rounded-xl bg-gradient-to-r from-violet-600 via-indigo-600 to-purple-600 hover:from-violet-500 hover:to-indigo-500 active:scale-95 text-white font-extrabold text-xs shadow-md shadow-indigo-500/20 border border-violet-400/40 transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-50"
+                className="px-3.5 h-11 rounded-xl bg-gradient-to-r from-blue-800 via-blue-700 to-blue-700 hover:from-blue-800 hover:to-blue-700 active:scale-95 text-white font-extrabold text-xs shadow-md shadow-blue-700/20 border border-blue-200/40 transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-50"
                 title="Prompt Enhancer: Click to turn keywords into a viral creative prompt. Add new words and click again to re-enhance!"
               >
                 {enhancingPrompt ? (
@@ -1486,7 +1486,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                 type="button"
                 onClick={() => handleGenerate()}
                 disabled={generating || enhancingPrompt}
-                className="px-4 h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold text-xs shadow-sm transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-50"
+                className="px-4 h-11 rounded-xl bg-blue-700 hover:bg-blue-800 active:bg-blue-800 text-white font-bold text-xs shadow-sm transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-50"
               >
                 {generating ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Send className="w-3.5 h-3.5 fill-white" />}
                 <span>{generating ? "Generating..." : "Generate Content"}</span>
@@ -1495,7 +1495,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
 
 
             {/* Configurable Generation Options (Length & Hashtags) */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-indigo-100/80">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-blue-200/80">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[11px] font-bold text-indigo-950">Length:</span>
                 <div className="flex flex-wrap items-center gap-1">
@@ -1510,8 +1510,8 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                       onClick={() => setSelectedLength(l.id)}
                       className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all cursor-pointer whitespace-nowrap ${
                         selectedLength === l.id
-                          ? "bg-indigo-600 text-white shadow-2xs"
-                          : "bg-white text-slate-700 hover:bg-indigo-50 border border-slate-200"
+                          ? "bg-blue-700 text-white shadow-2xs"
+                          : "bg-white text-slate-700 hover:bg-blue-50 border border-slate-200"
                       }`}
                     >
                       {l.label}
@@ -1530,8 +1530,8 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                       onClick={() => setSelectedHashtagCount(cnt)}
                       className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all cursor-pointer ${
                         selectedHashtagCount === cnt
-                          ? "bg-indigo-600 text-white shadow-2xs"
-                          : "bg-white text-slate-700 hover:bg-indigo-50 border border-slate-200"
+                          ? "bg-blue-700 text-white shadow-2xs"
+                          : "bg-white text-slate-700 hover:bg-blue-50 border border-slate-200"
                       }`}
                     >
                       {cnt}
@@ -1547,7 +1547,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold text-slate-900 flex items-center gap-2">
                 <span>Media Attachment (Photo or Video)</span>
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-violet-100 text-violet-700 border border-violet-200">
+                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-700 border border-blue-200">
                   ImageKit CDN
                 </span>
               </label>
@@ -1563,8 +1563,8 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
             </div>
 
             {uploadingMedia ? (
-              <div className="border-2 border-slate-200 rounded-2xl p-8 text-center bg-violet-50/50 space-y-3">
-                <RefreshCw className="w-8 h-8 text-violet-600 animate-spin mx-auto" />
+              <div className="border-2 border-slate-200 rounded-2xl p-8 text-center bg-blue-50/50 space-y-3">
+                <RefreshCw className="w-8 h-8 text-blue-700 animate-spin mx-auto" />
                 <p className="text-xs font-bold text-slate-900">Uploading media to ImageKit CDN...</p>
                 <p className="text-[11px] text-slate-500">Optimizing photo & video for ultra-fast social delivery</p>
               </div>
@@ -1607,7 +1607,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
               {isVideo && videoDimensions && (
                 <div className="mt-1.5 flex items-center justify-between px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-700">
                   <div className="flex items-center gap-1.5">
-                    <FileVideo className="w-3.5 h-3.5 text-indigo-600" />
+                    <FileVideo className="w-3.5 h-3.5 text-blue-700" />
                     <span>
                       {videoDimensions.width}x{videoDimensions.height} ({videoDimensions.isVertical ? "9:16 Vertical" : "16:9 Landscape"}) • {Math.round(videoDimensions.duration || 0)}s
                     </span>
@@ -1625,9 +1625,9 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
             ) : (
               <div
                 onClick={() => fileInputRef.current?.click()}
-                className="border-2 border-dashed border-slate-300 hover:border-indigo-500 rounded-2xl p-6 sm:p-7 text-center bg-slate-50/50 hover:bg-indigo-50/30 transition-all cursor-pointer space-y-2 group"
+                className="border-2 border-dashed border-slate-300 hover:border-blue-700 rounded-2xl p-6 sm:p-7 text-center bg-slate-50/50 hover:bg-blue-50/30 transition-all cursor-pointer space-y-2 group"
               >
-                <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
+                <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
                   <UploadCloud className="w-6 h-6 stroke-[2]" />
                 </div>
                 <div>
@@ -1638,7 +1638,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                 </div>
                 <button
                   type="button"
-                  className="px-3.5 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-800 text-xs font-bold shadow-2xs group-hover:border-indigo-400 cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-800 text-xs font-bold shadow-2xs group-hover:border-blue-200 cursor-pointer"
                 >
                   Browse Computer
                 </button>
@@ -1675,7 +1675,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
               placeholder="Enter an engaging headline or video title..."
               value={title}
               onChange={e => setTitle(e.target.value)}
-              className="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100 transition-all shadow-2xs placeholder:text-slate-400"
+              className="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:border-blue-700 focus:ring-4 focus:ring-indigo-100 transition-all shadow-2xs placeholder:text-slate-400"
             />
           </div>
 
@@ -1794,7 +1794,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
               placeholder="Write your post caption, hook, insights, bullet points, and call to action..."
               value={description}
               onChange={e => setDescription(e.target.value)}
-              className="w-full p-3.5 rounded-b-xl border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100 transition-all shadow-2xs placeholder:text-slate-400 resize-none leading-relaxed"
+              className="w-full p-3.5 rounded-b-xl border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:border-blue-700 focus:ring-4 focus:ring-indigo-100 transition-all shadow-2xs placeholder:text-slate-400 resize-none leading-relaxed"
             />
           </div>
 
@@ -1802,10 +1802,10 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
           <div className="space-y-3 pt-1 border-t border-slate-100">
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                <Hash className="w-3.5 h-3.5 text-indigo-600" />
+                <Hash className="w-3.5 h-3.5 text-blue-700" />
                 <span>Hashtags & SEO Discovery</span>
               </label>
-              <span className="text-[10.5px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded border border-indigo-200">
+              <span className="text-[10.5px] font-bold bg-blue-50 text-blue-700 px-2 py-0.5 rounded border border-blue-200">
                 {hashtagCount} hashtags active
               </span>
             </div>
@@ -1814,7 +1814,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
               placeholder="e.g. socialgrowth, contentcreator, viralpost, marketingtips"
               value={tags}
               onChange={e => setTags(e.target.value)}
-              className="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100 transition-all shadow-2xs placeholder:text-slate-400"
+              className="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:border-blue-700 focus:ring-4 focus:ring-indigo-100 transition-all shadow-2xs placeholder:text-slate-400"
             />
 
             {/* DEDICATED HASHTAG GROUPS (ONLY GROUP & ADD TO DESCRIPTION) */}
@@ -1822,7 +1822,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
               {/* Header with Title and Primary Actions */}
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-2.5">
                 <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-xs font-black shadow-2xs">
+                  <div className="w-7 h-7 rounded-xl bg-blue-700 text-white flex items-center justify-center text-xs font-black shadow-2xs">
                     <Tag className="w-4 h-4" />
                   </div>
                   <div>
@@ -1836,10 +1836,10 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                   <button
                     type="button"
                     onClick={() => setShowCreateGroupInput(!showCreateGroupInput)}
-                    className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-indigo-50 border border-slate-300 text-slate-700 text-xs font-bold transition-all flex items-center gap-1 cursor-pointer shadow-2xs"
+                    className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-blue-50 border border-slate-300 text-slate-700 text-xs font-bold transition-all flex items-center gap-1 cursor-pointer shadow-2xs"
                     title="Create a new hashtag group"
                   >
-                    <FolderPlus className="w-3.5 h-3.5 text-indigo-600" />
+                    <FolderPlus className="w-3.5 h-3.5 text-blue-700" />
                     <span>+ New Group</span>
                   </button>
 
@@ -1848,10 +1848,10 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                       <button
                         type="button"
                         onClick={() => setShowAddTagInput(!showAddTagInput)}
-                        className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-indigo-50 border border-slate-300 text-slate-700 text-xs font-bold transition-all flex items-center gap-1 cursor-pointer shadow-2xs"
+                        className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-blue-50 border border-slate-300 text-slate-700 text-xs font-bold transition-all flex items-center gap-1 cursor-pointer shadow-2xs"
                         title="Add hashtag to selected group"
                       >
-                        <Plus className="w-3.5 h-3.5 text-indigo-600" />
+                        <Plus className="w-3.5 h-3.5 text-blue-700" />
                         <span>Add Tag</span>
                       </button>
 
@@ -1872,20 +1872,20 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
 
               {/* Inline Create New Group Form */}
               {showCreateGroupInput && (
-                <div className="flex items-center gap-1.5 p-2 rounded-xl bg-white border border-indigo-200 shadow-2xs animate-in fade-in duration-200">
+                <div className="flex items-center gap-1.5 p-2 rounded-xl bg-white border border-blue-200 shadow-2xs animate-in fade-in duration-200">
                   <input
                     type="text"
                     placeholder="Enter group name (e.g. Products, Viral Shorts, Tech)..."
                     value={newGroupNameInput}
                     onChange={e => setNewGroupNameInput(e.target.value)}
                     onKeyDown={e => e.key === "Enter" && handleCreateGroup()}
-                    className="flex-1 h-8 px-2.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-900 focus:outline-none focus:border-indigo-600"
+                    className="flex-1 h-8 px-2.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-900 focus:outline-none focus:border-blue-700"
                     autoFocus
                   />
                   <button
                     type="button"
                     onClick={handleCreateGroup}
-                    className="px-3 h-8 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer transition-all shrink-0"
+                    className="px-3 h-8 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold cursor-pointer transition-all shrink-0"
                   >
                     Create
                   </button>
@@ -1901,20 +1901,20 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
 
               {/* Inline Add Tag to Current Group Form */}
               {showAddTagInput && activeHashtagGroup && (
-                <div className="flex items-center gap-1.5 p-2 rounded-xl bg-white border border-indigo-200 shadow-2xs animate-in fade-in duration-200">
+                <div className="flex items-center gap-1.5 p-2 rounded-xl bg-white border border-blue-200 shadow-2xs animate-in fade-in duration-200">
                   <input
                     type="text"
                     placeholder={`Enter tag to add into "${activeHashtagGroup.name}" (e.g. marketing, viral)...`}
                     value={newSelfTagInput}
                     onChange={e => setNewSelfTagInput(e.target.value)}
                     onKeyDown={e => e.key === "Enter" && handleAddTagToCurrentGroup()}
-                    className="flex-1 h-8 px-2.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-900 focus:outline-none focus:border-indigo-600"
+                    className="flex-1 h-8 px-2.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-900 focus:outline-none focus:border-blue-700"
                     autoFocus
                   />
                   <button
                     type="button"
                     onClick={handleAddTagToCurrentGroup}
-                    className="px-3 h-8 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer transition-all shrink-0"
+                    className="px-3 h-8 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold cursor-pointer transition-all shrink-0"
                   >
                     Add Tag
                   </button>
@@ -1931,7 +1931,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
               {/* Empty State when 0 Groups Exist */}
               {hashtagGroups.length === 0 ? (
                 <div className="py-6 px-4 text-center rounded-xl bg-white border border-dashed border-slate-300 space-y-1.5">
-                  <div className="w-8 h-8 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+                  <div className="w-8 h-8 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center mx-auto">
                     <Tag className="w-4 h-4" />
                   </div>
                   <p className="text-xs font-bold text-slate-800">No hashtag groups created yet</p>
@@ -1951,8 +1951,8 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                           onClick={() => handleSelectHashtagGroup(group.id)}
                           className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer shrink-0 select-none shadow-2xs ${
                             isSelected
-                              ? "bg-indigo-600 text-white border-indigo-700 shadow-sm shadow-indigo-600/20"
-                              : "bg-white hover:bg-indigo-50/80 text-slate-700 border-slate-300 hover:border-indigo-300"
+                              ? "bg-blue-700 text-white border-blue-700 shadow-sm shadow-blue-700/20"
+                              : "bg-white hover:bg-blue-50/80 text-slate-700 border-slate-300 hover:border-blue-200"
                           }`}
                         >
                           <span>{group.name}</span>
@@ -1989,7 +1989,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                             key={tag}
                             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 shadow-2xs"
                           >
-                            <span className="text-indigo-600 font-bold">#{tag}</span>
+                            <span className="text-blue-700 font-bold">#{tag}</span>
                             <button
                               type="button"
                               onClick={(e) => handleDeleteTagFromGroup(tag, e)}
@@ -2015,7 +2015,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
           
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E9EAF3] pb-3">
             <h2 className="text-sm font-semibold text-[#17172E]">2. Live Channel Preview</h2>
-            <span className="text-[11px] font-semibold text-[#5145E5] bg-[#F1F0FF] px-2.5 py-0.5 rounded-full border border-[#5145E5]/20 whitespace-nowrap">
+            <span className="text-[11px] font-semibold text-[#1D4ED8] bg-[#EFF6FF] px-2.5 py-0.5 rounded-full border border-[#1D4ED8]/20 whitespace-nowrap">
               Real-time Rendering
             </span>
           </div>
@@ -2029,7 +2029,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                 onClick={() => setPreviewTab(p)}
                 className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap capitalize ${
                   previewTab === p
-                    ? "bg-[#F1F0FF] text-[#5145E5] border border-[#E4E2FF]"
+                    ? "bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]"
                     : "text-[#667085] hover:text-[#17172E]"
                 }`}
               >
@@ -2047,7 +2047,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
               <div className="space-y-3">
                 <div className="flex items-center justify-between bg-white p-2.5 rounded-xl border border-slate-200/80 shadow-2xs">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 via-rose-500 to-blue-700 text-white font-bold text-xs flex items-center justify-center shrink-0">
                       {user?.name ? user.name.slice(0, 2).toUpperCase() : "IG"}
                     </div>
                     <div className="min-w-0">
@@ -2085,8 +2085,8 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                   <div className="flex items-center justify-between text-slate-700">
                     <div className="flex items-center gap-3">
                       <Heart className="w-4 h-4 hover:text-rose-500 cursor-pointer transition-colors" />
-                      <MessageCircle className="w-4 h-4 hover:text-indigo-600 cursor-pointer transition-colors" />
-                      <Share2 className="w-4 h-4 hover:text-indigo-600 cursor-pointer transition-colors" />
+                      <MessageCircle className="w-4 h-4 hover:text-blue-700 cursor-pointer transition-colors" />
+                      <Share2 className="w-4 h-4 hover:text-blue-700 cursor-pointer transition-colors" />
                     </div>
                     <Bookmark className="w-4 h-4 hover:text-amber-500 cursor-pointer transition-colors" />
                   </div>
@@ -2094,10 +2094,10 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                   <div className="text-xs text-slate-800 leading-relaxed font-normal whitespace-pre-wrap">
                     <span className="font-bold mr-1 text-slate-900">{user?.name ? user.name.toLowerCase().replace(/\s+/g, '') : "creator_hub"}</span>
                     {title && <span className="font-bold block text-slate-950 mb-0.5">{title}</span>}
-                    {description ? renderFormattedHashtags(description, "text-indigo-600 font-semibold hover:underline cursor-pointer") : <span className="text-slate-400 italic">Your Instagram caption will render here...</span>}
+                    {description ? renderFormattedHashtags(description, "text-blue-700 font-semibold hover:underline cursor-pointer") : <span className="text-slate-400 italic">Your Instagram caption will render here...</span>}
                   </div>
                   {tags && (
-                    <div className="text-[11px] font-semibold text-indigo-600">
+                    <div className="text-[11px] font-semibold text-blue-700">
                       {tags.split(",").map(t => `#${t.trim().replace(/^#/, '')}`).join(" ")}
                     </div>
                   )}
@@ -2385,7 +2385,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                     )
                   ) : (
                     <div className="text-slate-400 space-y-2 p-4">
-                      <PlatformIcon platform={previewTab} className="w-10 h-10 mx-auto text-indigo-500" />
+                      <PlatformIcon platform={previewTab} className="w-10 h-10 mx-auto text-blue-700" />
                       <p className="text-xs font-medium text-slate-300">Upload 9:16 vertical video or photo for {previewTab}</p>
                     </div>
                   )}
@@ -2416,7 +2416,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                 className={`px-2.5 py-1 rounded-lg border text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs ${
                   selectedIds.length === accounts.length
                     ? "bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100"
-                    : "bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100"
+                    : "bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100"
                 }`}
               >
                 {selectedIds.length === accounts.length ? (
@@ -2426,7 +2426,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                   </>
                 ) : (
                   <>
-                    <CheckCheck className="w-3.5 h-3.5 text-indigo-600 stroke-[2.5]" />
+                    <CheckCheck className="w-3.5 h-3.5 text-blue-700 stroke-[2.5]" />
                     <span>Select All ({accounts.length})</span>
                   </>
                 )}
@@ -2442,7 +2442,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                 onClick={handleToggleSelectAll}
                 className={`px-2 py-0.5 rounded-md text-[10.5px] font-bold border transition-all cursor-pointer ${
                   selectedIds.length === accounts.length
-                    ? "bg-indigo-600 text-white border-indigo-600 shadow-2xs"
+                    ? "bg-blue-700 text-white border-blue-700 shadow-2xs"
                     : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
                 }`}
               >
@@ -2483,7 +2483,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                 <p>No connected channels found.</p>
                 <Link
                   href="/accounts"
-                  className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-700 underline"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 hover:text-blue-700 underline"
                 >
                   + Connect Social Channels
                 </Link>
@@ -2497,7 +2497,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                     onClick={() => toggleSelect(acc._id)}
                     className={`p-2.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-2.5 ${
                       isSelected
-                        ? "bg-indigo-50/80 border-indigo-500 shadow-2xs"
+                        ? "bg-blue-50/80 border-blue-700 shadow-2xs"
                         : "bg-slate-50/70 border-slate-200/80 hover:bg-slate-100"
                     }`}
                   >
@@ -2514,7 +2514,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                     </div>
 
                     <div className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 ${
-                      isSelected ? "bg-indigo-600 border-indigo-600 text-white" : "border-slate-300 bg-white"
+                      isSelected ? "bg-blue-700 border-blue-700 text-white" : "border-slate-300 bg-white"
                     }`}>
                       {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
                     </div>
@@ -2532,11 +2532,11 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                 className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 hover:bg-slate-100 transition-all cursor-pointer select-none"
               >
                 <label className="text-xs font-bold text-slate-900 flex items-center gap-1.5 cursor-pointer">
-                  <Sliders className="w-3.5 h-3.5 text-indigo-600" />
+                  <Sliders className="w-3.5 h-3.5 text-blue-700" />
                   <span>Channel Optimization & Formats</span>
                 </label>
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200">
+                  <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">
                     {showChannelOptimization ? "Expanded" : "Default Auto"}
                   </span>
                   {showChannelOptimization ? (
@@ -2612,7 +2612,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                             onClick={() => setYoutubeMadeForKids(false)}
                             className={`py-1.5 px-2 rounded-lg text-[10.5px] font-bold text-center transition-all cursor-pointer ${
                               !youtubeMadeForKids
-                                ? "bg-indigo-600 text-white shadow-xs"
+                                ? "bg-blue-700 text-white shadow-xs"
                                 : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
                             }`}
                           >
@@ -2623,7 +2623,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                             onClick={() => setYoutubeMadeForKids(true)}
                             className={`py-1.5 px-2 rounded-lg text-[10.5px] font-bold text-center transition-all cursor-pointer ${
                               youtubeMadeForKids
-                                ? "bg-indigo-600 text-white shadow-xs"
+                                ? "bg-blue-700 text-white shadow-xs"
                                 : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
                             }`}
                           >
@@ -2682,7 +2682,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                               onClick={() => setInstagramPlacement(opt.id)}
                               className={`py-1.5 px-1 rounded-lg text-[10.5px] font-bold text-center transition-all cursor-pointer ${
                                 instagramPlacement === opt.id
-                                  ? "bg-gradient-to-r from-amber-500 via-rose-500 to-purple-600 text-white shadow-xs"
+                                  ? "bg-gradient-to-r from-amber-500 via-rose-500 to-blue-700 text-white shadow-xs"
                                   : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
                               }`}
                             >
@@ -2777,7 +2777,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                   onClick={() => setPublishMode(m.id)}
                   className={`flex-1 min-w-[78px] py-2 px-2 rounded-lg transition-all text-center cursor-pointer whitespace-nowrap text-[11px] ${
                     publishMode === m.id
-                      ? "bg-indigo-600 text-white shadow-2xs"
+                      ? "bg-blue-700 text-white shadow-2xs"
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
@@ -2789,21 +2789,21 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
 
           {/* Schedule Date & Time Pickers */}
           {publishMode === "schedule" && (
-            <div className="space-y-3 p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-200/80 animate-in fade-in duration-200">
+            <div className="space-y-3 p-3.5 rounded-xl bg-blue-50/60 border border-blue-200/80 animate-in fade-in duration-200">
               <div className="space-y-1">
                 <label className="text-[11px] font-bold text-indigo-950">Schedule Date</label>
                 <input
                   type="date"
                   value={scheduleDate}
                   onChange={e => setScheduleDate(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-900 bg-white focus:outline-none focus:border-indigo-600 shadow-2xs"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-900 bg-white focus:outline-none focus:border-blue-700 shadow-2xs"
                 />
               </div>
 
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
                   <label className="text-[11px] font-bold text-indigo-950">Schedule Time</label>
-                  <span className="text-[10px] font-bold text-indigo-600 bg-white px-1.5 py-0.5 rounded border border-indigo-200">
+                  <span className="text-[10px] font-bold text-blue-700 bg-white px-1.5 py-0.5 rounded border border-blue-200">
                     Peak: 6:30 PM
                   </span>
                 </div>
@@ -2811,7 +2811,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                   type="time"
                   value={scheduleTime}
                   onChange={e => setScheduleTime(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-900 bg-white focus:outline-none focus:border-indigo-600 shadow-2xs"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-900 bg-white focus:outline-none focus:border-blue-700 shadow-2xs"
                 />
               </div>
             </div>
@@ -2862,7 +2862,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
               className={`w-full py-3.5 px-4 rounded-xl text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] disabled:opacity-50 ${
                 publishMode === "draft"
                   ? "bg-amber-500 hover:bg-amber-600 active:bg-amber-700 shadow-amber-500/25"
-                  : "bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 shadow-indigo-600/25"
+                  : "bg-blue-700 hover:bg-blue-800 active:bg-blue-800 shadow-blue-700/25"
               }`}
             >
               {uploadingMedia ? (
@@ -2948,7 +2948,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
 
           <Link
             href="/posts"
-            className="text-xs font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1 no-underline"
+            className="text-xs font-bold text-blue-700 hover:text-blue-700 flex items-center gap-1 no-underline"
           >
             <span>View Full Library</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -3009,7 +3009,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                                     className="w-full h-full object-cover opacity-80" 
                                   />
                                   <div className="absolute inset-0 bg-black/40 flex items-center justify-center group-hover/media:bg-black/20 transition-colors">
-                                    <div className="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-xs">
+                                    <div className="w-5 h-5 rounded-full bg-blue-700 text-white flex items-center justify-center shadow-xs">
                                       <Play className="w-3 h-3 fill-white ml-0.5" />
                                     </div>
                                   </div>
@@ -3033,7 +3033,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                               <button
                                 type="button"
                                 onClick={() => setPreviewMedia({ url: post.mediaUrl, type: isVideoMedia ? "video" : "image", title: post.title, description: post.description })}
-                                className="inline-flex items-center gap-1 text-[10.5px] font-bold text-indigo-600 hover:text-indigo-700 mt-0.5 cursor-pointer"
+                                className="inline-flex items-center gap-1 text-[10.5px] font-bold text-blue-700 hover:text-blue-700 mt-0.5 cursor-pointer"
                               >
                                 <Play className="w-3 h-3 fill-indigo-600" />
                                 <span>Watch Draft Video</span>
@@ -3063,7 +3063,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                             ))}
                             {post.channelDetails.length > 2 && (
                               <div className="relative group/ch">
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-700 font-extrabold text-[10px] cursor-pointer hover:bg-indigo-100 shadow-2xs transition-all">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-blue-700 font-extrabold text-[10px] cursor-pointer hover:bg-blue-100 shadow-2xs transition-all">
                                   +{post.channelDetails.length - 2} channels
                                 </span>
                                 {/* Hover Popover List */}
@@ -3113,10 +3113,10 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                           {/* EDIT BUTTON */}
                           <button
                             onClick={() => handleStartEdit(post)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 font-bold text-xs transition-all cursor-pointer shadow-2xs"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 font-bold text-xs transition-all cursor-pointer shadow-2xs"
                             title="Edit draft content in composer"
                           >
-                            <Edit3 className="w-3.5 h-3.5 text-indigo-600" />
+                            <Edit3 className="w-3.5 h-3.5 text-blue-700" />
                             <span>Edit</span>
                           </button>
 
@@ -3124,7 +3124,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                           {isDraft && (
                             <button
                               onClick={() => handlePublishDraft(post._id || post.id)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-2xs transition-all cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs shadow-2xs transition-all cursor-pointer"
                               title="Publish draft now"
                             >
                               <Send className="w-3 h-3" />
@@ -3165,7 +3165,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                 ? "bg-amber-500/25"
                 : processingAction === "schedule"
                 ? "bg-blue-500/25"
-                : "bg-indigo-500/25"
+                : "bg-blue-700/25"
             }`} />
 
             {/* Dynamic Animated Ring Icon */}
@@ -3179,7 +3179,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                   ? "border-amber-100"
                   : processingAction === "schedule"
                   ? "border-blue-100"
-                  : "border-indigo-100"
+                  : "border-blue-200"
               }`} />
               <div className={`absolute inset-0 rounded-full border-4 border-t-transparent ${
                 isPublishCancelled || publishProgress.isFinished ? "" : "animate-spin"
@@ -3192,7 +3192,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                   ? "border-amber-500"
                   : processingAction === "schedule"
                   ? "border-blue-500"
-                  : "border-indigo-600"
+                  : "border-blue-700"
               }`} />
               <div className={`w-12 h-12 rounded-2xl border flex items-center justify-center shadow-inner ${
                 isPublishCancelled
@@ -3203,7 +3203,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                   ? "bg-amber-50 border-amber-100 text-amber-600"
                   : processingAction === "schedule"
                   ? "bg-blue-50 border-blue-100 text-blue-600"
-                  : "bg-indigo-50 border-indigo-100 text-indigo-600"
+                  : "bg-blue-50 border-blue-200 text-blue-700"
               }`}>
                 {isPublishCancelled ? (
                   <StopCircle className="w-6 h-6 text-rose-600" />
@@ -3214,9 +3214,9 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                 ) : processingAction === "schedule" ? (
                   <Calendar className="w-6 h-6 text-blue-600 animate-pulse" />
                 ) : isVideo ? (
-                  <FileVideo className="w-6 h-6 animate-pulse text-indigo-600" />
+                  <FileVideo className="w-6 h-6 animate-pulse text-blue-700" />
                 ) : (
-                  <Send className="w-5 h-5 animate-pulse text-indigo-600" />
+                  <Send className="w-5 h-5 animate-pulse text-blue-700" />
                 )}
               </div>
             </div>
@@ -3239,7 +3239,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
               {processingAction === "publish" && publishProgress.total > 0 && (
                 <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-slate-700 bg-slate-50 py-1 px-3 rounded-lg border border-slate-200 w-fit mx-auto">
                   <span>Publishing:</span>
-                  <span className="text-indigo-600">{publishProgress.completed} of {publishProgress.total} submitted</span>
+                  <span className="text-blue-700">{publishProgress.completed} of {publishProgress.total} submitted</span>
                   <span className="text-slate-400">•</span>
                   <span className={publishProgress.remaining > 0 ? "text-amber-600" : "text-slate-500"}>
                     {publishProgress.remaining} remaining
@@ -3270,7 +3270,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
             <div className="space-y-1">
               <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 px-1">
                 <span>Overall Progress</span>
-                <span className="text-indigo-600 font-black">
+                <span className="text-blue-700 font-black">
                   {publishProgress.total > 0
                     ? `${Math.round(((publishProgress.completed + publishProgress.failed) / publishProgress.total) * 100)}%`
                     : processingAction === "draft" || processingAction === "schedule"
@@ -3288,8 +3288,8 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                       : processingAction === "draft"
                       ? "bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600"
                       : processingAction === "schedule"
-                      ? "bg-gradient-to-r from-blue-400 via-indigo-500 to-blue-600"
-                      : "bg-gradient-to-r from-indigo-500 via-purple-500 to-indigo-600"
+                      ? "bg-gradient-to-r from-blue-400 via-blue-700 to-blue-600"
+                      : "bg-gradient-to-r from-blue-800 via-blue-700 to-blue-700"
                   }`} 
                   style={{
                     width: publishProgress.total > 0
@@ -3320,7 +3320,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                             : channelStatus === "failed"
                             ? "bg-rose-50 border-rose-300 text-rose-800"
                             : channelStatus === "publishing"
-                            ? "bg-indigo-50 border-indigo-400 text-indigo-800 animate-pulse ring-2 ring-indigo-200"
+                            ? "bg-blue-50 border-blue-200 text-blue-800 animate-pulse ring-2 ring-indigo-200"
                             : channelStatus === "cancelled"
                             ? "bg-amber-50 border-amber-300 text-amber-800"
                             : "bg-white border-slate-200 text-slate-600"
@@ -3333,7 +3333,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                         ) : channelStatus === "failed" ? (
                           <span className="text-[10px] text-rose-600">❌</span>
                         ) : channelStatus === "publishing" ? (
-                          <RefreshCw className="w-3 h-3 text-indigo-600 animate-spin" />
+                          <RefreshCw className="w-3 h-3 text-blue-700 animate-spin" />
                         ) : channelStatus === "cancelled" ? (
                           <span className="text-[10px] text-amber-600">⏹️</span>
                         ) : channelStatus === "awaiting" ? (
@@ -3366,7 +3366,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                     setPosting(false);
                     setPublishProgress(prev => ({ ...prev, isFinished: false }));
                   }}
-                  className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-black active:scale-[0.99] text-white font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
+                  className="w-full py-2.5 px-4 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] active:scale-[0.99] text-white font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
                 >
                   <Check className="w-4 h-4" />
                   <span>Close & View Summary</span>
@@ -3679,10 +3679,10 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
               <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Music className="w-4 h-4 text-indigo-600 shrink-0" />
+                    <Music className="w-4 h-4 text-blue-700 shrink-0" />
                     <h4 className="text-xs font-black text-slate-900">2. Trending & Commercial Songs Workflow</h4>
                   </div>
-                  <span className="text-[9.5px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full font-bold">Reels & Shorts</span>
+                  <span className="text-[9.5px] bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full font-bold">Reels & Shorts</span>
                 </div>
                 <div className="text-[11px] text-slate-600 space-y-1.5 leading-relaxed">
                   <p>• <strong>Instagram / FB Reels:</strong> Export video with spoken audio or muted music, then add the song inside Instagram/FB using the <strong>Audio Sticker</strong> (Meta pays label royalties, eliminating mute risk & boosting reach).</p>
@@ -3695,7 +3695,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                       handleDeclareMetaAudio();
                       setShowAudioGuideModal(false);
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shadow-xs flex items-center gap-1 cursor-pointer transition-all active:scale-95"
+                    className="px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-bold shadow-xs flex items-center gap-1 cursor-pointer transition-all active:scale-95"
                   >
                     <Scale className="w-3.5 h-3.5" />
                     <span>Insert Fair Use Audio Notice</span>
@@ -3753,13 +3753,13 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
             {/* Header */}
             <div className="px-6 py-4 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex items-center justify-between shadow-sm">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-2xl bg-indigo-600/30 backdrop-blur-xs flex items-center justify-center border border-indigo-400/30 text-white shrink-0">
+                <div className="w-9 h-9 rounded-2xl bg-blue-700/30 backdrop-blur-xs flex items-center justify-center border border-blue-200/30 text-white shrink-0">
                   <Scale className="w-5 h-5 text-indigo-300" />
                 </div>
                 <div>
                   <h3 className="text-sm font-black tracking-tight flex items-center gap-1.5">
                     <span>Platform Dispute & Appeal Generator</span>
-                    <span className="text-[10px] bg-indigo-500/20 text-indigo-200 px-2 py-0.5 rounded-full border border-indigo-400/30 font-bold">
+                    <span className="text-[10px] bg-blue-700/20 text-indigo-200 px-2 py-0.5 rounded-full border border-blue-200/30 font-bold">
                       Legal Shield
                     </span>
                   </h3>
@@ -3813,12 +3813,12 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
 
             {/* Scrollable Content */}
             <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
-              <div className="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-200 text-xs text-indigo-900 space-y-1">
+              <div className="p-3.5 rounded-2xl bg-blue-50/70 border border-blue-200 text-xs text-blue-800 space-y-1">
                 <p className="font-bold flex items-center gap-1.5 text-indigo-950">
-                  <ShieldCheck className="w-4 h-4 text-indigo-600" />
+                  <ShieldCheck className="w-4 h-4 text-blue-700" />
                   <span>How to use this dispute notice:</span>
                 </p>
-                <p className="text-[11.5px] leading-relaxed text-indigo-800">
+                <p className="text-[11.5px] leading-relaxed text-blue-800">
                   {disputePlatform === "youtube" 
                     ? "Go to YouTube Studio > Content > Copyright > Dispute > Choose 'Fair Use' > Paste this statement in the explanation box."
                     : "Go to Instagram / Meta Business Suite > Notifications > Audio Claim > Appeal > Paste this statement to restore original audio."}
@@ -3838,7 +3838,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                       }
                       toast.success("Reset dispute text to standard legal template");
                     }}
-                    className="text-[11px] font-bold text-slate-500 hover:text-indigo-600 cursor-pointer"
+                    className="text-[11px] font-bold text-slate-500 hover:text-blue-700 cursor-pointer"
                   >
                     Reset Template
                   </button>
@@ -3848,7 +3848,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                   rows={13}
                   value={customDisputeText}
                   onChange={e => setCustomDisputeText(e.target.value)}
-                  className="w-full p-4 rounded-2xl border border-slate-300 bg-slate-950 text-indigo-200 font-mono text-xs leading-relaxed focus:outline-none focus:border-indigo-600 shadow-inner"
+                  className="w-full p-4 rounded-2xl border border-slate-300 bg-slate-950 text-indigo-200 font-mono text-xs leading-relaxed focus:outline-none focus:border-blue-700 shadow-inner"
                 />
               </div>
             </div>
@@ -3869,7 +3869,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                   navigator.clipboard.writeText(customDisputeText);
                   toast.success("📋 Copied official dispute notice to clipboard!");
                 }}
-                className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-md hover:shadow-indigo-600/30 flex items-center gap-2 cursor-pointer transition-all active:scale-95"
+                className="px-5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-black shadow-md hover:shadow-blue-700/30 flex items-center gap-2 cursor-pointer transition-all active:scale-95"
               >
                 <Copy className="w-4 h-4" />
                 <span>Copy Official Dispute Notice</span>

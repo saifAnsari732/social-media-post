@@ -76,8 +76,8 @@ export default function ImageCropSuggestion({ file,source,fix,onReplace }) {
     }
   }
 
-  return <div className="mt-2 rounded-lg border border-indigo-100 p-3">
-    <button type="button" className="font-medium text-indigo-700 underline" disabled={saving} onClick={()=>setOpen(value=>!value)}>
+  return <div className="mt-2 rounded-lg border border-blue-200 p-3">
+    <button type="button" className="font-medium text-blue-700 underline" disabled={saving} onClick={()=>setOpen(value=>!value)}>
       {open ? "Close image preview" : "Preview Instagram image fix"}
     </button>
     {open && <div className="mt-3 space-y-2">
@@ -90,7 +90,7 @@ export default function ImageCropSuggestion({ file,source,fix,onReplace }) {
       {preview && <>
         <img src={preview.url} alt="Proposed Instagram crop" className="max-h-56 w-full rounded-md bg-slate-100 object-contain" />
         <p className="text-slate-600">{preview.width} × {preview.height} px · JPEG</p>
-        <button type="button" className="rounded-lg border border-indigo-200 px-3 py-2 font-semibold text-indigo-700"
+        <button type="button" className="rounded-lg border border-blue-200 px-3 py-2 font-semibold text-blue-700"
           disabled={saving || preview.position !== position} onClick={apply}>{saving ? "Uploading…" : "Apply and rescan"}</button>
       </>}
     </div>}

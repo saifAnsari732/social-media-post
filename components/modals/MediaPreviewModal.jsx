@@ -22,7 +22,7 @@ export default function MediaPreviewModal({ isOpen, onClose, mediaUrl, mediaType
         {/* Modal Header */}
         <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/90">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2 rounded-xl bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 shrink-0">
+            <div className="p-2 rounded-xl bg-blue-700/20 text-indigo-400 border border-blue-700/30 shrink-0">
               {isVideo ? <FileVideo className="w-5 h-5" /> : <ImageIcon className="w-5 h-5" />}
             </div>
             <div className="min-w-0">
@@ -87,7 +87,7 @@ export default function MediaPreviewModal({ isOpen, onClose, mediaUrl, mediaType
 
           <button
             onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-all shadow-md shadow-indigo-600/30 cursor-pointer"
+            className="px-5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition-all shadow-md shadow-blue-700/30 cursor-pointer"
           >
             Done
           </button>

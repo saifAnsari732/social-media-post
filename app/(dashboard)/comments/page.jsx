@@ -22,6 +22,7 @@ import {
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { PlatformIcon } from "@/components/ui/SocialIcons";
+import { ListSkeleton } from "@/components/ui/Skeletons";
 import { checkPlanAccess, getStoredUser } from "@/lib/user";
 
 export default function CommentsPage() {
@@ -280,7 +281,7 @@ export default function CommentsPage() {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[#E9EAF3]">
         <div>
           <h1 className="text-2xl font-bold text-[#17172E] tracking-tight flex items-center gap-2.5">
-            <MessageSquareQuote className="w-6 h-6 text-[#5145E5]" />
+            <MessageSquareQuote className="w-6 h-6 text-[#1D4ED8]" />
             <span>Comments Manager</span>
           </h1>
           <p className="text-xs sm:text-[13px] text-[#667085] mt-1">
@@ -292,9 +293,9 @@ export default function CommentsPage() {
           {process.env.NODE_ENV !== "production" && <button
             type="button"
             onClick={() => setSimOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-[#E9EAF3] hover:bg-[#F1F0FF] hover:text-[#5145E5] text-[#17172E] font-semibold text-xs transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-[#E9EAF3] hover:bg-[#EFF6FF] hover:text-[#1D4ED8] text-[#17172E] font-semibold text-xs transition-all cursor-pointer"
           >
-            <Zap className="w-3.5 h-3.5 text-[#5145E5]" /> Test Comment Rule
+            <Zap className="w-3.5 h-3.5 text-[#1D4ED8]" /> Test Comment Rule
           </button>}
           <button
             type="button"
@@ -305,7 +306,7 @@ export default function CommentsPage() {
           </button>
           <Link
             href="/rules/new"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#5145E5] hover:bg-[#4338CA] text-white font-semibold text-xs shadow-xs transition-all no-underline"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1D4ED8] hover:bg-[#4338CA] text-white font-semibold text-xs shadow-xs transition-all no-underline"
           >
             <Plus className="w-4 h-4" /> Create Rule
           </Link>
@@ -328,7 +329,7 @@ export default function CommentsPage() {
         </div>
         <div className="p-4 rounded-2xl bg-white border border-[#E9EAF3] shadow-2xs">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#667085]">Active Auto-Rules</span>
-          <p className="text-2xl font-bold text-[#5145E5] mt-1">{activeRulesCount}</p>
+          <p className="text-2xl font-bold text-[#1D4ED8] mt-1">{activeRulesCount}</p>
         </div>
       </div>
 
@@ -339,7 +340,7 @@ export default function CommentsPage() {
             type="button"
             onClick={() => setViewTab("feed")}
             className={`px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-              viewTab === "feed" ? "bg-[#5145E5] text-white shadow-xs" : "text-[#667085] hover:text-[#17172E]"
+              viewTab === "feed" ? "bg-[#1D4ED8] text-white shadow-xs" : "text-[#667085] hover:text-[#17172E]"
             }`}
           >
             Live Comments Feed ({comments.length})
@@ -348,7 +349,7 @@ export default function CommentsPage() {
             type="button"
             onClick={() => setViewTab("rules")}
             className={`px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-              viewTab === "rules" ? "bg-[#5145E5] text-white shadow-xs" : "text-[#667085] hover:text-[#17172E]"
+              viewTab === "rules" ? "bg-[#1D4ED8] text-white shadow-xs" : "text-[#667085] hover:text-[#17172E]"
             }`}
           >
             Auto-Reply Rules ({rules.length})
@@ -373,7 +374,7 @@ export default function CommentsPage() {
                   onClick={() => setPlatformFilter(p.id)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                     platformFilter === p.id
-                      ? "bg-[#F1F0FF] text-[#5145E5]"
+                      ? "bg-[#EFF6FF] text-[#1D4ED8]"
                       : "text-[#667085] hover:bg-[#F7F8FC]"
                   }`}
                 >
@@ -404,21 +405,17 @@ export default function CommentsPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search comments..."
-                className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-[#F7F8FC] border border-[#E9EAF3] text-xs text-[#17172E] focus:outline-none focus:bg-white focus:border-[#5145E5]"
+                className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-[#F7F8FC] border border-[#E9EAF3] text-xs text-[#17172E] focus:outline-none focus:bg-white focus:border-[#1D4ED8]"
               />
             </div>
           </div>
 
           {loading ? (
-            <div className="space-y-3">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-32 bg-slate-200/60 rounded-2xl animate-pulse" />
-              ))}
-            </div>
+            <ListSkeleton rows={3} />
           ) : filteredComments.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[#E9EAF3] bg-white p-10 text-center space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-[#F1F0FF] flex items-center justify-center mx-auto">
-                <MessageSquareQuote className="w-6 h-6 text-[#5145E5]" />
+              <div className="w-12 h-12 rounded-2xl bg-[#EFF6FF] flex items-center justify-center mx-auto">
+                <MessageSquareQuote className="w-6 h-6 text-[#1D4ED8]" />
               </div>
               <p className="text-sm font-bold text-[#17172E]">
                 {connectedChannelsCount === 0
@@ -439,7 +436,7 @@ export default function CommentsPage() {
                 {connectedChannelsCount === 0 && (
                   <Link
                     href="/accounts"
-                    className="px-4 py-2 rounded-xl bg-[#5145E5] hover:bg-[#4338CA] text-white text-xs font-semibold no-underline"
+                    className="px-4 py-2 rounded-xl bg-[#1D4ED8] hover:bg-[#4338CA] text-white text-xs font-semibold no-underline"
                   >
                     Connect Social Channels →
                   </Link>
@@ -481,7 +478,7 @@ export default function CommentsPage() {
                               c.status === "resolved"
                                 ? "bg-emerald-50 text-[#16A36A]"
                                 : c.status === "replied"
-                                ? "bg-[#F1F0FF] text-[#5145E5]"
+                                ? "bg-[#EFF6FF] text-[#1D4ED8]"
                                 : "bg-amber-50 text-amber-700"
                             }`}
                           >
@@ -527,7 +524,7 @@ export default function CommentsPage() {
                           setDmTarget(c);
                           setDmText(`Hi ${c.authorName.split(" ")[0]}! Following up on your comment — here are the details you asked for.`);
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#F1F0FF] text-[#5145E5] hover:bg-[#5145E5] hover:text-white text-xs font-semibold transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#EFF6FF] text-[#1D4ED8] hover:bg-[#1D4ED8] hover:text-white text-xs font-semibold transition-colors cursor-pointer"
                       >
                         <MessageCircle className="w-3.5 h-3.5" /> Private DM
                       </button>
@@ -573,7 +570,7 @@ export default function CommentsPage() {
                           className="p-3 rounded-xl bg-[#F7F8FC] border border-[#E9EAF3] text-xs space-y-1"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-bold text-[#5145E5] flex items-center gap-1.5">
+                            <span className="font-bold text-[#1D4ED8] flex items-center gap-1.5">
                               {rep.isAutoReply ? (
                                 <>
                                   <Zap className="w-3 h-3" /> Auto-Reply ({rep.ruleName || "Rule"})
@@ -610,12 +607,12 @@ export default function CommentsPage() {
                         setReplyDrafts((prev) => ({ ...prev, [c.id]: e.target.value }))
                       }
                       placeholder={`Write a public reply to ${c.authorName}...`}
-                      className="flex-1 min-w-0 px-3.5 py-2 rounded-xl bg-[#F7F8FC] border border-[#E9EAF3] text-xs text-[#17172E] focus:outline-none focus:bg-white focus:border-[#5145E5]"
+                      className="flex-1 min-w-0 px-3.5 py-2 rounded-xl bg-[#F7F8FC] border border-[#E9EAF3] text-xs text-[#17172E] focus:outline-none focus:bg-white focus:border-[#1D4ED8]"
                     />
                     <button
                       type="submit"
                       disabled={replyingId === c.id || !(replyDrafts[c.id] || "").trim()}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#5145E5] hover:bg-[#4338CA] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer shrink-0"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1D4ED8] hover:bg-[#4338CA] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer shrink-0"
                     >
                       <Send className="w-3.5 h-3.5" />
                       {replyingId === c.id ? "Sending..." : "Reply"}
@@ -631,8 +628,8 @@ export default function CommentsPage() {
         <div>
           {rules.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[#E9EAF3] bg-white p-12 text-center">
-              <div className="w-12 h-12 bg-[#F1F0FF] rounded-2xl flex items-center justify-center mx-auto mb-3">
-                <MessageSquareQuote className="w-6 h-6 text-[#5145E5]" />
+              <div className="w-12 h-12 bg-[#EFF6FF] rounded-2xl flex items-center justify-center mx-auto mb-3">
+                <MessageSquareQuote className="w-6 h-6 text-[#1D4ED8]" />
               </div>
               <h3 className="text-base font-bold text-[#17172E] mb-1">No comment automation rules yet</h3>
               <p className="text-xs text-[#667085] max-w-sm mx-auto mb-5">
@@ -640,7 +637,7 @@ export default function CommentsPage() {
               </p>
               <Link
                 href="/rules/new"
-                className="px-4 py-2.5 bg-[#5145E5] hover:bg-[#4338CA] text-white rounded-xl text-xs font-semibold no-underline inline-flex items-center gap-1.5"
+                className="px-4 py-2.5 bg-[#1D4ED8] hover:bg-[#4338CA] text-white rounded-xl text-xs font-semibold no-underline inline-flex items-center gap-1.5"
               >
                 <Plus className="w-4 h-4" /> Create First Comment Rule
               </Link>
@@ -652,7 +649,7 @@ export default function CommentsPage() {
                 return (
                   <div
                     key={rule._id}
-                    className="bg-white border border-[#E9EAF3] rounded-2xl p-5 hover:border-[#5145E5]/40 hover:shadow-md transition-all flex flex-col justify-between space-y-4"
+                    className="bg-white border border-[#E9EAF3] rounded-2xl p-5 hover:border-[#1D4ED8]/40 hover:shadow-md transition-all flex flex-col justify-between space-y-4"
                   >
                     <div className="space-y-3">
                       <div className="flex justify-between items-start gap-2">
@@ -663,7 +660,7 @@ export default function CommentsPage() {
                               <PlatformIcon platform={rule.platform} className="w-3 h-3" />
                               {rule.platform}
                             </span>
-                            <span className="px-2 py-0.5 rounded-lg bg-[#F1F0FF] text-[#5145E5] text-[10px] font-semibold">
+                            <span className="px-2 py-0.5 rounded-lg bg-[#EFF6FF] text-[#1D4ED8] text-[10px] font-semibold">
                               {rule.type === "both" ? "Comment + Private DM" : "Public Reply"}
                             </span>
                           </div>
@@ -742,7 +739,7 @@ export default function CommentsPage() {
                 rows={4}
                 value={dmText}
                 onChange={(e) => setDmText(e.target.value)}
-                className="w-full p-3 rounded-xl border border-[#E9EAF3] text-xs text-[#17172E] focus:outline-none focus:border-[#5145E5]"
+                className="w-full p-3 rounded-xl border border-[#E9EAF3] text-xs text-[#17172E] focus:outline-none focus:border-[#1D4ED8]"
                 required
               />
               <div className="flex justify-end gap-2">
@@ -756,7 +753,7 @@ export default function CommentsPage() {
                 <button
                   type="submit"
                   disabled={sendingDm}
-                  className="px-4 py-2 rounded-xl bg-[#5145E5] hover:bg-[#4338CA] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 rounded-xl bg-[#1D4ED8] hover:bg-[#4338CA] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                 >
                   {sendingDm ? "Sending..." : "Send Private DM"}
                 </button>
@@ -810,7 +807,7 @@ export default function CommentsPage() {
                   value={simText}
                   onChange={(e) => setSimText(e.target.value)}
                   placeholder='e.g. "Please send price and link!"'
-                  className="w-full p-3 rounded-xl border border-[#E9EAF3] text-xs text-[#17172E] focus:outline-none focus:border-[#5145E5]"
+                  className="w-full p-3 rounded-xl border border-[#E9EAF3] text-xs text-[#17172E] focus:outline-none focus:border-[#1D4ED8]"
                   required
                 />
               </div>
@@ -825,7 +822,7 @@ export default function CommentsPage() {
                 <button
                   type="submit"
                   disabled={simLoading}
-                  className="px-4 py-2 rounded-xl bg-[#5145E5] hover:bg-[#4338CA] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 rounded-xl bg-[#1D4ED8] hover:bg-[#4338CA] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                 >
                   {simLoading ? "Running..." : "Simulate Comment"}
                 </button>

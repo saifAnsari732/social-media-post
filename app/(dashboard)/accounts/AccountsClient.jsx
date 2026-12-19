@@ -73,7 +73,18 @@ const SUPPORTED_PLATFORMS = [
 
 export default function AccountsClient({ initialAccounts = [] }) {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-slate-500 font-medium">Loading channels...</div>}>
+    <Suspense
+      fallback={
+        <div className="space-y-6 max-w-7xl mx-auto">
+          <div className="h-12 pf-shimmer rounded-2xl w-64" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <SocialCardSkeleton key={i} />
+            ))}
+          </div>
+        </div>
+      }
+    >
       <AccountsContent initialAccounts={initialAccounts} />
     </Suspense>
   );
@@ -239,13 +250,13 @@ function AccountsContent({ initialAccounts = [] }) {
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-all shadow-2xs cursor-pointer whitespace-nowrap shrink-0"
             title="Sync accounts status"
           >
-            <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${isSyncing ? "animate-spin text-indigo-600" : "text-slate-500"}`} />
+            <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${isSyncing ? "animate-spin text-blue-700" : "text-slate-500"}`} />
             <span className="hidden sm:inline">Refresh Channels</span>
           </button>
 
           <button
             onClick={handleOpenConnectModal}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs font-semibold text-white shadow-xs shadow-indigo-600/20 hover:shadow-indigo-600/30 transition-all cursor-pointer active:scale-[0.98] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-xs font-semibold text-white shadow-xs shadow-blue-700/20 hover:shadow-blue-700/30 transition-all cursor-pointer active:scale-[0.98] whitespace-nowrap shrink-0"
           >
             <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
             <span>Connect Channel</span>
@@ -304,49 +315,49 @@ function AccountsContent({ initialAccounts = [] }) {
 
       {/* Overview Stat Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs flex items-center justify-between gap-2">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold shrink-0">
-              <Link2 className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <span className="text-xs font-semibold text-slate-500 block">Connected</span>
-              <span className="text-base lg:text-lg font-bold text-slate-950 whitespace-nowrap">{totalConnected} Linked Channels</span>
-            </div>
+        <div className="p-4 rounded-xl bg-white border border-[#E9EAF3] shadow-2xs flex items-center gap-3.5 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#1D4ED8] flex items-center justify-center font-bold shrink-0">
+            <Link2 className="w-5 h-5" />
           </div>
-          <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold whitespace-nowrap shrink-0">
-            Saved
-          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#667085] truncate">Connected</span>
+              <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold whitespace-nowrap shrink-0">
+                Saved
+              </span>
+            </div>
+            <span className="text-base font-bold text-[#17172E] block truncate mt-0.5">{totalConnected} Linked Channels</span>
+          </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs flex items-center justify-between gap-2">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold shrink-0">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <span className="text-xs font-semibold text-slate-500 block">Connection checks</span>
-              <span className="text-base font-bold text-slate-950 truncate block">Meta and YouTube</span>
-            </div>
+        <div className="p-4 rounded-xl bg-white border border-[#E9EAF3] shadow-2xs flex items-center gap-3.5 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold shrink-0">
+            <ShieldCheck className="w-5 h-5" />
           </div>
-          <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-semibold whitespace-nowrap shrink-0">
-            On demand
-          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#667085] truncate">Connection checks</span>
+              <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-semibold whitespace-nowrap shrink-0">
+                On demand
+              </span>
+            </div>
+            <span className="text-base font-bold text-[#17172E] block truncate mt-0.5">Meta &amp; YouTube</span>
+          </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs flex items-center justify-between gap-2">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center font-bold shrink-0">
-              <Zap className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <span className="text-xs font-semibold text-slate-500 block">Supported Networks</span>
-              <span className="text-base lg:text-lg font-bold text-slate-950 whitespace-nowrap">{SUPPORTED_PLATFORMS.length} Platforms</span>
-            </div>
+        <div className="p-4 rounded-xl bg-white border border-[#E9EAF3] shadow-2xs flex items-center gap-3.5 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center font-bold shrink-0">
+            <Zap className="w-5 h-5" />
           </div>
-          <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-semibold whitespace-nowrap shrink-0">
-            Ready
-          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#667085] truncate">Supported Networks</span>
+              <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-semibold whitespace-nowrap shrink-0">
+                Ready
+              </span>
+            </div>
+            <span className="text-base font-bold text-[#17172E] block truncate mt-0.5">{SUPPORTED_PLATFORMS.length} Platforms</span>
+          </div>
         </div>
       </div>
 
@@ -427,14 +438,14 @@ function AccountsContent({ initialAccounts = [] }) {
                           )}
                         </h4>
                         {acc.accountType && (
-                          <span className="px-1.5 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-bold shrink-0">
+                          <span className="px-1.5 py-0.5 rounded bg-blue-50 border border-blue-200 text-blue-700 text-[10px] font-bold shrink-0">
                             {acc.accountType}
                           </span>
                         )}
                       </div>
                       <div className="flex items-center gap-1.5 text-xs text-slate-600 font-medium truncate">
                         <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-                        <span className="font-semibold text-indigo-600 truncate">
+                        <span className="font-semibold text-blue-700 truncate">
                           {acc.handle || (acc.username ? `${acc.username.startsWith('@') || acc.username.includes('.') ? acc.username : `@${acc.username}`}` : "Connected")}
                         </span>
                         {acc.followersFormatted && (
@@ -454,7 +465,7 @@ function AccountsContent({ initialAccounts = [] }) {
                             <span>{acc.isVerified ? "Verified" : "Not confirmed"}</span>
                           </div>
                           <div className="flex items-center justify-between text-slate-500 text-[10px] pt-1 border-t border-slate-200/60 mt-1">
-                            <span className="font-semibold text-indigo-700">Source: Meta Graph API</span>
+                            <span className="font-semibold text-blue-700">Source: Meta Graph API</span>
                             <span>Public Page Metadata</span>
                           </div>
                         </div>
@@ -466,7 +477,7 @@ function AccountsContent({ initialAccounts = [] }) {
                   <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
                     {["facebook", "instagram", "youtube"].includes(platform.id) && (
                       <div className="text-xs">
-                        <button type="button" className="font-semibold text-indigo-700" disabled={checks[acc._id] === "checking"}
+                        <button type="button" className="font-semibold text-blue-700" disabled={checks[acc._id] === "checking"}
                           onClick={() => verifyAccount(acc._id)}>Check connection</button>
                         <p role="status" className="text-slate-600">{
                           ({ checking:"Checking…", reachable:"Provider confirmed access", reconnect:"Reconnect this account",
@@ -490,7 +501,7 @@ function AccountsContent({ initialAccounts = [] }) {
             return (
               <div 
                 key={platform.id} 
-                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs hover:border-indigo-300 hover:shadow-xs transition-all flex flex-col justify-between space-y-4"
+                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs hover:border-blue-200 hover:shadow-xs transition-all flex flex-col justify-between space-y-4"
               >
                 <div>
                   {/* Top Row */}
@@ -516,7 +527,7 @@ function AccountsContent({ initialAccounts = [] }) {
                 <div className="pt-2">
                   <button
                     onClick={() => handleDirectConnect(platform.id)}
-                    className="w-full py-2 px-3 rounded-xl border border-slate-300 bg-white hover:bg-indigo-600 hover:text-white hover:border-indigo-600 text-slate-800 text-xs font-semibold shadow-2xs transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-[0.98] whitespace-nowrap"
+                    className="w-full py-2 px-3 rounded-xl border border-slate-300 bg-white hover:bg-blue-700 hover:text-white hover:border-blue-700 text-slate-800 text-xs font-semibold shadow-2xs transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-[0.98] whitespace-nowrap"
                   >
                     <Plus className="w-3.5 h-3.5 shrink-0" />
                     <span>Connect Channel</span>

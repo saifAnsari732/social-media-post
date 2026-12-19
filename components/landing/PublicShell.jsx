@@ -127,7 +127,7 @@ export function PublicFooter() {
                   key={network}
                   href="/channels"
                   aria-label={network}
-                  className="w-9 h-9 rounded-xl bg-[#F7F8FC] border border-[#E9EAF3] hover:border-[#5145E5]/40 hover:bg-[#F1F0FF] flex items-center justify-center transition-all"
+                  className="w-9 h-9 rounded-xl bg-[#F7F8FC] border border-[#E9EAF3] hover:border-[#1D4ED8]/40 hover:bg-[#EFF6FF] flex items-center justify-center transition-all"
                 >
                   <PlatformIcon platform={network} className="w-4 h-4" />
                 </Link>
@@ -142,10 +142,10 @@ export function PublicFooter() {
                 Product
               </h5>
               <ul className="space-y-2.5 text-[13px]">
-                <li><Link href="/features" className="text-[#667085] hover:text-[#5145E5] transition-colors no-underline">Features</Link></li>
-                <li><Link href="/channels" className="text-[#667085] hover:text-[#5145E5] transition-colors no-underline">Channels</Link></li>
-                <li><Link href="/automation" className="text-[#667085] hover:text-[#5145E5] transition-colors no-underline">Automation</Link></li>
-                <li><Link href="/pricing" className="text-[#667085] hover:text-[#5145E5] transition-colors no-underline">Pricing</Link></li>
+                <li><Link href="/features" className="text-[#667085] hover:text-[#1D4ED8] transition-colors no-underline">Features</Link></li>
+                <li><Link href="/channels" className="text-[#667085] hover:text-[#1D4ED8] transition-colors no-underline">Channels</Link></li>
+                <li><Link href="/automation" className="text-[#667085] hover:text-[#1D4ED8] transition-colors no-underline">Automation</Link></li>
+                <li><Link href="/pricing" className="text-[#667085] hover:text-[#1D4ED8] transition-colors no-underline">Pricing</Link></li>
               </ul>
             </div>
 
@@ -154,10 +154,10 @@ export function PublicFooter() {
                 Resources
               </h5>
               <ul className="space-y-2.5 text-[13px]">
-                <li><Link href="/reviews" className="text-[#667085] hover:text-[#5145E5] transition-colors no-underline">Customer Reviews</Link></li>
-                <li><Link href="/faq" className="text-[#667085] hover:text-[#5145E5] transition-colors no-underline">Help &amp; FAQ</Link></li>
-                <li><Link href="/dashboard" className="text-[#667085] hover:text-[#5145E5] transition-colors no-underline">Dashboard</Link></li>
-                <li><Link href="/login" className="text-[#667085] hover:text-[#5145E5] transition-colors no-underline">Sign In</Link></li>
+                <li><Link href="/reviews" className="text-[#667085] hover:text-[#1D4ED8] transition-colors no-underline">Customer Reviews</Link></li>
+                <li><Link href="/faq" className="text-[#667085] hover:text-[#1D4ED8] transition-colors no-underline">Help &amp; FAQ</Link></li>
+                <li><Link href="/dashboard" className="text-[#667085] hover:text-[#1D4ED8] transition-colors no-underline">Dashboard</Link></li>
+                <li><Link href="/login" className="text-[#667085] hover:text-[#1D4ED8] transition-colors no-underline">Sign In</Link></li>
               </ul>
             </div>
 
@@ -166,8 +166,8 @@ export function PublicFooter() {
                 Legal
               </h5>
               <ul className="space-y-2.5 text-[13px]">
-                <li><Link href="/privacy" className="text-[#667085] hover:text-[#5145E5] transition-colors no-underline">Privacy Policy</Link></li>
-                <li><Link href="/terms" className="text-[#667085] hover:text-[#5145E5] transition-colors no-underline">Terms of Service</Link></li>
+                <li><Link href="/privacy" className="text-[#667085] hover:text-[#1D4ED8] transition-colors no-underline">Privacy Policy</Link></li>
+                <li><Link href="/terms" className="text-[#667085] hover:text-[#1D4ED8] transition-colors no-underline">Terms of Service</Link></li>
               </ul>
             </div>
 
@@ -177,7 +177,7 @@ export function PublicFooter() {
               </h5>
               <ul className="space-y-2.5 text-[13px] text-[#667085]">
                 <li>
-                  <a href="tel:+919511450914" className="hover:text-[#5145E5] transition-colors no-underline">
+                  <a href="tel:+919511450914" className="hover:text-[#1D4ED8] transition-colors no-underline">
                     +91 95114 50914
                   </a>
                 </li>

@@ -18,22 +18,22 @@
 
 :root {
   --font-sans: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --pf-primary: #5145E5;
-  --pf-purple: #6D4AFF;
-  --pf-deep: #3025A8;
-  --pf-violet: #8B5CF6;
-  --pf-bg: #F7F8FC;
-  --pf-lavender: #F1F0FF;
+  --pf-primary: #1D4ED8;
+  --pf-purple: #1D4ED8;
+  --pf-deep: #1E40AF;
+  --pf-violet: #2563EB;
+  --pf-bg: #F8FAFC;
+  --pf-lavender: #EFF6FF;
   --pf-card: #FFFFFF;
-  --pf-text: #17172E;
-  --pf-text-secondary: #667085;
-  --pf-text-muted: #98A2B3;
-  --pf-border: #E9EAF3;
+  --pf-text: #0F172A;
+  --pf-text-secondary: #64748B;
+  --pf-text-muted: #94A3B8;
+  --pf-border: #E2E8F0;
 }
 
 html, body {
-  background-color: #F7F8FC;
-  color: #17172E;
+  background-color: #F8FAFC;
+  color: #0F172A;
   font-family: var(--font-sans);
   margin: 0;
   padding: 0;
@@ -44,8 +44,8 @@ html, body {
 }
 
 ::selection {
-  background-color: #F1F0FF;
-  color: #5145E5;
+  background-color: #EFF6FF;
+  color: #1D4ED8;
 }
 
 button, input, select, textarea {
@@ -217,39 +217,60 @@ button, input, select, textarea {
   background-color: #fff;
 }
 .workspace-shell :where(button, a, input, select, textarea):focus-visible {
-  outline: 3px solid #818cf8;
+  outline: 3px solid #93C5FD;
   outline-offset: 3px;
 }
 .workspace-main :where(button:not(:disabled), a) { transition: background-color .18s, color .18s, box-shadow .18s; }
-.workspace-sidebar { background: linear-gradient(180deg, #fff 0%, #f8faff 100%); }
+.workspace-sidebar { background: #ffffff; }
 .workspace-nav-label { color: #64748b; letter-spacing: .09em; }
 .workspace-sidebar nav a[aria-current="page"] {
-  background: linear-gradient(100deg, #e8e7ff, #f1efff);
-  color: #4338ca;
-  box-shadow: inset 3px 0 #6355e8;
+  background: #1D4ED8;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(29, 78, 216, 0.25);
+}
+.workspace-sidebar nav a[aria-current="page"] svg {
+  color: #ffffff;
 }
 .workspace-topbar { box-shadow: 0 3px 14px rgba(35, 50, 90, .05); }
 .workspace-desktop-header { background: rgba(255,255,255,.97); border-bottom: 1px solid #dce4f0; }
 .workspace-search { border: 1px solid #dce4f0; background: #f5f7fc; border-radius: .8rem; }
-.workspace-search:focus-within { border-color: #818cf8; }
+.workspace-search:focus-within { border-color: #1D4ED8; }
 .workspace-search-results { background: white; border: 1px solid #dce4f0; border-radius: .9rem; box-shadow: 0 12px 30px #24336924; }
 .workspace-create {
   color: white; border-radius: .8rem;
-  background: linear-gradient(110deg, #493ac5, #6355e8);
-  box-shadow: 0 4px 10px #5145d832;
+  background: linear-gradient(110deg, #1E40AF, #1D4ED8);
+  box-shadow: 0 4px 10px rgba(29, 78, 216, 0.22);
 }
-.workspace-create:hover { background: #4034bb; }
-.workspace-avatar { border-radius: 50%; background: #e9e7ff; color: #4338ca; border: 1px solid #d4d0ff; }
-.workspace-trial { background: linear-gradient(100deg, #34307d, #5145b8); }
+.workspace-create:hover { background: #1E40AF; }
+.workspace-avatar { border-radius: 50%; background: #DBEAFE; color: #1E40AF; border: 1px solid #BFDBFE; }
+.workspace-trial { background: linear-gradient(100deg, #1E40AF, #1D4ED8); }
 .workspace-trial-expired { background: linear-gradient(100deg, #9a3412, #b45309); }
 .insight-card { background: #fff; border-color: #dce4f0; }
-.insight-card:hover { box-shadow: 0 5px 16px #3442761a; border-color: #a5b4fc; }
-.insight-indigo .insight-icon { background: #e7e7ff; color: #4338ca; }
+.insight-card:hover { box-shadow: 0 5px 16px #3442761a; border-color: #93C5FD; }
+.insight-indigo .insight-icon { background: #DBEAFE; color: #1D4ED8; }
 .insight-amber .insight-icon { background: #fef3c7; color: #92400e; }
 .insight-emerald .insight-icon { background: #d1fae5; color: #047857; }
-.insight-violet .insight-icon { background: #f3e8ff; color: #7e22ce; }
+.insight-violet .insight-icon { background: #EFF6FF; color: #1E40AF; }
+@keyframes pfShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@keyframes progressShimmer {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(260%); }
+}
+.pf-shimmer {
+  background: linear-gradient(90deg, #ECEEF7 25%, #F8F9FE 50%, #ECEEF7 75%);
+  background-size: 200% 100%;
+  animation: pfShimmer 1.5s ease-in-out infinite;
+}
+.animate-progress-shimmer {
+  animation: progressShimmer 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .workspace-shell *, .workspace-shell *::before, .workspace-shell *::after {
+  .workspace-shell *, .workspace-shell *::before, .workspace-shell *::after,
+  .pf-shimmer, .animate-progress-shimmer {
     animation-duration: .01ms !important;
     transition-duration: .01ms !important;
     scroll-behavior: auto !important;

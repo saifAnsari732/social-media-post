@@ -137,7 +137,7 @@ export default function MetaLeadAdBuilder({ accountId, campaigns }) {
   }
 
   const inputClass =
-    "mt-1.5 block w-full rounded-xl border border-[#DCE4F0] bg-[#F8FAFC] px-3.5 py-2.5 text-[13px] font-medium text-[#17172E] placeholder:text-[#98A2B3] focus:bg-white focus:border-[#5145E5] focus:outline-none transition-all";
+    "mt-1.5 block w-full rounded-xl border border-[#DCE4F0] bg-[#F8FAFC] px-3.5 py-2.5 text-[13px] font-medium text-[#17172E] placeholder:text-[#98A2B3] focus:bg-white focus:border-[#1D4ED8] focus:outline-none transition-all";
   const labelClass = "block text-xs font-semibold text-[#17172E]";
 
   const pausedLeadCampaigns = campaigns.filter(
@@ -148,7 +148,7 @@ export default function MetaLeadAdBuilder({ accountId, campaigns }) {
     <section className="rounded-2xl border border-[#E9EAF3] bg-white p-5 sm:p-6 shadow-card space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E9EAF3] pb-4">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#F1F0FF] text-[#5145E5] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#1D4ED8] flex items-center justify-center shrink-0">
             <Megaphone className="w-5 h-5" />
           </div>
           <div>
@@ -160,7 +160,7 @@ export default function MetaLeadAdBuilder({ accountId, campaigns }) {
             </p>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F1F0FF] text-[#5145E5] text-[11px] font-semibold whitespace-nowrap self-start">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EFF6FF] text-[#1D4ED8] text-[11px] font-semibold whitespace-nowrap self-start">
           <Sparkles className="w-3.5 h-3.5" /> Safe Paused Creation
         </span>
       </div>
@@ -168,7 +168,7 @@ export default function MetaLeadAdBuilder({ accountId, campaigns }) {
       {/* Creative Image Upload Box */}
       <div className="rounded-xl border border-dashed border-[#C7D2FE] bg-[#F7F8FC] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-white border border-[#E9EAF3] text-[#5145E5] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-lg bg-white border border-[#E9EAF3] text-[#1D4ED8] flex items-center justify-center shrink-0">
             <ImagePlus className="w-4 h-4" />
           </div>
           <div>
@@ -180,7 +180,7 @@ export default function MetaLeadAdBuilder({ accountId, campaigns }) {
             </p>
           </div>
         </div>
-        <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-[#F1F0FF] border border-[#DCE4F0] text-[#5145E5] text-xs font-semibold cursor-pointer transition-colors shrink-0 shadow-2xs">
+        <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-[#EFF6FF] border border-[#DCE4F0] text-[#1D4ED8] text-xs font-semibold cursor-pointer transition-colors shrink-0 shadow-2xs">
           <ImagePlus className="w-3.5 h-3.5" />
           <span>{busy ? "Uploading..." : "Choose Image"}</span>
           <input
@@ -324,7 +324,7 @@ export default function MetaLeadAdBuilder({ accountId, campaigns }) {
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#5145E5] hover:bg-[#4338CA] px-5 py-2.5 text-[13px] font-semibold text-white shadow-sm transition-all cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] hover:bg-[#4338CA] px-5 py-2.5 text-[13px] font-semibold text-white shadow-sm transition-all cursor-pointer disabled:opacity-50"
           >
             <CheckCircle2 className="w-4 h-4" />
             <span>{busy ? "Creating Lead Ad..." : "Create Paused Lead Ad"}</span>
@@ -368,7 +368,7 @@ export default function MetaLeadAdBuilder({ accountId, campaigns }) {
         <details className="rounded-xl border border-[#E9EAF3] bg-[#F7F8FC] p-3.5 group">
           <summary className="flex items-center justify-between cursor-pointer text-xs font-semibold text-[#17172E] list-none">
             <span className="inline-flex items-center gap-2">
-              <FileSpreadsheet className="w-4 h-4 text-[#5145E5]" />
+              <FileSpreadsheet className="w-4 h-4 text-[#1D4ED8]" />
               Creation History ({history.length})
             </span>
             <ChevronDown className="w-4 h-4 text-[#667085] group-open:rotate-180 transition-transform" />

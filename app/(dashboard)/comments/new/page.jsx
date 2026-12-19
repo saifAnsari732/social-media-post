@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Save, Plus, X, Zap } from "lucide-react";
 import toast, { Toaster } from 'react-hot-toast';
+import { getCsrfToken, getStoredUser } from "@/lib/user";
 
 export default function NewCommentRulePage() {
   const router = useRouter();
@@ -38,11 +39,11 @@ export default function NewCommentRulePage() {
 
   async function fetchAccounts() {
     try {
-      const userStr = localStorage.getItem("yt_user");
-      if (!userStr) return;
-      const { userId } = JSON.parse(userStr);
-
-      const res = await fetch("/api/accounts", { headers: { "x-user-id": userId } });
+      const user = getStoredUser();
+      const res = await fetch("/api/accounts", {
+        credentials: "include",
+        headers: user?.userId ? { "x-user-id": user.userId } : {}
+      });
       const data = await res.json();
       setAccounts(data.accounts || []);
       if (data.accounts?.length > 0) {
@@ -88,14 +89,15 @@ export default function NewCommentRulePage() {
 
     setSaving(true);
     try {
-      const userStr = localStorage.getItem("yt_user");
-      const { userId } = JSON.parse(userStr);
+      const user = getStoredUser();
 
       const res = await fetch("/api/rules", {
         method: "POST",
-        headers: { 
+        credentials: "include",
+        headers: {
           "Content-Type": "application/json",
-          "x-user-id": userId
+          "X-CSRF-Token": getCsrfToken(),
+          ...(user?.userId ? { "x-user-id": user.userId } : {})
         },
         body: JSON.stringify(formData)
       });
@@ -127,7 +129,7 @@ export default function NewCommentRulePage() {
         <button 
           onClick={handleSave}
           disabled={saving}
-          className="bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] text-white px-5 py-2.5 rounded-lg font-bold text-sm flex items-center gap-2 shadow-lg shadow-[#7C3AED]/20 hover:shadow-xl transition-all hover:-translate-y-0.5 disabled:opacity-70 disabled:hover:translate-y-0"
+          className="bg-[#1D4ED8] hover:bg-[#1E40AF] text-white px-5 py-2.5 rounded-xl font-semibold text-sm flex items-center gap-2 shadow-sm transition-all disabled:opacity-70 cursor-pointer"
         >
           <Save className="w-4 h-4" /> {saving ? "Saving..." : "Save Rule"}
         </button>
@@ -179,7 +181,7 @@ export default function NewCommentRulePage() {
           
           <div className="mb-5">
             <label className="block text-sm font-medium text-[#0F172A] mb-1.5">Keywords</label>
-            <p className="text-xs text-[#64748B] mb-3">Type a keyword and press Enter. Examples: price, cost, kitna, how much</p>
+            <p className="text-xs text-[#64748B] mb-3">Type a keyword and press Enter. Examples: price, cost, pricing, how much</p>
             
             <div className="flex flex-wrap gap-2 mb-3">
               {formData.trigger.keywords.map((kw, i) => (

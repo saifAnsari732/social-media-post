@@ -1,0 +1,207 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import { computeServerOrderPricing } from "../lib/billing/plans.js";
+import {
+  verifyRazorpayPaymentSignature,
+  verifyRazorpayWebhookSignature
+} from "../lib/billing/signatures.js";
+
+const BASE_URL = process.env.TEST_BASE_URL || "http://127.0.0.1:3001";
+const liveTest = process.env.RUN_LIVE_SECURITY_TESTS === "1" ? test : test.skip;
+const WEBHOOK_SECRET = process.env.RAZORPAY_WEBHOOK_SECRET || "whsec_techmine_2026_rzp_9905";
+
+test("Server-side plan pricing calculation rejects tampering and applies cycle/coupon discounts", async () => {
+  const starterMonthly = await computeServerOrderPricing({ planName: "Starter", billingCycle: "monthly" });
+  assert.equal(starterMonthly.valid, true);
+  assert.equal(starterMonthly.finalAmount, 2999);
+  assert.equal(starterMonthly.amountPaisa, 299900);
+
+  const growthYearly = await computeServerOrderPricing({
+    planName: "Growth",
+    billingCycle: "yearly",
+    couponCode: "HALF50",
+    validateCouponFn: async (_code, total) => ({
+      valid: true,
+      code: "HALF50",
+      finalPrice: Math.round(total * 0.5)
+    })
+  });
+  assert.equal(growthYearly.valid, true);
+  assert.equal(growthYearly.originalAmount, 4499 * 12);
+  assert.equal(growthYearly.finalAmount, Math.round(4499 * 12 * 0.5));
+  assert.equal(growthYearly.couponCode, "HALF50");
+
+  const unknown = await computeServerOrderPricing({ planName: "FakeFreePlan" });
+  assert.equal(unknown.valid, false);
+});
+
+test("Razorpay payment and webhook HMAC-SHA256 signature verification", () => {
+  const secret = "test_rzp_secret_24chars_ok";
+  const orderId = "order_P9xTest001";
+  const paymentId = "pay_P9xTest001";
+  const validSig = crypto
+    .createHmac("sha256", secret)
+    .update(`${orderId}|${paymentId}`)
+    .digest("hex");
+
+  assert.equal(
+    verifyRazorpayPaymentSignature({ orderId, paymentId, signature: validSig, secret }),
+    true
+  );
+  assert.equal(
+    verifyRazorpayPaymentSignature({ orderId, paymentId: "pay_tampered", signature: validSig, secret }),
+    false
+  );
+
+  const rawBody = JSON.stringify({ event: "payment.captured", payload: { payment: { entity: { id: paymentId } } } });
+  const webhookSig = crypto
+    .createHmac("sha256", WEBHOOK_SECRET)
+    .update(rawBody)
+    .digest("hex");
+
+  assert.equal(
+    verifyRazorpayWebhookSignature({ rawBody, signature: webhookSig, webhookSecret: WEBHOOK_SECRET }),
+    true
+  );
+  assert.equal(
+    verifyRazorpayWebhookSignature({ rawBody: rawBody + " ", signature: webhookSig, webhookSecret: WEBHOOK_SECRET }),
+    false
+  );
+});
+
+liveTest("Live Razorpay webhook rejects invalid signatures, processes payment.captured idempotently, and handles refunds", async () => {
+  const statusRes = await fetch(`${BASE_URL}/api/webhook/razorpay`);
+  assert.equal(statusRes.status, 200);
+  const statusJson = await statusRes.json();
+  assert.equal(statusJson.ok, true);
+  assert.equal(statusJson.configured, true);
+
+  // 1. Unauthenticated /api/razorpay/order rejected
+  const unauthOrder = await fetch(`${BASE_URL}/api/razorpay/order`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ planName: "Growth", billingCycle: "monthly" })
+  });
+  assert.equal(unauthOrder.status, 401);
+
+  // 2. Unsigned or invalid webhook rejected with 401
+  const badWebhook = await fetch(`${BASE_URL}/api/webhook/razorpay`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-razorpay-signature": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    body: JSON.stringify({ event: "payment.captured", payload: {} })
+  });
+  assert.equal(badWebhook.status, 401);
+
+  // 3. Valid signed payment.captured settles paid plan on QA user & deduplicates repeated eventId
+  const ts = Date.now();
+  const ip = `198.51.100.${Math.floor(Math.random() * 200) + 10}`;
+  const signup = await fetch(`${BASE_URL}/api/auth/signup`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-forwarded-for": ip },
+    body: JSON.stringify({
+      name: "Razorpay Test Tenant",
+      email: `rzp_webhook_${ts}@example.com`,
+      password: "StrongRzp!2026"
+    })
+  });
+  assert.equal(signup.status, 201);
+  const signupData = await signup.json();
+  const userId = signupData.user.userId;
+  const setCookies = signup.headers.getSetCookie ? signup.headers.getSetCookie() : [];
+  const cookieHeader = setCookies.map((c) => c.split(";")[0]).join("; ");
+
+  const eventId = `evt_${ts}`;
+  const orderId = `order_${ts}`;
+  const paymentId = `pay_${ts}`;
+
+  const capturePayload = JSON.stringify({
+    event: "payment.captured",
+    payload: {
+      payment: {
+        entity: {
+          id: paymentId,
+          order_id: orderId,
+          amount: 499900,
+          currency: "INR",
+          method: "upi",
+          notes: {
+            userId,
+            planName: "Growth",
+            billingCycle: "monthly",
+            couponCode: "NONE"
+          }
+        }
+      }
+    }
+  });
+  const captureSig = crypto.createHmac("sha256", WEBHOOK_SECRET).update(capturePayload).digest("hex");
+
+  const wh1 = await fetch(`${BASE_URL}/api/webhook/razorpay`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-razorpay-signature": captureSig,
+      "x-razorpay-event-id": eventId
+    },
+    body: capturePayload
+  });
+  assert.equal(wh1.status, 200);
+  const wh1Json = await wh1.json();
+  assert.equal(wh1Json.received, true);
+  assert.equal(wh1Json.duplicate, false);
+
+  // Duplicate webhook with same eventId must deduplicate
+  const wh2 = await fetch(`${BASE_URL}/api/webhook/razorpay`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-razorpay-signature": captureSig,
+      "x-razorpay-event-id": eventId
+    },
+    body: capturePayload
+  });
+  assert.equal(wh2.status, 200);
+  const wh2Json = await wh2.json();
+  assert.equal(wh2Json.duplicate, true);
+
+  // Billing status reflects activated Growth plan & single invoice
+  const billingRes = await fetch(`${BASE_URL}/api/billing/status`, {
+    headers: { Cookie: cookieHeader }
+  });
+  assert.equal(billingRes.status, 200);
+  const billingJson = await billingRes.json();
+  assert.equal(billingJson.isPaid, true);
+  assert.equal(billingJson.currentPlan, "Growth");
+  assert.equal(billingJson.history.length, 1);
+  assert.equal(billingJson.history[0].paymentId, paymentId);
+
+  // Refund webhook marks invoice REFUNDED cleanly
+  const refundPayload = JSON.stringify({
+    event: "refund.processed",
+    payload: {
+      refund: { entity: { id: `rfnd_${ts}`, payment_id: paymentId, amount: 499900 } },
+      payment: { entity: { id: paymentId, order_id: orderId, amount: 499900 } }
+    }
+  });
+  const refundSig = crypto.createHmac("sha256", WEBHOOK_SECRET).update(refundPayload).digest("hex");
+  const whRefund = await fetch(`${BASE_URL}/api/razorpay/webhook`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-razorpay-signature": refundSig,
+      "x-razorpay-event-id": `evt_rfnd_${ts}`
+    },
+    body: refundPayload
+  });
+  assert.equal(whRefund.status, 200);
+
+  const afterRefund = await fetch(`${BASE_URL}/api/billing/status`, {
+    headers: { Cookie: cookieHeader }
+  });
+  const afterRefundJson = await afterRefund.json();
+  assert.equal(afterRefundJson.history[0].status, "REFUNDED");
+});

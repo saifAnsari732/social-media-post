@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ListSkeleton } from "@/components/ui/Skeletons";
 import {
   ArrowLeft,
   CalendarClock,
@@ -24,7 +25,7 @@ const LEAD_STATUSES = ["New", "Contacted", "Qualified", "Won", "Lost"];
 const LEAD_SOURCES = ["Meta", "Google Ads"];
 
 const STATUS_BADGE_STYLES = {
-  New: "bg-[#F1F0FF] text-[#5145E5] border-[#DCE4F0]",
+  New: "bg-[#EFF6FF] text-[#1D4ED8] border-[#DCE4F0]",
   Contacted: "bg-blue-50 text-blue-700 border-blue-200",
   Qualified: "bg-amber-50 text-amber-700 border-amber-200",
   Won: "bg-emerald-50 text-emerald-700 border-emerald-200",
@@ -77,7 +78,7 @@ function LeadCard({ lead, onSave }) {
       : [];
 
   return (
-    <article className="rounded-2xl border border-[#E9EAF3] bg-white p-5 shadow-xs transition hover:border-[#5145E5]/30">
+    <article className="rounded-2xl border border-[#E9EAF3] bg-white p-5 shadow-xs transition hover:border-[#1D4ED8]/30">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#F1F2F8] pb-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -85,7 +86,7 @@ function LeadCard({ lead, onSave }) {
               className={`inline-flex items-center rounded-lg px-2.5 py-0.5 text-[11px] font-semibold ${
                 lead.source === "Google Ads"
                   ? "bg-blue-50 text-blue-700 border border-blue-200"
-                  : "bg-[#F1F0FF] text-[#5145E5] border border-[#DCE4F0]"
+                  : "bg-[#EFF6FF] text-[#1D4ED8] border border-[#DCE4F0]"
               }`}
             >
               {lead.source || "Meta"}
@@ -100,7 +101,7 @@ function LeadCard({ lead, onSave }) {
           </div>
           {lead.campaign && (
             <p className="text-[14px] font-semibold text-[#17172E]">
-              Campaign: <span className="text-[#5145E5]">{lead.campaign}</span>
+              Campaign: <span className="text-[#1D4ED8]">{lead.campaign}</span>
             </p>
           )}
         </div>
@@ -130,7 +131,7 @@ function LeadCard({ lead, onSave }) {
             aria-label="Lead status"
             value={status}
             onChange={(e) => setStatus(e.target.value)}
-            className="w-full rounded-xl border border-[#DCE4F0] bg-[#F7F8FC] px-3 py-2 text-[13px] font-medium text-[#17172E] outline-none transition focus:border-[#5145E5] focus:bg-white"
+            className="w-full rounded-xl border border-[#DCE4F0] bg-[#F7F8FC] px-3 py-2 text-[13px] font-medium text-[#17172E] outline-none transition focus:border-[#1D4ED8] focus:bg-white"
           >
             {LEAD_STATUSES.map((s) => (
               <option key={s} value={s}>
@@ -151,7 +152,7 @@ function LeadCard({ lead, onSave }) {
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Add follow-up context, call outcome, or qualification notes..."
-            className="w-full rounded-xl border border-[#DCE4F0] bg-[#F7F8FC] px-3 py-2 text-[13px] text-[#17172E] placeholder:text-[#98A2B3] outline-none transition focus:border-[#5145E5] focus:bg-white"
+            className="w-full rounded-xl border border-[#DCE4F0] bg-[#F7F8FC] px-3 py-2 text-[13px] text-[#17172E] placeholder:text-[#98A2B3] outline-none transition focus:border-[#1D4ED8] focus:bg-white"
           />
         </div>
 
@@ -159,7 +160,7 @@ function LeadCard({ lead, onSave }) {
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#5145E5] px-4 py-2 text-[13px] font-semibold text-white shadow-xs transition hover:bg-[#3025A8] disabled:opacity-60 cursor-pointer"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#1D4ED8] px-4 py-2 text-[13px] font-semibold text-white shadow-xs transition hover:bg-[#1E40AF] disabled:opacity-60 cursor-pointer"
           >
             {saving ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -440,62 +441,65 @@ export default function AdLeadsPage() {
   }, [items]);
 
   return (
-    <div className="space-y-6 pb-8">
-      {/* Hero Header */}
-      <section className="relative overflow-hidden rounded-2xl bg-[linear-gradient(110deg,#3025A8,#6548EE,#5688F7)] p-6 sm:p-8 text-white shadow-sm">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-white/95 backdrop-blur-xs">
-              <Inbox className="h-3.5 w-3.5" />
-              Unified Lead Capture & Forms
-            </span>
-            <h1 className="text-[26px] sm:text-[30px] font-bold tracking-tight text-white">
+    <div className="space-y-5 pb-8">
+      {/* Compact Clean SaaS Header */}
+      <section className="rounded-2xl border border-slate-200 bg-white px-6 py-4 sm:py-5 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="h-11 w-11 rounded-xl bg-blue-50 border border-blue-100 text-blue-700 flex items-center justify-center shrink-0">
+            <Inbox className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
               Ad Leads &amp; Form Submissions
             </h1>
-            <p className="text-[13px] sm:text-[14px] text-white/85 leading-relaxed">
-              Sync Meta Instant Forms and Google Ads lead assets into one workspace, manage qualification statuses, and automate daily imports.
+            <p className="text-[13px] text-slate-500 mt-0.5 truncate">
+              Sync Meta Instant Forms and Google Ads lead assets into one workspace and automate daily imports.
             </p>
           </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              href="/ads"
-              className="inline-flex items-center gap-2 rounded-xl bg-white/15 border border-white/25 px-4 py-2.5 text-[13px] font-semibold text-white backdrop-blur-xs transition hover:bg-white/25"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Meta Ads
-            </Link>
-            <Link
-              href="/google-ads"
-              className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[13px] font-semibold text-[#3025A8] shadow-sm transition hover:bg-[#F1F0FF]"
-            >
-              <Layers className="h-4 w-4" />
-              Google Ads
-            </Link>
-          </div>
         </div>
 
-        {/* Live KPI Strip */}
-        <div className="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-3">
-          {[
-            { label: "Loaded Leads", value: leadStats.total, icon: Users },
-            { label: "Meta Lead Forms", value: leadStats.metaCount, icon: Sparkles },
-            { label: "Google Ads Leads", value: leadStats.googleCount, icon: Layers },
-            { label: "Qualified / Won", value: leadStats.qualifiedCount, icon: UserCheck },
-          ].map((stat) => (
-            <div
-              key={stat.label}
-              className="rounded-xl bg-white/12 border border-white/15 px-4 py-3 backdrop-blur-xs"
-            >
-              <div className="flex items-center justify-between text-white/80 text-[11px] font-medium uppercase tracking-wide">
-                <span>{stat.label}</span>
-                <stat.icon className="h-3.5 w-3.5" />
-              </div>
-              <p className="mt-1 text-xl font-bold text-white">{stat.value}</p>
-            </div>
-          ))}
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <Link
+            href="/ads"
+            className="inline-flex items-center gap-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 px-4 py-2 text-[13px] font-semibold text-slate-700 transition-colors no-underline"
+          >
+            <ArrowLeft className="h-4 w-4 text-slate-500" />
+            Meta Ads
+          </Link>
+          <Link
+            href="/google-ads"
+            className="inline-flex items-center gap-2 rounded-xl bg-blue-700 hover:bg-blue-800 px-4 py-2 text-[13px] font-semibold text-white shadow-2xs transition-colors no-underline"
+          >
+            <Layers className="h-4 w-4" />
+            Google Ads
+          </Link>
         </div>
       </section>
+
+      {/* Clean KPI Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        {[
+          { label: "Loaded Leads", value: leadStats.total, icon: Users },
+          { label: "Meta Lead Forms", value: leadStats.metaCount, icon: Sparkles },
+          { label: "Google Ads Leads", value: leadStats.googleCount, icon: Layers },
+          { label: "Qualified / Won", value: leadStats.qualifiedCount, icon: UserCheck },
+        ].map((stat) => (
+          <div
+            key={stat.label}
+            className="flex items-center gap-3 rounded-2xl bg-white border border-slate-200 px-4 py-3.5 shadow-2xs"
+          >
+            <div className="h-9 w-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+              <stat.icon className="h-4 w-4" />
+            </div>
+            <div>
+              <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide block">
+                {stat.label}
+              </span>
+              <p className="text-lg font-bold text-slate-900 leading-tight">{stat.value}</p>
+            </div>
+          </div>
+        ))}
+      </div>
 
       {/* Alerts */}
       {errorMsg && (
@@ -529,7 +533,7 @@ export default function AdLeadsPage() {
                 aria-label="Google Ads customer"
                 value={selectedCustomer}
                 onChange={(e) => setSelectedCustomer(e.target.value)}
-                className="w-full rounded-xl border border-[#DCE4F0] bg-[#F7F8FC] px-3 py-2 text-[13px] font-medium text-[#17172E] outline-none focus:border-[#5145E5] focus:bg-white"
+                className="w-full rounded-xl border border-[#DCE4F0] bg-[#F7F8FC] px-3 py-2 text-[13px] font-medium text-[#17172E] outline-none focus:border-[#1D4ED8] focus:bg-white"
               >
                 {accounts.length === 0 ? (
                   <option value="">No Google Ads accounts loaded</option>
@@ -551,7 +555,7 @@ export default function AdLeadsPage() {
                 aria-label="Filter by source"
                 value={sourceFilter}
                 onChange={(e) => setSourceFilter(e.target.value)}
-                className="w-full rounded-xl border border-[#DCE4F0] bg-[#F7F8FC] px-3 py-2 text-[13px] font-medium text-[#17172E] outline-none focus:border-[#5145E5] focus:bg-white"
+                className="w-full rounded-xl border border-[#DCE4F0] bg-[#F7F8FC] px-3 py-2 text-[13px] font-medium text-[#17172E] outline-none focus:border-[#1D4ED8] focus:bg-white"
               >
                 <option value="">All sources</option>
                 {LEAD_SOURCES.map((s) => (
@@ -570,7 +574,7 @@ export default function AdLeadsPage() {
                 aria-label="Filter by status"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-full rounded-xl border border-[#DCE4F0] bg-[#F7F8FC] px-3 py-2 text-[13px] font-medium text-[#17172E] outline-none focus:border-[#5145E5] focus:bg-white"
+                className="w-full rounded-xl border border-[#DCE4F0] bg-[#F7F8FC] px-3 py-2 text-[13px] font-medium text-[#17172E] outline-none focus:border-[#1D4ED8] focus:bg-white"
               >
                 <option value="">All statuses</option>
                 {LEAD_STATUSES.map((s) => (
@@ -587,7 +591,7 @@ export default function AdLeadsPage() {
               type="button"
               onClick={handleSyncMeta}
               disabled={syncingMeta}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#5145E5] px-4 py-2.5 text-[13px] font-semibold text-white shadow-xs transition hover:bg-[#3025A8] disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#1D4ED8] px-4 py-2.5 text-[13px] font-semibold text-white shadow-xs transition hover:bg-[#1E40AF] disabled:opacity-60 cursor-pointer"
             >
               {syncingMeta ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
               Sync Meta leads
@@ -596,7 +600,7 @@ export default function AdLeadsPage() {
               type="button"
               onClick={handleSyncGoogle}
               disabled={syncingGoogle}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#DCE4F0] bg-[#F1F0FF] px-4 py-2.5 text-[13px] font-semibold text-[#5145E5] transition hover:bg-[#E7E5FF] disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-xl border border-[#DCE4F0] bg-[#EFF6FF] px-4 py-2.5 text-[13px] font-semibold text-[#1D4ED8] transition hover:bg-[#DBEAFE] disabled:opacity-60 cursor-pointer"
             >
               {syncingGoogle ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
               Sync Google leads
@@ -608,7 +612,7 @@ export default function AdLeadsPage() {
         <div className="border-t border-[#F1F2F8] pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div className="flex items-center gap-2">
-              <CalendarClock className="h-4 w-4 text-[#5145E5]" />
+              <CalendarClock className="h-4 w-4 text-[#1D4ED8]" />
               <h2 className="text-[14px] font-semibold text-[#17172E]">Daily Automatic Sync</h2>
             </div>
             <span className="text-[11px] font-medium text-[#667085]">
@@ -645,7 +649,7 @@ export default function AdLeadsPage() {
                   className={`shrink-0 rounded-lg px-3 py-1.5 text-[12px] font-semibold transition cursor-pointer ${
                     job.enabled
                       ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
-                      : "bg-white text-[#667085] border border-[#DCE4F0] hover:border-[#5145E5] hover:text-[#5145E5]"
+                      : "bg-white text-[#667085] border border-[#DCE4F0] hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
                   }`}
                 >
                   {savingSchedule === job.provider
@@ -664,7 +668,7 @@ export default function AdLeadsPage() {
       <details className="group rounded-2xl border border-[#E9EAF3] bg-white p-5 shadow-xs">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F1F0FF] text-[#5145E5]">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#1D4ED8]">
               <FolderPlus className="h-4 w-4" />
             </div>
             <div>
@@ -674,7 +678,7 @@ export default function AdLeadsPage() {
               </p>
             </div>
           </div>
-          <span className="rounded-lg border border-[#DCE4F0] bg-[#F7F8FC] px-3 py-1 text-[12px] font-medium text-[#667085] group-open:bg-[#F1F0FF] group-open:text-[#5145E5]">
+          <span className="rounded-lg border border-[#DCE4F0] bg-[#F7F8FC] px-3 py-1 text-[12px] font-medium text-[#667085] group-open:bg-[#EFF6FF] group-open:text-[#1D4ED8]">
             Toggle builders
           </span>
         </summary>
@@ -691,7 +695,7 @@ export default function AdLeadsPage() {
               <select
                 value={googleForm.campaign}
                 onChange={(e) => setGoogleForm((p) => ({ ...p, campaign: e.target.value }))}
-                className="w-full rounded-xl border border-[#DCE4F0] bg-white px-3 py-2 text-[13px] text-[#17172E] outline-none focus:border-[#5145E5]"
+                className="w-full rounded-xl border border-[#DCE4F0] bg-white px-3 py-2 text-[13px] text-[#17172E] outline-none focus:border-[#1D4ED8]"
               >
                 {formCampaigns.length === 0 ? (
                   <option value="">No eligible campaigns found</option>
@@ -713,7 +717,7 @@ export default function AdLeadsPage() {
                   value={googleForm.businessName}
                   onChange={(e) => setGoogleForm((p) => ({ ...p, businessName: e.target.value }))}
                   placeholder="Acme Studio"
-                  className="w-full rounded-xl border border-[#DCE4F0] bg-white px-3 py-2 text-[13px] text-[#17172E] outline-none focus:border-[#5145E5]"
+                  className="w-full rounded-xl border border-[#DCE4F0] bg-white px-3 py-2 text-[13px] text-[#17172E] outline-none focus:border-[#1D4ED8]"
                 />
               </div>
               <div>
@@ -724,7 +728,7 @@ export default function AdLeadsPage() {
                   value={googleForm.headline}
                   onChange={(e) => setGoogleForm((p) => ({ ...p, headline: e.target.value }))}
                   placeholder="Request a free demo"
-                  className="w-full rounded-xl border border-[#DCE4F0] bg-white px-3 py-2 text-[13px] text-[#17172E] outline-none focus:border-[#5145E5]"
+                  className="w-full rounded-xl border border-[#DCE4F0] bg-white px-3 py-2 text-[13px] text-[#17172E] outline-none focus:border-[#1D4ED8]"
                 />
               </div>
             </div>
@@ -736,7 +740,7 @@ export default function AdLeadsPage() {
                 value={googleForm.description}
                 onChange={(e) => setGoogleForm((p) => ({ ...p, description: e.target.value }))}
                 placeholder="Share your details and our team will respond today."
-                className="w-full rounded-xl border border-[#DCE4F0] bg-white px-3 py-2 text-[13px] text-[#17172E] outline-none focus:border-[#5145E5]"
+                className="w-full rounded-xl border border-[#DCE4F0] bg-white px-3 py-2 text-[13px] text-[#17172E] outline-none focus:border-[#1D4ED8]"
               />
             </div>
             <div>
@@ -747,13 +751,13 @@ export default function AdLeadsPage() {
                 value={googleForm.privacyUrl}
                 onChange={(e) => setGoogleForm((p) => ({ ...p, privacyUrl: e.target.value }))}
                 placeholder="https://example.com/privacy"
-                className="w-full rounded-xl border border-[#DCE4F0] bg-white px-3 py-2 text-[13px] text-[#17172E] outline-none focus:border-[#5145E5]"
+                className="w-full rounded-xl border border-[#DCE4F0] bg-white px-3 py-2 text-[13px] text-[#17172E] outline-none focus:border-[#1D4ED8]"
               />
             </div>
             <button
               type="submit"
               disabled={creatingGoogleForm}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#5145E5] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#3025A8] disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#1D4ED8] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#1E40AF] disabled:opacity-60 cursor-pointer"
             >
               {creatingGoogleForm && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               Create Google lead form
@@ -771,7 +775,7 @@ export default function AdLeadsPage() {
               <select
                 value={metaForm.page}
                 onChange={(e) => setMetaForm((p) => ({ ...p, page: e.target.value }))}
-                className="w-full rounded-xl border border-[#DCE4F0] bg-white px-3 py-2 text-[13px] text-[#17172E] outline-none focus:border-[#5145E5]"
+                className="w-full rounded-xl border border-[#DCE4F0] bg-white px-3 py-2 text-[13px] text-[#17172E] outline-none focus:border-[#1D4ED8]"
               >
                 {metaPages.length === 0 ? (
                   <option value="">No connected Facebook pages</option>
@@ -792,7 +796,7 @@ export default function AdLeadsPage() {
                 value={metaForm.name}
                 onChange={(e) => setMetaForm((p) => ({ ...p, name: e.target.value }))}
                 placeholder="Spring Promo Lead Form"
-                className="w-full rounded-xl border border-[#DCE4F0] bg-white px-3 py-2 text-[13px] text-[#17172E] outline-none focus:border-[#5145E5]"
+                className="w-full rounded-xl border border-[#DCE4F0] bg-white px-3 py-2 text-[13px] text-[#17172E] outline-none focus:border-[#1D4ED8]"
               />
             </div>
             <div>
@@ -803,13 +807,13 @@ export default function AdLeadsPage() {
                 value={metaForm.privacyUrl}
                 onChange={(e) => setMetaForm((p) => ({ ...p, privacyUrl: e.target.value }))}
                 placeholder="https://example.com/privacy"
-                className="w-full rounded-xl border border-[#DCE4F0] bg-white px-3 py-2 text-[13px] text-[#17172E] outline-none focus:border-[#5145E5]"
+                className="w-full rounded-xl border border-[#DCE4F0] bg-white px-3 py-2 text-[13px] text-[#17172E] outline-none focus:border-[#1D4ED8]"
               />
             </div>
             <button
               type="submit"
               disabled={creatingMetaForm}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#5145E5] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#3025A8] disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#1D4ED8] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#1E40AF] disabled:opacity-60 cursor-pointer"
             >
               {creatingMetaForm && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               Create Meta lead form
@@ -822,7 +826,7 @@ export default function AdLeadsPage() {
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Filter className="h-4 w-4 text-[#5145E5]" />
+            <Filter className="h-4 w-4 text-[#1D4ED8]" />
             <h2 className="text-[17px] font-semibold text-[#17172E]">Lead Submissions</h2>
           </div>
           <span className="text-[12px] font-medium text-[#667085]">
@@ -831,13 +835,10 @@ export default function AdLeadsPage() {
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center gap-2 rounded-2xl border border-[#E9EAF3] bg-white py-12 text-[13px] text-[#667085]">
-            <Loader2 className="h-4 w-4 animate-spin text-[#5145E5]" />
-            Loading ad leads...
-          </div>
+          <ListSkeleton rows={4} />
         ) : items.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[#DCE4F0] bg-white p-10 text-center">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F1F0FF] text-[#5145E5]">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#1D4ED8]">
               <Inbox className="h-6 w-6" />
             </div>
             <h3 className="text-[15px] font-semibold text-[#17172E]">No ad leads found</h3>
@@ -858,7 +859,7 @@ export default function AdLeadsPage() {
             <button
               type="button"
               onClick={() => loadLeads(nextOffset, true)}
-              className="rounded-xl border border-[#DCE4F0] bg-white px-5 py-2.5 text-[13px] font-semibold text-[#17172E] transition hover:border-[#5145E5] hover:text-[#5145E5] cursor-pointer"
+              className="rounded-xl border border-[#DCE4F0] bg-white px-5 py-2.5 text-[13px] font-semibold text-[#17172E] transition hover:border-[#1D4ED8] hover:text-[#1D4ED8] cursor-pointer"
             >
               Load more leads
             </button>

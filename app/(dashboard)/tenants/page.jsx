@@ -270,8 +270,8 @@ export default function TenantsPage() {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 text-[11px] font-extrabold tracking-wider mb-2 shadow-2xs">
-            <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-200 text-[11px] font-extrabold tracking-wider mb-2 shadow-2xs">
+            <ShieldCheck className="w-3.5 h-3.5 text-blue-700" />
             <span>SUPER ADMIN COMMAND // MULTI-TENANT DIRECTORY</span>
           </div>
           <h1 className="text-2xl lg:text-3xl font-black text-slate-950 tracking-tight">
@@ -306,13 +306,13 @@ export default function TenantsPage() {
             }}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all shadow-2xs cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-indigo-600 ${isLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 text-blue-700 ${isLoading ? 'animate-spin' : ''}`} />
             <span>Sync</span>
           </button>
 
           <button
             onClick={() => setIsAddUserOpen(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs shadow-indigo-600/20 transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow-xs shadow-blue-700/20 transition-all cursor-pointer"
           >
             <UserPlus className="w-4 h-4" />
             <span>+ Provision New Tenant</span>
@@ -324,7 +324,7 @@ export default function TenantsPage() {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
           <div className="flex items-center gap-2 mb-1">
-            <Users className="w-4 h-4 text-indigo-600" />
+            <Users className="w-4 h-4 text-blue-700" />
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Registered</span>
           </div>
           <span className="text-2xl font-black text-slate-950">{tenants.length}</span>
@@ -377,7 +377,7 @@ export default function TenantsPage() {
               onClick={() => setStatusFilter(f.id)}
               className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
                 statusFilter === f.id
-                  ? "bg-indigo-600 text-white shadow-xs"
+                  ? "bg-blue-700 text-white shadow-xs"
                   : "bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200"
               }`}
             >
@@ -426,7 +426,7 @@ export default function TenantsPage() {
                       <td className="py-4 px-5">
                         <div className="flex items-center gap-3">
                           <div className="relative shrink-0">
-                            <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-indigo-600 to-violet-600 text-white font-bold flex items-center justify-center text-xs shadow-xs">
+                            <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-blue-800 to-blue-700 text-white font-bold flex items-center justify-center text-xs shadow-xs">
                               {(u.name || "U").slice(0, 2).toUpperCase()}
                             </div>
                             <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white" />
@@ -442,10 +442,10 @@ export default function TenantsPage() {
                       <td className="py-4 px-4 whitespace-nowrap">
                         <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border ${
                           isSaif
-                            ? "bg-indigo-50 text-indigo-700 border-indigo-200 shadow-2xs" 
+                            ? "bg-blue-50 text-blue-700 border-blue-200 shadow-2xs" 
                             : "bg-slate-100 text-slate-700 border-slate-200"
                         }`}>
-                          {isSaif ? <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" /> : <User className="w-3.5 h-3.5 text-slate-500" />}
+                          {isSaif ? <ShieldCheck className="w-3.5 h-3.5 text-blue-700" /> : <User className="w-3.5 h-3.5 text-slate-500" />}
                           <span>{isSaif ? "Super Admin" : "User"}</span>
                         </span>
                       </td>
@@ -456,7 +456,7 @@ export default function TenantsPage() {
                           <select
                             value={u.plan || "5-Day Trial"}
                             onChange={(e) => handleAdminPlanChange(tenantId, e.target.value)}
-                            className="w-full pl-3 pr-8 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 bg-slate-50/80 hover:bg-white hover:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100 transition-all cursor-pointer truncate appearance-none shadow-2xs"
+                            className="w-full pl-3 pr-8 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 bg-slate-50/80 hover:bg-white hover:border-blue-200 focus:outline-none focus:ring-2 focus:ring-indigo-100 transition-all cursor-pointer truncate appearance-none shadow-2xs"
                           >
                             <option value="5-Day Trial">5-Day Trial</option>
                             <option value="Starter">Starter (₹2,999)</option>
@@ -500,7 +500,7 @@ export default function TenantsPage() {
                           {/* Inspect Button */}
                           <button
                             onClick={() => setInspectingUser(u)}
-                            className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                            className="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
                             title="Inspect full tenant drawer"
                           >
                             <Eye className="w-3.5 h-3.5" />
@@ -510,7 +510,7 @@ export default function TenantsPage() {
                           {/* Login As Button */}
                           <button
                             onClick={() => handleImpersonate(u)}
-                            className="px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                            className="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
                             title="Inspect user workspace session"
                           >
                             <LogIn className="w-3.5 h-3.5" />
@@ -597,7 +597,7 @@ export default function TenantsPage() {
           <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <UserPlus className="w-4 h-4 text-indigo-600" /> Provision New Tenant Account
+                <UserPlus className="w-4 h-4 text-blue-700" /> Provision New Tenant Account
               </h3>
               <button
                 onClick={() => setIsAddUserOpen(false)}
@@ -616,7 +616,7 @@ export default function TenantsPage() {
                   required
                   value={newUserForm.name}
                   onChange={e => setNewUserForm({ ...newUserForm, name: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-slate-800 font-medium focus:outline-none focus:border-indigo-600"
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-slate-800 font-medium focus:outline-none focus:border-blue-700"
                 />
               </div>
 
@@ -628,7 +628,7 @@ export default function TenantsPage() {
                   required
                   value={newUserForm.email}
                   onChange={e => setNewUserForm({ ...newUserForm, email: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-slate-800 font-medium focus:outline-none focus:border-indigo-600"
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-slate-800 font-medium focus:outline-none focus:border-blue-700"
                 />
               </div>
 
@@ -638,7 +638,7 @@ export default function TenantsPage() {
                   <select
                     value={newUserForm.plan}
                     onChange={e => setNewUserForm({ ...newUserForm, plan: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-bold focus:outline-none focus:border-indigo-600 cursor-pointer"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-bold focus:outline-none focus:border-blue-700 cursor-pointer"
                   >
                     <option value="5-Day Trial">5-Day Trial</option>
                     <option value="Starter">Starter (₹2,999)</option>
@@ -652,7 +652,7 @@ export default function TenantsPage() {
                   <select
                     value={newUserForm.role}
                     onChange={e => setNewUserForm({ ...newUserForm, role: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-bold focus:outline-none focus:border-indigo-600 cursor-pointer"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-bold focus:outline-none focus:border-blue-700 cursor-pointer"
                   >
                     <option value="user">Standard User</option>
                     <option value="admin">Super Admin</option>
@@ -670,7 +670,7 @@ export default function TenantsPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer shadow-xs shadow-indigo-600/20"
+                  className="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold cursor-pointer shadow-xs shadow-blue-700/20"
                 >
                   Create & Activate Tenant
                 </button>
@@ -686,7 +686,7 @@ export default function TenantsPage() {
           <div className="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-6 shadow-xl space-y-5">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-600 to-violet-600 text-white font-black flex items-center justify-center text-sm shrink-0">
+                <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-800 to-blue-700 text-white font-black flex items-center justify-center text-sm shrink-0">
                   {(inspectingUser.name || "U").slice(0, 2).toUpperCase()}
                 </div>
                 <div>
@@ -703,8 +703,8 @@ export default function TenantsPage() {
             </div>
 
             <div className="grid grid-cols-3 gap-3 text-center">
-              <div className="p-3 rounded-xl bg-indigo-50/70 border border-indigo-100">
-                <span className="text-[10px] uppercase font-bold text-indigo-600 block">Current Plan</span>
+              <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200">
+                <span className="text-[10px] uppercase font-bold text-blue-700 block">Current Plan</span>
                 <span className="text-xs font-black text-slate-900 block truncate">{inspectingUser.plan || "5-Day Trial"}</span>
               </div>
               <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-100">
@@ -742,7 +742,7 @@ export default function TenantsPage() {
                 </button>
                 <button
                   onClick={() => handleAdminResetTrial(inspectingUser.userId || inspectingUser.id)}
-                  className="px-3 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-800 font-bold hover:bg-indigo-100 cursor-pointer"
+                  className="px-3 py-2 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 font-bold hover:bg-blue-100 cursor-pointer"
                 >
                   Reset Trial Timer
                 </button>
@@ -750,7 +750,7 @@ export default function TenantsPage() {
 
               <button
                 onClick={() => handleImpersonate(inspectingUser)}
-                className="w-full px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer shadow-xs shadow-indigo-600/20 flex items-center justify-center gap-2"
+                className="w-full px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold cursor-pointer shadow-xs shadow-blue-700/20 flex items-center justify-center gap-2"
               >
                 <ArrowUpRight className="w-4 h-4" />
                 <span>Impersonate & Inspect Workspace</span>

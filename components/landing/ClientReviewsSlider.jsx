@@ -334,7 +334,7 @@ export default function ClientReviewsSlider() {
             <p className="text-xs text-slate-500 font-semibold">Customer Satisfaction</p>
           </div>
           <div className="space-y-1 p-5 rounded-2xl bg-white/90 border border-slate-200/80 shadow-xs hover:shadow-md transition-shadow backdrop-blur-sm">
-            <h4 className="text-2xl sm:text-3xl font-black text-indigo-600">10M+</h4>
+            <h4 className="text-2xl sm:text-3xl font-black text-blue-700">10M+</h4>
             <p className="text-xs text-slate-500 font-semibold">Posts Auto-Published</p>
           </div>
           <div className="space-y-1 p-5 rounded-2xl bg-white/90 border border-slate-200/80 shadow-xs hover:shadow-md transition-shadow backdrop-blur-sm">

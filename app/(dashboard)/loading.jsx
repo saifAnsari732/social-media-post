@@ -1,5 +1,5 @@
-import LogoLoader from "@/components/ui/LogoLoader";
+import { WorkspacePageSkeleton } from "@/components/ui/Skeletons";
 
 export default function DashboardLoading() {
-  return <LogoLoader fullScreen={true} message="Loading workspace..." />;
+  return <WorkspacePageSkeleton />;
 }

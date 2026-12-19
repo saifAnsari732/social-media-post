@@ -21,8 +21,8 @@ export default function JoinTeam() {
   return <main className="mx-auto max-w-md space-y-4 p-8">
     <h1 className="text-2xl font-bold">Workspace invitation</h1>
     <p>Sign in with the invited email and verify it before accepting.</p>
-    {ready === false ? <Link className="text-indigo-700 underline" href="/login">Sign in or register</Link> :
-      ready && <button className="rounded bg-indigo-600 px-4 py-2 text-white" onClick={accept}>Accept invitation</button>}
+    {ready === false ? <Link className="text-blue-700 underline" href="/login">Sign in or register</Link> :
+      ready && <button className="rounded bg-blue-700 px-4 py-2 text-white" onClick={accept}>Accept invitation</button>}
     {message && <p role="status">{message}</p>}
   </main>;
 }

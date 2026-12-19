@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { getStoredUser, getUserPlanLimits } from '@/lib/user';
+import { WorkspacePageSkeleton } from '@/components/ui/Skeletons';
 import toast from 'react-hot-toast';
 import {
   MapPin, Building2, Star, TrendingUp, Sliders as Sparkles, Search, Globe,
@@ -63,7 +64,7 @@ const DEFAULT_LOCATIONS = [];
 // ─────────────────────────────────────────────────────────────────
 const TOOL_CATEGORIES = {
   ACCOUNT: { icon: Users, color: '#3B82F6', tools: ["get_google_accounts", "get_locations", "get_location", "get_location_status", "connect_google_account"] },
-  PROFILE: { icon: Building2, color: '#8B5CF6', tools: ["get_business_profile", "update_business_information", "update_business_description", "update_contact_information", "update_business_category", "create_business_location"] },
+  PROFILE: { icon: Building2, color: '#2563EB', tools: ["get_business_profile", "update_business_information", "update_business_description", "update_contact_information", "update_business_category", "create_business_location"] },
   HOURS: { icon: Clock, color: '#F59E0B', tools: ["get_business_hours", "get_special_hours", "update_business_hours", "update_special_hours"] },
   CATEGORY: { icon: Layers, color: '#EC4899', tools: ["get_categories", "get_primary_category", "update_categories"] },
   REVIEWS: { icon: Star, color: '#EF4444', tools: ["get_reviews", "get_review", "get_unanswered_reviews", "get_reviews_by_rating", "analyze_review", "generate_review_reply", "publish_review_reply"] },
@@ -80,7 +81,7 @@ const AGENT_SKILLS = [
     id: 'profile',
     title: 'Business Profile Management',
     icon: Building2,
-    color: '#8B5CF6',
+    color: '#2563EB',
     skills: ['View business profile', 'Update business information', 'Update business description', 'Update contact information', 'Update website', 'Update business category', 'Validate profile information']
   },
   {
@@ -175,7 +176,7 @@ function Pill({ children, variant = 'default', className = '' }) {
     success: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     warning: 'bg-amber-50 text-amber-700 border-amber-200',
     danger: 'bg-red-50 text-red-700 border-red-200',
-    purple: 'bg-violet-50 text-violet-700 border-violet-200',
+    purple: 'bg-blue-50 text-blue-700 border-blue-200',
   };
   return (
     <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${variants[variant]} ${className}`}>
@@ -212,8 +213,8 @@ function TabBtn({ active, icon: Icon, label, count, onClick }) {
     <button onClick={onClick}
       className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-[13px] font-semibold transition-all duration-200 cursor-pointer border whitespace-nowrap ${
         active
-          ? 'bg-[#5145E5] text-white border-[#5145E5] shadow-xs'
-          : 'bg-white text-[#667085] border-[#E9EAF3] hover:bg-[#F1F0FF] hover:text-[#5145E5] hover:border-[#DCE4F0]'
+          ? 'bg-[#1D4ED8] text-white border-[#1D4ED8] shadow-xs'
+          : 'bg-white text-[#667085] border-[#E9EAF3] hover:bg-[#EFF6FF] hover:text-[#1D4ED8] hover:border-[#DCE4F0]'
       }`}>
       <Icon className="w-4 h-4" />
       <span>{label}</span>
@@ -542,17 +543,7 @@ export default function GMBPage() {
 
   // Loading
   if (isLoading) {
-    return (
-      <div className="flex h-[80vh] items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <div className="relative h-12 w-12">
-            <div className="absolute inset-0 rounded-full border-2 border-blue-200 border-t-blue-600 animate-spin" />
-            <MapPin className="absolute inset-0 m-auto h-5 w-5 text-blue-600" />
-          </div>
-          <p className="text-sm font-medium text-slate-500">Loading Google My Business Suite...</p>
-        </div>
-      </div>
-    );
+    return <WorkspacePageSkeleton />;
   }
 
   const filteredLocations = getFilteredLocations();
@@ -568,56 +559,58 @@ export default function GMBPage() {
     <div className="min-h-screen pb-16 font-sans antialiased" style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}>
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
-        {/* ━━━ HERO HEADER ━━━ */}
-        <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(110deg,#3025A8,#6548EE,#5688F7)] p-6 sm:p-8 text-white shadow-sm">
-          <div className="absolute -top-32 -right-32 w-64 h-64 bg-white/10 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-indigo-300/15 rounded-full blur-3xl pointer-events-none" />
-
-          <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="space-y-3 max-w-2xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-white/15 border border-white/15 text-white text-[11px] font-semibold uppercase tracking-wider backdrop-blur-sm">
-                <Zap className="h-3 w-3" />
-                Google Business Profile API v4.9
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+        {/* ━━━ COMPACT CLEAN SAAS HEADER ━━━ */}
+        <div className="rounded-2xl border border-slate-200 bg-white px-6 py-4 sm:py-5 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="h-11 w-11 rounded-xl bg-blue-50 border border-blue-100 text-blue-700 flex items-center justify-center shrink-0">
+              <Building2 className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
                 Google My Business Suite
               </h1>
-              <p className="text-sm text-white/85 leading-relaxed max-w-xl">
-                Connect multiple Google accounts, manage all business locations, automate AI-powered review responses, and publish Google Posts across your portfolio.
+              <p className="text-[13px] text-slate-500 mt-0.5 truncate">
+                Manage business locations, review replies, and Google Posts across connected accounts.
               </p>
             </div>
-
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 shrink-0">
-              <button onClick={handleConnectAccount}
-                className="inline-flex items-center gap-2 bg-white text-[#3025A8] px-5 py-2.5 rounded-xl text-[13px] font-semibold shadow-sm hover:bg-[#F1F0FF] transition-all duration-200 cursor-pointer">
-                <GoogleIcon className="w-4 h-4" />
-                Connect Google Account
-              </button>
-              <button onClick={() => setShowCreateModal(true)}
-                className="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 text-white px-4 py-2.5 rounded-xl text-[13px] font-semibold border border-white/20 backdrop-blur-sm transition-all duration-200 cursor-pointer">
-                <PlusCircle className="h-4 w-4" />
-                New Location
-              </button>
-            </div>
           </div>
 
-          {/* Quick Stats Row */}
-          <div className="relative grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-white/10">
-            {[
-              { label: 'Accounts', value: accountsList.length, icon: Users },
-              { label: 'Locations', value: locationsList.length, icon: MapPin },
-              { label: 'Avg Rating', value: avgRating, icon: Star },
-              { label: 'Total Reviews', value: totalReviews.toLocaleString(), icon: MessageSquare },
-            ].map(s => (
-              <div key={s.label} className="flex items-center gap-3 px-4 py-2.5 rounded-xl bg-white/12 border border-white/15 backdrop-blur-xs">
-                <s.icon className="w-4 h-4 text-white/90 shrink-0" />
-                <div>
-                  <p className="text-[10px] font-semibold text-white/80 uppercase tracking-wider">{s.label}</p>
-                  <p className="text-base font-bold text-white">{s.value}</p>
-                </div>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              onClick={() => setShowCreateModal(true)}
+              className="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 px-4 py-2 rounded-xl text-[13px] font-semibold border border-slate-200 transition-colors cursor-pointer"
+            >
+              <PlusCircle className="h-4 w-4 text-slate-500" />
+              New Location
+            </button>
+            <button
+              onClick={handleConnectAccount}
+              className="inline-flex items-center gap-2 bg-blue-700 hover:bg-blue-800 text-white px-4 py-2 rounded-xl text-[13px] font-semibold shadow-2xs transition-colors cursor-pointer"
+            >
+              <GoogleIcon className="w-4 h-4 bg-white rounded-full p-0.5" />
+              Connect Google Account
+            </button>
+          </div>
+        </div>
+
+        {/* Quick Stats Row */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+          {[
+            { label: 'Accounts', value: accountsList.length, icon: Users },
+            { label: 'Locations', value: locationsList.length, icon: MapPin },
+            { label: 'Avg Rating', value: avgRating, icon: Star },
+            { label: 'Total Reviews', value: totalReviews.toLocaleString(), icon: MessageSquare },
+          ].map(s => (
+            <div key={s.label} className="flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-white border border-slate-200 shadow-2xs">
+              <div className="h-9 w-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+                <s.icon className="w-4 h-4" />
               </div>
-            ))}
-          </div>
+              <div>
+                <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">{s.label}</p>
+                <p className="text-lg font-bold text-slate-900 leading-tight">{s.value}</p>
+              </div>
+            </div>
+          ))}
         </div>
 
         {/* ━━━ NAVIGATION TABS ━━━ */}
@@ -651,7 +644,7 @@ export default function GMBPage() {
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
                   <button
                     onClick={handleConnectAccount}
-                    className="inline-flex items-center gap-2.5 bg-[#5145E5] hover:bg-[#3025A8] text-white px-5 py-3 rounded-xl text-[13px] font-semibold shadow-xs transition-all duration-200 cursor-pointer"
+                    className="inline-flex items-center gap-2.5 bg-[#1D4ED8] hover:bg-[#1E40AF] text-white px-5 py-3 rounded-xl text-[13px] font-semibold shadow-xs transition-all duration-200 cursor-pointer"
                   >
                     <GoogleIcon className="w-4 h-4 shrink-0" />
                     <span>Connect Google Account</span>
@@ -659,9 +652,9 @@ export default function GMBPage() {
 
                   <button
                     onClick={() => setShowCreateModal(true)}
-                    className="inline-flex items-center gap-2 bg-[#F1F0FF] hover:bg-[#E7E5FF] text-[#5145E5] border border-[#DCE4F0] px-5 py-3 rounded-xl text-[13px] font-semibold transition-all duration-200 cursor-pointer"
+                    className="inline-flex items-center gap-2 bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#1D4ED8] border border-[#DCE4F0] px-5 py-3 rounded-xl text-[13px] font-semibold transition-all duration-200 cursor-pointer"
                   >
-                    <PlusCircle className="w-4 h-4 text-[#5145E5]" />
+                    <PlusCircle className="w-4 h-4 text-[#1D4ED8]" />
                     <span>Create Business Profile</span>
                   </button>
                 </div>
@@ -672,7 +665,7 @@ export default function GMBPage() {
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                   <StatCard icon={Users} label="Connected Accounts" value={accountsList.length} sub="Google OAuth" color="#3B82F6" />
                   <StatCard icon={MapPin} label="Business Locations" value={locationsList.length} sub="Active profiles" color="#10B981" />
-                  <StatCard icon={Gauge} label="Avg Completeness" value={`${avgCompleteness}%`} sub="Profile score" color="#8B5CF6" />
+                  <StatCard icon={Gauge} label="Avg Completeness" value={`${avgCompleteness}%`} sub="Profile score" color="#2563EB" />
                   <StatCard icon={Star} label="Avg Rating" value={avgRating} sub={`${totalReviews} total reviews`} color="#F59E0B" />
                 </div>
 
@@ -862,7 +855,7 @@ export default function GMBPage() {
                               <div>
                                 <p className="text-xs font-semibold text-amber-900">No Business Profiles Found</p>
                                 <p className="text-[11px] text-amber-700 mt-0.5 leading-relaxed">
-                                  Is Google Account me koi existing location nahi mila. Aap yahan se naya Business Profile create kar sakte hain.
+                                  No existing locations were found on this Google account. Create a new Business Profile location directly below.
                                 </p>
                               </div>
                             </div>
@@ -871,9 +864,9 @@ export default function GMBPage() {
                                 setCreateLocForm(f => ({ ...f, googleEmail: acc.googleEmail }));
                                 setShowCreateModal(true);
                               }}
-                              className="w-full py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
+                              className="w-full py-2.5 px-3 bg-[#1D4ED8] hover:bg-[#1E40AF] text-white rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
                             >
-                              <PlusCircle className="w-3.5 h-3.5 text-blue-400" />
+                              <PlusCircle className="w-3.5 h-3.5 text-white/90" />
                               <span>Create Business Profile</span>
                             </button>
                           </div>
@@ -941,15 +934,15 @@ export default function GMBPage() {
                 <Building2 className="w-10 h-10 text-slate-300 mx-auto" />
                 <p className="text-sm font-semibold text-slate-700">No Business Locations Found</p>
                 <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                  Aapka koi business location profile nahi mila. Connect your Google Account or create a new business location.
+                  No business location profile found yet. Connect your Google Account or create a new business location.
                 </p>
                 <div className="flex items-center justify-center gap-3 pt-2">
-                  <button onClick={handleConnectAccount} className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs font-semibold">
+                  <button onClick={handleConnectAccount} className="inline-flex items-center gap-2 bg-[#1D4ED8] hover:bg-[#1E40AF] text-white px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">
                     <GoogleIcon className="w-4 h-4" />
                     Connect Account
                   </button>
-                  <button onClick={() => setShowCreateModal(true)} className="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-xs font-semibold">
-                    <PlusCircle className="w-4 h-4 text-blue-400" />
+                  <button onClick={() => setShowCreateModal(true)} className="inline-flex items-center gap-2 bg-white hover:bg-[#F7F8FC] text-[#17172E] border border-[#DCE4F0] px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">
+                    <PlusCircle className="w-4 h-4 text-[#1D4ED8]" />
                     Create Business Profile
                   </button>
                 </div>
@@ -1001,7 +994,7 @@ export default function GMBPage() {
                           <span className="text-[11px] text-slate-400">{loc.reviewCount} reviews</span>
                         </div>
                         <button onClick={() => { setActiveLocation(loc); setActiveTab("agent"); }}
-                          className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-all duration-200 cursor-pointer flex items-center gap-1.5">
+                          className="bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-all duration-200 cursor-pointer flex items-center gap-1.5">
                           <Bot className="h-3.5 w-3.5" />
                           AI Agent
                         </button>
@@ -1025,7 +1018,7 @@ export default function GMBPage() {
             <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
               <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-                  <Bot className="h-4 w-4 text-violet-600" />
+                  <Bot className="h-4 w-4 text-blue-700" />
                   GMB AI Agent
                 </h3>
                 <Pill variant="success">
@@ -1049,7 +1042,7 @@ export default function GMBPage() {
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 pr-12 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none transition-all duration-200" />
                   </div>
                   <button onClick={() => handleRunAgent(false)} disabled={agentLoading || !agentQuery.trim()}
-                    className="bg-violet-600 hover:bg-violet-700 disabled:bg-slate-300 text-white font-semibold px-5 py-2.5 rounded-xl transition-all duration-200 cursor-pointer flex items-center gap-2 text-sm shrink-0 disabled:cursor-not-allowed">
+                    className="bg-blue-700 hover:bg-blue-800 disabled:bg-slate-300 text-white font-semibold px-5 py-2.5 rounded-xl transition-all duration-200 cursor-pointer flex items-center gap-2 text-sm shrink-0 disabled:cursor-not-allowed">
                     {agentLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                     Run
                   </button>
@@ -1124,7 +1117,7 @@ export default function GMBPage() {
                 <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
                   <div className="px-6 py-3 border-b border-slate-100">
                     <h4 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-                      <Sparkles className="h-4 w-4 text-violet-600" />
+                      <Sparkles className="h-4 w-4 text-blue-700" />
                       Agent Response
                     </h4>
                   </div>

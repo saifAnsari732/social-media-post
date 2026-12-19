@@ -85,7 +85,7 @@ export default function ChannelsExplorer() {
   return (
     <>
       {/* ── HERO SPLIT WITH 3D CHANNELS HUB CHARACTER ── */}
-      <section className="bg-gradient-to-br from-white via-emerald-50/25 to-[#F1F0FF]/55 pt-8 pb-14 px-4 sm:px-6 border-b border-[#E9EAF3]">
+      <section className="bg-gradient-to-br from-white via-emerald-50/25 to-[#EFF6FF]/55 pt-8 pb-14 px-4 sm:px-6 border-b border-[#E9EAF3]">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 space-y-5">
             <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#E9EAF3] text-[#059669] text-xs font-bold uppercase tracking-wider shadow-2xs">
@@ -103,7 +103,7 @@ export default function ChannelsExplorer() {
                   key={item}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[#E9EAF3] text-xs font-semibold text-[#17172E]"
                 >
-                  <Lock className="w-3.5 h-3.5 text-[#5145E5]" /> {item}
+                  <Lock className="w-3.5 h-3.5 text-[#1D4ED8]" /> {item}
                 </span>
               ))}
             </div>
@@ -132,7 +132,7 @@ export default function ChannelsExplorer() {
       {/* ── INTERACTIVE PLATFORM SPEC EXPLORER ── */}
       <section className="max-w-7xl mx-auto pt-14 px-4 sm:px-6 space-y-6">
         <div className="text-center max-w-2xl mx-auto space-y-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#5145E5]">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
             Interactive Network Inspector
           </span>
           <h2 className="text-2xl sm:text-3xl font-extrabold text-[#17172E]">
@@ -152,8 +152,8 @@ export default function ChannelsExplorer() {
               onClick={() => setSelectedId(ch.id)}
               className={`flex items-center gap-2.5 px-4 py-2.5 rounded-2xl border text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                 selectedId === ch.id
-                  ? "bg-[#5145E5] text-white border-[#5145E5] shadow-md shadow-[#5145E5]/20"
-                  : "bg-white text-[#17172E] border-[#E9EAF3] hover:border-[#5145E5]/40 hover:bg-[#F1F0FF]/50"
+                  ? "bg-[#1D4ED8] text-white border-[#1D4ED8] shadow-md shadow-[#1D4ED8]/20"
+                  : "bg-white text-[#17172E] border-[#E9EAF3] hover:border-[#1D4ED8]/40 hover:bg-[#EFF6FF]/50"
               }`}
             >
               <PlatformIcon platform={ch.id} className="w-5 h-5 shrink-0" />
@@ -181,7 +181,7 @@ export default function ChannelsExplorer() {
             </div>
             <Link
               href="/login"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#5145E5] hover:bg-[#4338CA] text-white font-semibold text-xs no-underline transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1D4ED8] hover:bg-[#4338CA] text-white font-semibold text-xs no-underline transition-colors"
             >
               Connect {activeChannel.name} Now <ArrowRight className="w-3.5 h-3.5" />
             </Link>
@@ -189,7 +189,7 @@ export default function ChannelsExplorer() {
 
           <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="rounded-2xl bg-[#F7F8FC] border border-[#E9EAF3] p-4 space-y-2.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#5145E5]">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#1D4ED8]">
                 Supported Formats
               </span>
               <ul className="space-y-2">
@@ -204,7 +204,7 @@ export default function ChannelsExplorer() {
 
             <div className="space-y-4">
               <div className="rounded-2xl bg-[#F7F8FC] border border-[#E9EAF3] p-4 space-y-1.5">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#5145E5]">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#1D4ED8]">
                   Caption &amp; Length Limit
                 </span>
                 <p className="text-xs font-semibold text-[#17172E]">{activeChannel.maxCaption}</p>
@@ -229,7 +229,7 @@ export default function ChannelsExplorer() {
           {CHANNELS.map((ch) => (
             <div
               key={ch.id}
-              className="rounded-2xl bg-white border border-[#E9EAF3] p-6 shadow-2xs hover:border-[#5145E5]/40 hover:shadow-md transition-all flex flex-col justify-between space-y-5"
+              className="rounded-2xl bg-white border border-[#E9EAF3] p-6 shadow-2xs hover:border-[#1D4ED8]/40 hover:shadow-md transition-all flex flex-col justify-between space-y-5"
             >
               <div className="space-y-3">
                 <div className="flex items-center gap-3">

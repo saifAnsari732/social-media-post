@@ -5,7 +5,7 @@ export const metadata = {
 
 export default function SuperAdminLayout({ children }) {
   return (
-    <div className="min-h-screen bg-[#0B0F19] text-slate-100 antialiased selection:bg-indigo-500/30">
+    <div className="min-h-screen bg-[#0B0F19] text-slate-100 antialiased selection:bg-blue-700/30">
       {children}
     </div>
   );

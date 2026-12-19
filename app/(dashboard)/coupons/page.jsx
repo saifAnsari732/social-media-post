@@ -192,13 +192,13 @@ export default function CouponsPage() {
             }}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all shadow-2xs cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-indigo-600 ${isLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 text-blue-700 ${isLoading ? 'animate-spin' : ''}`} />
             <span>Sync</span>
           </button>
 
           <button
             onClick={() => setIsAddCouponOpen(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs shadow-indigo-600/20 transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow-xs shadow-blue-700/20 transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>+ Create New Coupon</span>
@@ -224,10 +224,10 @@ export default function CouponsPage() {
         </div>
         <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
           <div className="flex items-center gap-2 mb-1">
-            <TrendingUp className="w-4 h-4 text-indigo-600" />
+            <TrendingUp className="w-4 h-4 text-blue-700" />
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Times Redeemed</span>
           </div>
-          <span className="text-2xl font-black text-indigo-700">
+          <span className="text-2xl font-black text-blue-700">
             {coupons.reduce((sum, c) => sum + (c.usedCount || 0), 0)}
           </span>
         </div>
@@ -266,7 +266,7 @@ export default function CouponsPage() {
               onClick={() => setStatusFilter(f.id)}
               className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
                 statusFilter === f.id
-                  ? "bg-indigo-600 text-white shadow-xs"
+                  ? "bg-blue-700 text-white shadow-xs"
                   : "bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200"
               }`}
             >
@@ -308,7 +308,7 @@ export default function CouponsPage() {
                   <tr key={c.couponId || c.code} className="hover:bg-slate-50/60 transition-colors">
                     <td className="py-3.5 px-5">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono font-black text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-lg text-xs">
+                        <span className="font-mono font-black text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-lg text-xs">
                           {c.code}
                         </span>
                         <button
@@ -373,7 +373,7 @@ export default function CouponsPage() {
           <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Tag className="w-4 h-4 text-indigo-600" /> Create Promotional Coupon
+                <Tag className="w-4 h-4 text-blue-700" /> Create Promotional Coupon
               </h3>
               <button
                 onClick={() => setIsAddCouponOpen(false)}
@@ -392,7 +392,7 @@ export default function CouponsPage() {
                   required
                   value={newCouponForm.code}
                   onChange={e => setNewCouponForm({ ...newCouponForm, code: e.target.value.toUpperCase() })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-mono font-bold uppercase focus:outline-none focus:border-indigo-600"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-mono font-bold uppercase focus:outline-none focus:border-blue-700"
                 />
               </div>
 
@@ -402,7 +402,7 @@ export default function CouponsPage() {
                   <select
                     value={newCouponForm.type}
                     onChange={e => setNewCouponForm({ ...newCouponForm, type: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-bold focus:outline-none focus:border-indigo-600 cursor-pointer"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-bold focus:outline-none focus:border-blue-700 cursor-pointer"
                   >
                     <option value="percentage">Percentage (% OFF)</option>
                     <option value="fixed">Flat Amount (₹ OFF)</option>
@@ -418,7 +418,7 @@ export default function CouponsPage() {
                     required
                     value={newCouponForm.value}
                     onChange={e => setNewCouponForm({ ...newCouponForm, value: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-bold focus:outline-none focus:border-indigo-600"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-bold focus:outline-none focus:border-blue-700"
                   />
                 </div>
               </div>
@@ -431,7 +431,7 @@ export default function CouponsPage() {
                     min="0"
                     value={newCouponForm.minAmount}
                     onChange={e => setNewCouponForm({ ...newCouponForm, minAmount: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-medium focus:outline-none focus:border-indigo-600"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-medium focus:outline-none focus:border-blue-700"
                   />
                 </div>
                 <div>
@@ -441,7 +441,7 @@ export default function CouponsPage() {
                     min="1"
                     value={newCouponForm.maxUses}
                     onChange={e => setNewCouponForm({ ...newCouponForm, maxUses: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-medium focus:outline-none focus:border-indigo-600"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-medium focus:outline-none focus:border-blue-700"
                   />
                 </div>
               </div>
@@ -453,7 +453,7 @@ export default function CouponsPage() {
                   placeholder="e.g. Special festive 30% discount for all creators"
                   value={newCouponForm.description}
                   onChange={e => setNewCouponForm({ ...newCouponForm, description: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-medium focus:outline-none focus:border-indigo-600"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 font-medium focus:outline-none focus:border-blue-700"
                 />
               </div>
 
@@ -467,7 +467,7 @@ export default function CouponsPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer shadow-xs shadow-indigo-600/20"
+                  className="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold cursor-pointer shadow-xs shadow-blue-700/20"
                 >
                   Save & Activate Coupon
                 </button>
