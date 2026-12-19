@@ -113,8 +113,12 @@ test("Secret redaction & SSRF URL guard", () => {
 
 test("Argon2id password policy, hashing & legacy SHA-256 rehash detection", async () => {
   assert.equal(validatePasswordPolicy("short").valid, false);
-  assert.equal(validatePasswordPolicy("alllowercase1!").valid, false);
-  assert.equal(validatePasswordPolicy("password123").valid, false);
+  assert.equal(validatePasswordPolicy("739251").valid, true);
+  assert.equal(validatePasswordPolicy("password123").valid, true);
+  assert.equal(validatePasswordPolicy("x".repeat(129)).valid, false);
+  assert.equal(validatePasswordPolicy("alllowercase1!", { requireStrong: true }).valid, false);
+  assert.equal(validatePasswordPolicy("password123", { requireStrong: true }).valid, false);
+  assert.equal(validatePasswordPolicy("ValidPass!2026", { requireStrong: true }).valid, true);
   assert.equal(validatePasswordPolicy("ValidPass!2026", { email: "alice@example.com" }).valid, true);
 
   const hash = await hashPasswordArgon2id("ValidPass!2026");

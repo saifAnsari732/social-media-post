@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import BrandLogo from "@/components/ui/BrandLogo";
 import { getCsrfToken, setStoredUser } from "@/lib/user";
+import { accountPasswordError } from "@/lib/passwordPolicy.mjs";
 
 const WORKFLOW_PILLS = [
   "Instagram Reels",
@@ -46,23 +47,8 @@ function safeNextPath(value) {
     ? value : "";
 }
 
-function validateStrongPassword(password) {
-  if (!password || password.length < 10) {
-    return "Password must be at least 10 characters long.";
-  }
-  if (!/[A-Z]/.test(password)) {
-    return "Include at least one uppercase letter (A-Z).";
-  }
-  if (!/[a-z]/.test(password)) {
-    return "Include at least one lowercase letter (a-z).";
-  }
-  if (!/[0-9]/.test(password)) {
-    return "Include at least one number (0-9).";
-  }
-  if (!/[^A-Za-z0-9]/.test(password)) {
-    return "Include at least one special character (e.g. !@#$%).";
-  }
-  return "";
+function validateAccountPassword(password) {
+  return accountPasswordError(password);
 }
 
 export default function TechmineAuthScreen({ initialEngine = "firebase" }) {
@@ -564,7 +550,7 @@ export default function TechmineAuthScreen({ initialEngine = "firebase" }) {
 
       // 4. Legacy reset confirmation (?resetToken=...)
       if (mode === "legacy-reset-confirm") {
-        const pwdErr = validateStrongPassword(password);
+        const pwdErr = validateAccountPassword(password);
         if (pwdErr) throw new Error(pwdErr);
         if (password !== confirmPassword) throw new Error("Passwords do not match.");
         const res = await fetch("/api/auth/reset-password", {
@@ -589,9 +575,9 @@ export default function TechmineAuthScreen({ initialEngine = "firebase" }) {
 
       // 5. Sign Up flow
       if (mode === "signup") {
-        if (!name.trim()) throw new Error("Enter your full name.");
+        if (name.trim().length < 2) throw new Error("Enter a full name of at least 2 characters.");
         if (!normalizedEmail) throw new Error("Enter your email address.");
-        const pwdErr = validateStrongPassword(password);
+        const pwdErr = validateAccountPassword(password);
         if (pwdErr) throw new Error(pwdErr);
         if (password !== confirmPassword) throw new Error("Passwords do not match.");
 
@@ -747,14 +733,6 @@ export default function TechmineAuthScreen({ initialEngine = "firebase" }) {
     }
   };
 
-  const canSubmitSignup =
-    mode === "signup" &&
-    name.trim().length >= 2 &&
-    email.trim().includes("@") &&
-    password.length > 0 &&
-    confirmPassword.length > 0 &&
-    (authEngine === "legacy" || emailVerified);
-
   const canSubmitLogin = mode === "login" && email.trim().includes("@") && password.length > 0;
 
   const isContinueEnabled = (() => {
@@ -764,7 +742,7 @@ export default function TechmineAuthScreen({ initialEngine = "firebase" }) {
       return nativeCode.trim().length >= 4;
     }
     if (postflyrMfa) return postflyrMfaCode.trim().length >= 4;
-    if (mode === "signup") return canSubmitSignup;
+    if (mode === "signup") return true;
     if (mode === "login") return canSubmitLogin;
     if (mode === "reset") return email.trim().includes("@");
     if (mode === "legacy-reset-confirm") return password.length > 0 && confirmPassword.length > 0;
@@ -772,7 +750,7 @@ export default function TechmineAuthScreen({ initialEngine = "firebase" }) {
     return true;
   })();
 
-  const signupPasswordHint = mode === "signup" && password.length > 0 ? validateStrongPassword(password) : "";
+  const signupPasswordHint = mode === "signup" && password.length > 0 ? validateAccountPassword(password) : "";
 
   const leftHeadline =
     mode === "signup"
@@ -1112,7 +1090,7 @@ export default function TechmineAuthScreen({ initialEngine = "firebase" }) {
                     type={showPassword ? "text" : "password"}
                     name="password"
                     autoComplete="new-password"
-                    placeholder="Password (min 10 chars, Aa1!)"
+                    placeholder="Password (min 6 characters)"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="w-full h-11 pl-10 pr-10 rounded-xl border border-[#D9DCEB] bg-white text-[14px] text-[#17172E] placeholder:text-[#98A2B3] focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15"
@@ -1130,7 +1108,7 @@ export default function TechmineAuthScreen({ initialEngine = "firebase" }) {
 
                 {signupPasswordHint && (
                   <p className="text-[11.5px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
-                    {signupPasswordHint} (Requires 10+ chars with A-Z, a-z, 0-9 &amp; symbol like !@#$)
+                    {signupPasswordHint}
                   </p>
                 )}
 
@@ -1229,7 +1207,7 @@ export default function TechmineAuthScreen({ initialEngine = "firebase" }) {
                 />
                 <input
                   type={showPassword ? "text" : "password"}
-                  placeholder="New password (min 10 chars, Aa1!)"
+                  placeholder="New password (min 6 characters)"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full h-11 px-3.5 rounded-xl border border-[#D9DCEB] bg-white text-[14px] text-[#17172E] focus:outline-none focus:border-[#1D4ED8]"
@@ -1288,6 +1266,8 @@ export default function TechmineAuthScreen({ initialEngine = "firebase" }) {
                 ? "Update password"
                 : mode === "legacy-verify"
                 ? "Verify email"
+                : mode === "signup"
+                ? "Create account"
                 : "Continue"}
             </button>
           </form>

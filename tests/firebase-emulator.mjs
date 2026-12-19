@@ -35,15 +35,22 @@ test("signup OTP is single-use and creates a verified Firebase session", async (
     assert.deepEqual(results.map(r => r.status).sort(), [200, 400]);
     const proof = await results.find(r => r.ok).json();
     const signup = await post("complete_signup", {
-      name: "OTP Test User", password: "StrongTest!482761", verificationToken: proof.verificationToken
+      name: "OTP Test User", password: "739251", verificationToken: proof.verificationToken
     });
     assert.equal(signup.status, 200);
     const cookie = signup.headers.getSetCookie().map(c => c.split(";")[0]).join("; ");
     const me = await fetch(origin + "/api/auth/me", { headers: { cookie } });
     assert.equal(me.status, 200);
     assert.equal((await me.json()).user.email, email);
+    const login = await post("login", { password: "739251" });
+    assert.equal(login.status, 200);
+    const loginCookie = login.headers.getSetCookie().map(c => c.split(";")[0]).join("; ");
+    const loggedIn = await fetch(origin + "/api/auth/me", { headers: { cookie: loginCookie } });
+    assert.equal(loggedIn.status, 200);
+    assert.equal((await loggedIn.json()).user.email, email);
+    assert.equal((await post("login", { password: "739252" })).status, 401);
     assert.equal((await post("complete_signup", {
-      name: "OTP Test User", password: "StrongTest!482761", verificationToken: proof.verificationToken
+      name: "OTP Test User", password: "739251", verificationToken: proof.verificationToken
     })).status, 400);
   } finally {
     await mongo.close();

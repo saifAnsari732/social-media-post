@@ -32,7 +32,7 @@ if (!isPlatformAdminRole(role)) {
   process.exit(1);
 }
 
-const policy = validatePasswordPolicy(password, { email, name });
+const policy = validatePasswordPolicy(password, { email, requireStrong: true });
 if (!policy.valid) {
   console.error("Weak password:", policy.errors.join(" "));
   process.exit(1);

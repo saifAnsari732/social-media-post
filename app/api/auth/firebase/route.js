@@ -141,9 +141,9 @@ export async function POST(req) {
 
     if (input.action === "complete_signup") {
       const fullName = String(input.name || "").trim().slice(0, 100);
-      if (!fullName) return json({ error: "Enter your full name." }, 400);
-      if (typeof input.password !== "string" || input.password.length < 10 || input.password.length > 128) {
-        return json({ error: "Password must be at least 10 characters with uppercase, lowercase, number, and symbol." }, 400);
+      if (fullName.length < 2) return json({ error: "Enter a full name of at least 2 characters." }, 400);
+      if (typeof input.password !== "string" || input.password.length < 6 || input.password.length > 128) {
+        return json({ error: "Password must be between 6 and 128 characters." }, 400);
       }
       const policy = validatePasswordPolicy(input.password, { email, name: fullName });
       if (!policy.valid) return json({ error: policy.errors[0] }, 400);
