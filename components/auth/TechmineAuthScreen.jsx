@@ -654,16 +654,43 @@ export default function TechmineAuthScreen({ initialEngine = "firebase" }) {
           setMessage(data.message || "Enter your 6-digit authenticator code.");
           return;
         }
-        await hydrateAndRedirect(data.user || null);
+        await hydrateAndRedirect(data.user || null, data.redirectTo || "");
         return;
       }
 
-      // Firebase Email + Password Login
-      const sdk = await import("firebase/auth");
-      const auth = await getFirebaseAuth();
-      const credential = await sdk.signInWithEmailAndPassword(auth, normalizedEmail, password);
-      const idToken = await credential.user.getIdToken();
-      await exchangeFirebaseToken(idToken);
+      // Firebase Email + Password Login (with safe fallback for MongoDB/Admin accounts)
+      try {
+        const sdk = await import("firebase/auth");
+        const auth = await getFirebaseAuth();
+        const credential = await sdk.signInWithEmailAndPassword(auth, normalizedEmail, password);
+        const idToken = await credential.user.getIdToken();
+        await exchangeFirebaseToken(idToken);
+      } catch (fbErr) {
+        if (
+          fbErr?.code === "auth/invalid-credential" ||
+          fbErr?.code === "auth/wrong-password" ||
+          fbErr?.code === "auth/user-not-found"
+        ) {
+          const legacyRes = await fetch("/api/auth/login", {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: normalizedEmail, password })
+          });
+          const legacyData = await legacyRes.json().catch(() => null);
+          if (legacyRes.ok && legacyData?.success) {
+            if (legacyData.mfaRequired) {
+              setAuthEngine("legacy");
+              setPostflyrMfa(true);
+              setMessage(legacyData.message || "Enter your 6-digit authenticator code.");
+              return;
+            }
+            await hydrateAndRedirect(legacyData.user || null, legacyData.redirectTo || "");
+            return;
+          }
+        }
+        throw fbErr;
+      }
     } catch (err) {
       if (err?.code === "auth/multi-factor-auth-required") {
         try {
