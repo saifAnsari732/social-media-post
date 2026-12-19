@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { initializeApp,deleteApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
+import { MongoClient } from "mongodb";
 import { deleteApp as deleteClientApp, initializeApp as initializeClientApp } from "firebase/app";
 import { connectAuthEmulator, getAuth as getClientAuth, GoogleAuthProvider, signInWithCredential } from "firebase/auth";
 
@@ -10,6 +11,44 @@ const origin=process.env.TEST_BASE_URL;
 assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,"127.0.0.1:19099");
 assert.equal(process.env.FIREBASE_PROJECT_ID,"demo-postflyr");
+
+test("signup OTP is single-use and creates a verified Firebase session", async () => {
+  assert.match(process.env.TEST_MONGO_URL || "", /^mongodb:\/\/127\.0\.0\.1:\d+\//);
+  const mongo = await MongoClient.connect(process.env.TEST_MONGO_URL);
+  const email = randomUUID() + "@example.test";
+  const otp = "482761";
+  const otpHash = createHmac("sha256", Buffer.from(process.env.SESSION_SIGNING_SECRET, "hex"))
+    .update("firebase-signup-otp:" + email + ":" + otp).digest("hex");
+  const post = (action, data = {}) => fetch(origin + "/api/auth/firebase", {
+    method: "POST", headers: { origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ action, email, ...data })
+  });
+  try {
+    // Seed only the isolated test database. No email is sent.
+    await mongo.db("postfly").collection("firebase_signup_otps").insertOne({
+      email, otpHash, otpHashVersion: 2, attempts: 0, verified: false, expiresAt: Date.now() + 60000
+    });
+    assert.equal((await post("verify_signup_otp", { otp: "000000" })).status, 400);
+    const results = await Promise.all([
+      post("verify_signup_otp", { otp }), post("verify_signup_otp", { otp })
+    ]);
+    assert.deepEqual(results.map(r => r.status).sort(), [200, 400]);
+    const proof = await results.find(r => r.ok).json();
+    const signup = await post("complete_signup", {
+      name: "OTP Test User", password: "StrongTest!482761", verificationToken: proof.verificationToken
+    });
+    assert.equal(signup.status, 200);
+    const cookie = signup.headers.getSetCookie().map(c => c.split(";")[0]).join("; ");
+    const me = await fetch(origin + "/api/auth/me", { headers: { cookie } });
+    assert.equal(me.status, 200);
+    assert.equal((await me.json()).user.email, email);
+    assert.equal((await post("complete_signup", {
+      name: "OTP Test User", password: "StrongTest!482761", verificationToken: proof.verificationToken
+    })).status, 400);
+  } finally {
+    await mongo.close();
+  }
+});
 
 test("Firebase Google sign-in creates a Postflyr session for the verified email", async () => {
   const app = initializeClientApp({ apiKey: "demo-key", projectId: "demo-postflyr" });

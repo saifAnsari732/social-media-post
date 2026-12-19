@@ -116,6 +116,9 @@ export async function POST(req) {
     }
 
     if (input.action === "send_signup_otp") {
+      if (!(await firebaseRateLimit(db, "firebase:signup-send:" + email, 5))) {
+        return json({ error: "Too many OTP requests. Please try again in 15 minutes." }, 429);
+      }
       const otpSend = await issuePreSignupOtp(db, { email, name: input.name || "" });
       if (!otpSend.ok) return json({ error: otpSend.error }, otpSend.status || 400);
       return json({

@@ -351,6 +351,7 @@ export default function TechmineAuthScreen({ initialEngine = "firebase" }) {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Could not send verification OTP.");
         setOtpSentTo(normalizedEmail);
+        setOtpInput("");
         setEmailVerified(false);
         setVerificationToken("");
         setResendCooldown(30);

@@ -42,7 +42,9 @@ try {
     if(i===89)throw Error("Local server readiness timeout.");
     await delay(500);
   }
-  await run(["--test",firebase?"tests/firebase-emulator.mjs":"tests/security.test.mjs"],{...env,DATABASE_URL:""});
+  await run(["--test",firebase?"tests/firebase-emulator.mjs":"tests/security.test.mjs"],{
+    ...env,DATABASE_URL:"",TEST_MONGO_URL:mongo.getUri("postfly")
+  });
 } finally {
   if(server && server.exitCode===null) {const exit=once(server,"exit");server.kill();await exit;}
   await mongo.stop();
