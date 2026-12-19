@@ -32,13 +32,20 @@ test("Firebase Google sign-in creates a Postflyr session for the verified email"
       body: JSON.stringify({ action: "token", email: address, idToken })
     });
     assert.equal((await exchange("other@example.test")).status, 403);
-    const login = await exchange(email);
+    // Google popup users do not need to type an email into the form.
+    const login = await fetch(origin + "/api/auth/firebase", {
+      method: "POST",
+      headers: { origin, "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "token", idToken })
+    });
     assert.equal(login.status, 200);
 
     const cookie = login.headers.getSetCookie().map(value => value.split(";")[0]).join("; ");
     const session = await fetch(origin + "/api/auth/me", { headers: { cookie } });
     assert.equal(session.status, 200);
     assert.equal((await session.json()).user.email, email);
+    const repeat = await exchange(email);
+    assert.equal(repeat.status, 200);
   } finally {
     await deleteClientApp(app);
   }

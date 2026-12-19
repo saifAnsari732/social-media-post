@@ -91,7 +91,21 @@ export async function POST(req) {
     return json({ error: "Invalid request." }, 400);
   }
 
-  const email = String(input.email || "").trim().toLowerCase();
+  let email = String(input.email || "").trim().toLowerCase();
+  let verifiedClaims = null;
+  if (input.action === "token") {
+    if (typeof input.idToken !== "string" || !input.idToken || input.idToken.length > 16000) {
+      return json({ error: "Invalid token." }, 400);
+    }
+    try {
+      verifiedClaims = await verifyFirebaseIdToken(input.idToken);
+    } catch {
+      return json({ error: "Your Google session could not be verified. Please sign in again." }, 401);
+    }
+    const tokenEmail = String(verifiedClaims.email || "").trim().toLowerCase();
+    if (email && email !== tokenEmail) return json({ error: "Email does not match the verified account." }, 403);
+    email = tokenEmail;
+  }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
     return json({ error: "Enter a valid email." }, 400);
   }
@@ -318,7 +332,7 @@ export async function POST(req) {
       });
     }
 
-    const claims = await verifyFirebaseIdToken(credentials.idToken);
+    const claims = verifiedClaims || await verifyFirebaseIdToken(credentials.idToken);
     if (!["password", "google.com"].includes(claims.firebase?.sign_in_provider)) {
       return json({ error: "Unsupported sign-in provider." }, 403);
     }
@@ -336,6 +350,9 @@ export async function POST(req) {
       claims.firebase?.sign_in_provider === "google.com" && Boolean(claims.email_verified);
     if (!user) {
       const existing = await db.collection("users").findOne({ email });
+      if (existing && isPlatformAdminRole(existing.role)) {
+        return json({ error: "This administrator account must use its existing secure sign-in method. Contact an administrator to link Google." }, 403);
+      }
       if (existing && !existing.emailVerified && !isGoogleVerified) {
         return json({ error: "Use the existing secure login for this account." }, 403);
       }

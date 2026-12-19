@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -39,6 +39,11 @@ function getRoleDashboardPath(role) {
     return "/super-admin";
   }
   return "/dashboard";
+}
+
+function safeNextPath(value) {
+  return typeof value === "string" && /^\/(?!\/)/.test(value) && !/[\\\u0000-\u001f]/.test(value)
+    ? value : "";
 }
 
 function validateStrongPassword(password) {
@@ -99,6 +104,7 @@ export default function TechmineAuthScreen({ initialEngine = "firebase" }) {
   // Firebase runtime config
   const [configLoaded, setConfigLoaded] = useState(initialEngine !== "firebase");
   const [configStatus, setConfigStatus] = useState({ ready: false, projectId: "" });
+  const firebaseAuthPromise = useRef(null);
 
   // UI feedback
   const [busy, setBusy] = useState(false);
@@ -116,8 +122,8 @@ export default function TechmineAuthScreen({ initialEngine = "firebase" }) {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
-    const nextParam = params.get("next");
-    if (nextParam && nextParam.startsWith("/")) {
+    const nextParam = safeNextPath(params.get("next"));
+    if (nextParam) {
       setNextUrl(nextParam);
     }
 
@@ -168,7 +174,7 @@ export default function TechmineAuthScreen({ initialEngine = "firebase" }) {
         if (data?.user?.userId && !linkResetToken && !linkVerifyToken) {
           setStoredUser(data.user);
           const roleTarget = data.redirectTo || getRoleDashboardPath(data.user.role);
-          window.location.href = nextParam && nextParam.startsWith("/") ? nextParam : roleTarget;
+          window.location.href = nextParam || roleTarget;
         }
       })
       .catch(() => {});
@@ -222,7 +228,7 @@ export default function TechmineAuthScreen({ initialEngine = "firebase" }) {
     window.location.href = nextUrl || targetPath || "/dashboard";
   };
 
-  const getFirebaseAuth = async () => {
+  const initializeFirebaseAuth = async () => {
     const response = await fetch("/api/auth/firebase/config", { cache: "no-store" });
     const payload = await response.json();
     const config = payload?.config || payload;
@@ -240,6 +246,22 @@ export default function TechmineAuthScreen({ initialEngine = "firebase" }) {
     return auth;
   };
 
+  const getFirebaseAuth = () => {
+    if (!firebaseAuthPromise.current) {
+      firebaseAuthPromise.current = initializeFirebaseAuth().catch((err) => {
+        firebaseAuthPromise.current = null;
+        throw err;
+      });
+    }
+    return firebaseAuthPromise.current;
+  };
+
+  useEffect(() => {
+    if (initialEngine === "firebase") getFirebaseAuth().catch(() => {});
+    // Initialize before the Google button is clicked to preserve popup activation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialEngine]);
+
   const exchangeFirebaseToken = async (idToken, mfaExtras = {}) => {
     const res = await fetch("/api/auth/firebase", {
       method: "POST",
@@ -251,7 +273,6 @@ export default function TechmineAuthScreen({ initialEngine = "firebase" }) {
       body: JSON.stringify({
         action: "token",
         idToken,
-        email: email.trim().toLowerCase(),
         ...mfaExtras
       })
     });
@@ -441,7 +462,14 @@ export default function TechmineAuthScreen({ initialEngine = "firebase" }) {
           setError(mfaErr.message || "Multi-factor verification required.");
         }
       } else if (err?.code !== "auth/popup-closed-by-user") {
-        setError(err.message || "Google sign-in failed.");
+        const messages = {
+          "auth/popup-blocked": "Your browser blocked the Google sign-in window. Allow popups for Postflyr and try again.",
+          "auth/unauthorized-domain": "This domain is not authorized for Firebase Google sign-in. Contact support.",
+          "auth/operation-not-allowed": "Google sign-in is not enabled for this Firebase project. Contact support.",
+          "auth/account-exists-with-different-credential": "This email uses another sign-in method. Log in with your existing method.",
+          "auth/network-request-failed": "Google sign-in could not connect. Check your connection and try again."
+        };
+        setError(messages[err?.code] || err.message || "Google sign-in failed.");
       }
     } finally {
       setGoogleBusy(false);
