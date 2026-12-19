@@ -19,6 +19,7 @@ import { verifyTotpCode, verifyBackupCode } from "@/lib/security/totp";
 import { validatePasswordPolicy } from "@/lib/security/password";
 import { generateSecureToken, sha256Hex } from "@/lib/security/crypto";
 import { isEmailConfigured, sendPasswordResetEmail } from "@/lib/email";
+import { refreshRealtimeOverviewAfterRegistration } from "@/lib/firebaseRealtime";
 
 export const dynamic = "force-dynamic";
 
@@ -150,6 +151,7 @@ export async function POST(req) {
         { userId: user.userId },
         { $set: { firebaseUid: fbUser.uid, emailVerified: true } }
       );
+      await refreshRealtimeOverviewAfterRegistration(db);
       const bundle = await createSession({ user: { ...user, firebaseUid: fbUser.uid, emailVerified: true }, req, mfaVerified: true, authProvider: "firebase" });
       const res = json({ success: true });
       attachSessionCookies(res, bundle);
@@ -383,6 +385,7 @@ export async function POST(req) {
         { userId: user.userId, revokedAt: null },
         { $set: { revokedAt: new Date().toISOString(), revokeReason: "FIREBASE_LINKED" } }
       );
+      await refreshRealtimeOverviewAfterRegistration(db);
     }
 
     const isAdminAccount = isPlatformAdminRole(user.role);
