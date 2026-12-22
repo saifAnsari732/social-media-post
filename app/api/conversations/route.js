@@ -137,7 +137,11 @@ export async function GET(req) {
       serverCache.set(`convos_synced:${userId}`, true, 25, [`user:${userId}`]);
     }
 
-    const conversations = await getConversations(userId);
+    // The API inbox contains only Meta Page and Instagram DMs.
+    // WhatsApp coexistence conversations remain in their own integration.
+    const conversations = (await getConversations(userId)).filter(
+      conversation => ["facebook", "instagram"].includes(String(conversation.platform || "").toLowerCase())
+    );
 
     return NextResponse.json(
       {
