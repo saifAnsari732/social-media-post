@@ -48,30 +48,23 @@ export default function AnalyticsClient({ initialData = null }) {
   const [activeMetricTab, setActiveMetricTab] = useState("reach");
 
   useEffect(() => {
-    fetchData();
-  }, []);
+    const controller = new AbortController();
+    fetchData(controller.signal);
+    return () => controller.abort();
+  }, [timeRange]);
 
-  const fetchData = async () => {
+  const fetchData = async (signal) => {
     try {
       if (!initialData) setLoading(true);
-      const storedUser = localStorage.getItem("socialflow_user") || localStorage.getItem("yt_user");
-      let userId = null;
-      if (storedUser) {
-        try {
-          const user = JSON.parse(storedUser);
-          if (user?.userId) userId = user.userId;
-        } catch (e) {}
-      }
-
-      const res = await fetch("/api/analytics", {
-        headers: { "x-user-id": userId }
+      const res = await fetch("/api/analytics?days=" + parseInt(timeRange, 10), {
+        credentials: "include", cache: "no-store", signal
       });
       if (res.ok) {
         const result = await res.json();
         setData(result);
       }
     } catch (err) {
-      toast.error("Failed to load analytics");
+      if (err.name !== "AbortError") toast.error("Failed to load analytics");
     } finally {
       setLoading(false);
     }
@@ -190,10 +183,9 @@ export default function AnalyticsClient({ initialData = null }) {
             </div>
           </div>
           <div className="flex items-center gap-1.5 mt-3 pt-3 border-t border-slate-100">
-            <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-200/80 inline-flex items-center gap-0.5">
-              Current
+            <span className="text-[11px] text-slate-600 font-medium">
+              {data.periodChange?.engagement == null ? "Comparison unavailable" : (data.periodChange.engagement > 0 ? "+" : "") + data.periodChange.engagement + "% vs previous period"}
             </span>
-            <span className="text-[11px] text-slate-400 font-medium">likes, shares & replies</span>
           </div>
         </div>
 
@@ -211,10 +203,9 @@ export default function AnalyticsClient({ initialData = null }) {
             </div>
           </div>
           <div className="flex items-center gap-1.5 mt-3 pt-3 border-t border-slate-100">
-            <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-200/80 inline-flex items-center gap-0.5">
-              Current
+            <span className="text-[11px] text-slate-600 font-medium">
+              {data.periodChange?.reach == null ? "Comparison unavailable" : (data.periodChange.reach > 0 ? "+" : "") + data.periodChange.reach + "% vs previous period"}
             </span>
-            <span className="text-[11px] text-slate-400 font-medium">real-time discovery</span>
           </div>
         </div>
 
@@ -252,7 +243,7 @@ export default function AnalyticsClient({ initialData = null }) {
                 Audience Activity & Volume Velocity
               </h3>
               <p className="text-xs text-slate-500 font-normal">
-                Weekly aggregated traffic patterns across connected Meta & YouTube channels.
+                Published post metrics over the selected period, grouped into seven intervals.
               </p>
             </div>
 
@@ -289,7 +280,7 @@ export default function AnalyticsClient({ initialData = null }) {
                 return (
                   <div key={i} className="flex-1 flex flex-col items-center gap-2 h-full justify-end group">
                     <span className="text-[10px] font-bold text-blue-700 opacity-0 group-hover:opacity-100 transition-opacity">
-                      {val}K
+                      {d[activeMetricTab] ?? "Unavailable"}
                     </span>
                     <div 
                       style={{ height: `${heightPercent}%` }} 
@@ -326,7 +317,7 @@ export default function AnalyticsClient({ initialData = null }) {
                 </span>
               </div>
               <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-200">
-                100% Delivery
+                Delivery rate unavailable
               </span>
             </div>
 
@@ -430,46 +421,42 @@ export default function AnalyticsClient({ initialData = null }) {
                 <span>Peak Posting Hours Heatmap</span>
               </h3>
               <p className="text-xs text-slate-500 font-normal">
-                Hour-by-hour viewer concurrency analysis for scheduling.
+                Published posts by UTC weekday and four-hour interval.
               </p>
             </div>
             <span className="text-[10px] font-bold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-full border border-orange-200">
-              Peak: 6:30 PM
+              {timeRange.toUpperCase()}
             </span>
           </div>
 
           <div className="space-y-2 pt-1">
             <div className="flex items-center text-[10px] font-bold text-slate-400 pl-8 justify-between pb-1">
-              <span>9 AM</span>
-              <span>12 PM</span>
-              <span>3 PM</span>
-              <span>6 PM</span>
-              <span>9 PM</span>
-              <span>12 AM</span>
+              <span>00</span><span>04</span><span>08</span><span>12</span><span>16</span><span>20</span>
             </div>
 
             {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day, dIdx) => (
               <div key={day} className="flex items-center gap-2 text-xs">
                 <span className="w-7 font-bold text-slate-500 text-[11px]">{day}</span>
                 <div className="flex-1 grid grid-cols-6 gap-1.5">
-                  {[25, 45, 65, 95, 80, 30].map((val, i) => {
-                    // dynamic heatmap color
-                    const isSuperPeak = val >= 90;
+                  {(data.postingHeatmap?.[dIdx] || Array(6).fill(0)).map((val, i) => {
+                    const peak = Math.max(1, ...(data.postingHeatmap || []).flat());
+                    const intensity = val / peak;
+                    const isSuperPeak = val > 0 && intensity >= 0.9;
                     return (
                       <div
                         key={i}
                         className={`h-5 rounded-md transition-all cursor-pointer hover:scale-105 shadow-2xs flex items-center justify-center text-[9px] font-bold ${
                           isSuperPeak 
                             ? "bg-orange-500 text-white ring-2 ring-orange-200" 
-                            : val >= 60 
+                            : intensity >= 0.6
                             ? "bg-amber-400 text-white" 
-                            : val >= 40 
+                            : intensity >= 0.4
                             ? "bg-amber-200 text-slate-700" 
                             : "bg-slate-100 text-slate-400"
                         }`}
-                        title={`${day} interval: ${val}% peak activity`}
+                        title={`${day} ${i * 4}:00 UTC: ${val} posts`}
                       >
-                        {isSuperPeak && "★"}
+                        {val || "–"}
                       </div>
                     );
                   })}

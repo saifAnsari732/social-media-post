@@ -61,6 +61,7 @@ export default function BillingClient({ initialBilling = null }) {
             ...currentUser,
             plan: data.currentPlan,
             isPaid: true,
+            planExpiresAt: data.planExpiresAt || null,
             trialStartDate: null
           };
           setStoredUser(updated);

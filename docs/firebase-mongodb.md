@@ -20,4 +20,6 @@ Run `npm run build`, then `npm run test:integration` to run MongoDB indexes, con
 
 Vercel runs each cron route once daily. For timely processing, use a trusted scheduler with the same server-side CRON_SECRET as a Bearer token to call /api/cron/social and /api/cron/lead-automation every five minutes and /api/cron/marketing hourly. The daily marketing fallback picks up the most recent eligible local day.
 
+An optional supervised worker is available with `npm run cron:worker`. Set `CRON_WORKER_ORIGIN` to the trusted HTTPS application origin and `CRON_SECRET` to the same server-side secret configured on the app. It polls social, ad leads and lead automation every five minutes and marketing hourly. Run it on an always-on worker host with restart monitoring. The app's daily cron entries remain a fallback. The worker is not started by a Git push.
+
 Run `npm run social:test` and `node --test tests/*.test.mjs`. Live security tests are opt-in via `RUN_LIVE_SECURITY_TESTS=1` and `TEST_BASE_URL` and must target an isolated test server. Set `SOCIAL_TEST_MONGODB` only to a dedicated test MongoDB deployment for the optional Mongo integration test. It creates and drops a randomly named test database.

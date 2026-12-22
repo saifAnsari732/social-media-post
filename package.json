@@ -10,6 +10,7 @@
     "social:migrate": "node social/migrate.mjs",
     "social:worker": "node social/worker.mjs",
     "social:schedule": "node social/scheduled-worker.mjs",
+    "cron:worker": "node social/cron-worker.mjs",
     "social:test": "node --test social/tests/*.test.mjs",
     "test:integration": "node tests/isolated-mongo.mjs",
     "test:firebase": "npx --yes firebase-tools@14.27.0 emulators:exec --only auth --config tests/firebase.json --project demo-postflyr \"node tests/isolated-mongo.mjs --firebase\""

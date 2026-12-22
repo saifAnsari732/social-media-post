@@ -12,6 +12,12 @@ Reviewed 19 December 2026 against the master product blueprint and repository. S
 
 ## Verification performed
 
+### Implemented in the latest pass
+
+- Billing status uses current plan expiry and state, with a shared SSR/API policy. Quarterly purchases now use 90 days.
+- Analytics period selection filters published posts, compares available metrics to the previous period and derives the UTC posting heatmap from stored timestamps.
+- An optional supervised cron worker polls protected social, ad lead and lead automation jobs every five minutes and marketing hourly. Deployment and monitoring of the worker remain necessary.
+
 - Production Next.js build passed.
 - Node test suite passed 74 of 82 tests, with 8 skipped. Live security and payment tests require an isolated configured server.
 - Social suite passed 10 tests with 3 MongoDB tests skipped in that invocation.
