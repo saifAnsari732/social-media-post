@@ -1,23 +1,32 @@
 # Five-step blueprint audit
 
-Reviewed 18 December 2026. This is a source and local-test assessment. Production provider acceptance has not been established.
+Reviewed 19 December 2026 against the master product blueprint and repository. Status describes local implementation and test evidence. Production provider acceptance requires separate live checks.
 
-| Step | Status | Implemented | Remaining verification or gaps |
+| Step | Status | Evidence | Remaining gaps or checks |
 |---|---|---|---|
-| 1. Core SaaS | Partial | Firebase-first customer sign-in, Google popup, email verification and reset, Firebase MFA sign-in, application MFA and sessions, MongoDB organizations, invitations, role checks, structured business profile and dashboard overview | Live Firebase configuration and delivery, full subscription lifecycle, secondary-workspace support for legacy modules and complete dashboard comparisons |
-| 2. Social and creative | Partial | Composer, publishing, media, Meta inbox and comments, MongoDB social jobs, calendar views and filters, drag-and-drop confirmation, bulk scheduling and date handoff | Live OAuth, webhooks and publishing, real MongoDB schedule writes and dispatch, festival dates, calendar suggestions, creative formats and media management |
-| 3. AI marketing | Partial | Approved business context, Gemini agent runs, grounded research, daily scheduling, history, editable campaign plans with approval and credit reservations | Live Gemini grounding, richer structured brand assets and provider cost accounting |
-| 4. Ads and leads | Partial | Meta paused lead ad set, creative and ad builder, Google paused Search campaign with keywords and responsive ads, lead sync, encrypted CRM, assignments, follow-up dates, CSV import and export | Live provider permissions and acceptance, complete audience and billing management, automated follow-up notifications and full cross-provider reports |
-| 5. Analytics and automation | Partial | Stored metrics or unavailable states, lead automation with follow-up and notifications, scheduled research and lead sync, admin agent credit policy and token usage | Full historical comparisons, unified AI cost ledger across all features, generalized workflow builder, billing lifecycle and performance coach validation |
+| 1. Core SaaS and dashboard | Partial | Firebase signup, OTP, Google sign-in, session binding and revocation tested in emulator; MongoDB workspace isolation, roles, invitations, business profile and dashboard routes present. | Verify production Firebase/SMTP, Google consent and actual workspace isolation. Full subscription lifecycle and historical dashboard comparisons need validation. |
+| 2. Social and creative | Partial | Composer, calendar, media, inbox, comments, scheduled jobs and content safety modules present. Tests cover scheduling claims, platform connection checks, media provenance, brand references, scan credits and edits. | Verify real OAuth, publishing, delivery, webhooks and media storage per channel. Daily Vercel cron entries cannot guarantee minute-level delivery. Copyright and AI scores are indicators and require licensed sources or provider evidence. |
+| 3. AI marketing | Partial | Business context, Gemini research, agent runs, campaign plans, approval and credit reservations present. Dashboard smoke checks AI marketing page. | Verify live Gemini grounding, scheduled research and real credit consumption. Validate cost accounting and generated outputs per workspace. |
+| 4. Ads and leads | Partial | Paused Google Search campaign payloads, lead forms, Meta builders, CRM, CSV and lead automation present. Tests cover provider request construction, workspace isolation and lead processing. | Confirm Google Ads developer access, Meta permissions, GMB access, paused campaign acceptance and real lead ingestion. Billing and audience management need live provider validation. |
+| 5. Analytics and operations | Partial | Analytics summaries, unavailable metric states, automation, Razorpay signature handling, admin role controls and credit policies present. | Verify historical comparisons, end-to-end billing and refunds, live analytics sync, AI cost ledger and production scheduler. Unknown metrics remain unavailable. |
 
-## Verification
+## Verification performed
 
-Run `npm run build`, `npm run social:test`, and `node --test tests/*.test.mjs`. After a production build, `node tests/http-smoke.mjs` starts an isolated local server and checks public routes, authorization, origin protection and missing storage behavior.
+- Production Next.js build passed.
+- Node test suite passed 74 of 82 tests, with 8 skipped. Live security and payment tests require an isolated configured server.
+- Social suite passed 10 tests with 3 MongoDB tests skipped in that invocation.
+- Firebase Auth emulator and isolated MongoDB suite passed 3 authentication tests and 4 MongoDB tests.
+- HTTP smoke passed public routes, unauthorized API rejection, origin checks and missing-storage handling.
+- Authenticated development smoke passed dashboard route responses, business profile, CRM writes, lead automation and workspace isolation using development storage.
+- Headless Chrome smoke passed dashboard and marketing page rendering, mobile navigation, CRM submission and follow-ups, campaign drafts, calendar views and scheduling rejection. It uses development storage.
+- Production read-only HTTP checks returned 200 for signup and dashboard page shells, and 401 for unauthenticated marketing and cron APIs. Firebase configuration reported enabled and Admin configured for kisan-app-495111. These flags do not establish successful live authentication or provider delivery.
 
-`node tests/dashboard-dev-smoke.mjs` checks authenticated page responses, business profile and CRM writes, workspace isolation, automation rule creation and selected API reads using the development-only in-memory store. It does not exercise real Firebase, MongoDB or provider APIs. Run development and production builds separately because Next.js shares its build directory.
+## Production verification checklist
 
-Live Firebase, Meta, Google Ads, Google Business, YouTube and other channel acceptance tests require configured provider accounts. The optional MongoDB test requires a dedicated test deployment.
+1. Verify Firebase email and Google login, OTP delivery, password reset and session revocation with a dedicated test account.
+2. Connect each authorized social account and verify a controlled scheduled post reaches the provider. Check dispatch frequency and retry logs.
+3. Verify Gemini research with approved business context and reconcile credits.
+4. Create a paused test campaign with an authorized Ads account and verify lead ingestion and CRM attribution.
+5. Check live metrics, billing webhook signatures and idempotency, admin permissions and scheduled automation.
 
-Run `node tests/dashboard-browser-smoke.mjs` with Chrome installed, or set `CHROME_PATH` to the executable. This isolated headless test uses development storage. It covers dashboard rendering, mobile navigation, CRM conversion and follow-ups, calendar drag-and-drop, rejection without durable storage and opening the publisher on a selected date. See `docs/firebase-mongodb.md` for setup and test instructions.
-
-PostgreSQL and Redis are no longer required. Existing data in a previous social store needs a separate migration.
+PostgreSQL and Redis are not required. MongoDB stores application data and Firebase handles customer identity. See [setup](firebase-mongodb.md) for configuration.
