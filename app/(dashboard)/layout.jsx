@@ -1,4 +1,6 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { workspaceAccess } from "@/lib/billing/accessPolicy.mjs";
+import { isPlatformAdminRole } from "@/lib/security/rbac";
 import { redirect } from "next/navigation";
 import DashboardShell from "@/components/layout/DashboardShell";
 import {
@@ -41,6 +43,11 @@ export default async function DashboardLayout({ children }) {
           !accessClaims ||
           (accessClaims.sid === auth.session.sessionId && accessClaims.sub === auth.userId);
         if (matchesAccess && auth.user?.userId) {
+          const path = headers().get("x-postfly-pathname") || "";
+          const accountPage = ["/billing", "/profile", "/settings"].some(p => path === p || path.startsWith(p + "/"));
+          if (!accountPage && !workspaceAccess(auth.user, Date.now(), isPlatformAdminRole(auth.role)).allowed) {
+            redirect("/billing?reason=expired");
+          }
           initialUser = {
             userId: auth.user.userId,
             name: auth.user.name,
@@ -48,6 +55,7 @@ export default async function DashboardLayout({ children }) {
             role: auth.role,
             plan: auth.user.plan,
             isPaid: Boolean(auth.user.isPaid),
+            planExpiresAt: auth.user.planExpiresAt || null,
             organizationId: auth.organization?.organizationId || null,
             createdAt: auth.user.createdAt,
             trialStartDate: auth.user.trialStartDate

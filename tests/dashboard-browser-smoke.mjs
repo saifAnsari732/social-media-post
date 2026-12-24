@@ -90,7 +90,7 @@ try {
   }
   await send("Page.navigate", { url: base + "/crm" });
   await until(() => evaluate("!!document.querySelector('input[name=name]')"), "CRM form");
-  await delay(1000);
+  await until(() => evaluate("Object.keys(document.querySelector('input[name=name]').form).some(k=>k.startsWith('__reactProps') && typeof document.querySelector('input[name=name]').form[k].onSubmit==='function')"), "hydrated CRM form");
   await evaluate("(() => {" +
     "const set = (selector, value) => { const input = document.querySelector(selector);" +
     "Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value);" +

@@ -147,10 +147,7 @@ export default function TopNavbar({ initialUser = null, onOpenMobileSidebar = ()
     };
   }, []);
 
-  const isAdminUser = Boolean(
-    user.role === "admin" ||
-      (user.email && user.email.toLowerCase().trim() === "ansarisaifuddin732@gmail.com")
-  );
+  const isAdminUser = ["admin", "super_admin", "super admin", "platform_security_admin", "support_admin", "billing_admin"].includes(String(user.role || "").toLowerCase());
 
   const userInitials = user.name
     ? user.name

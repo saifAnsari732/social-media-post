@@ -131,10 +131,7 @@ export default function Sidebar({
     window.location.href = "/login";
   };
 
-  const isAdminUser = Boolean(
-    user.role === "admin" ||
-      (user.email && user.email.toLowerCase().trim() === "ansarisaifuddin732@gmail.com")
-  );
+  const isAdminUser = ["admin", "super_admin", "super admin", "platform_security_admin", "support_admin", "billing_admin"].includes(String(user.role || "").toLowerCase());
 
   const mainNavItems = [
     { name: "Dashboard", href: "/dashboard", icon: LayoutGrid },

@@ -155,7 +155,9 @@ export function middleware(req) {
     }
   }
 
-  const res = NextResponse.next();
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.set("x-postfly-pathname", pathname);
+  const res = NextResponse.next({ request: { headers: requestHeaders } });
   if (isApi && origin && isSameOriginOrAllowed(origin, req)) {
     res.headers.set("Access-Control-Allow-Origin", origin);
     res.headers.set("Access-Control-Allow-Credentials", "true");

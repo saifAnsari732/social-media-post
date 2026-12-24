@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
+import { workspaceAccess } from "@/lib/billing/accessPolicy.mjs";
 import Sidebar from "@/components/layout/Sidebar";
 import TopNavbar from "@/components/layout/TopNavbar";
 import TrialPaywallModal from "@/components/ui/TrialPaywallModal";
@@ -16,6 +17,7 @@ export function useWorkspaceUser() {
 
 export default function DashboardShell({ initialUser = null, children }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [sessionUser, setSessionUser] = useState(initialUser);
   const [authorized, setAuthorized] = useState(Boolean(initialUser?.userId));
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -48,6 +50,7 @@ export default function DashboardShell({ initialUser = null, children }) {
                   role: retryData.role,
                   plan: retryData.user.plan,
                   isPaid: retryData.user.isPaid,
+                  planExpiresAt: retryData.user.planExpiresAt,
                   organizationId: retryData.organization?.organizationId || null,
                   createdAt: retryData.user.createdAt,
                   trialStartDate: retryData.user.trialStartDate
@@ -79,6 +82,7 @@ export default function DashboardShell({ initialUser = null, children }) {
             role: data.role,
             plan: data.user.plan,
             isPaid: data.user.isPaid,
+            planExpiresAt: data.user.planExpiresAt,
             organizationId: data.organization?.organizationId || null,
             createdAt: data.user.createdAt,
             trialStartDate: data.user.trialStartDate
@@ -102,7 +106,21 @@ export default function DashboardShell({ initialUser = null, children }) {
     };
   }, [initialUser, router]);
 
-  if (!authorized) {
+  const admin = ["admin", "super_admin", "super admin", "platform_security_admin", "support_admin", "billing_admin"].includes(String(sessionUser?.role || "").toLowerCase());
+  const access = workspaceAccess(sessionUser, Date.now(), admin);
+  const accountPage = ["/billing", "/profile", "/settings"].some(p => pathname === p || pathname.startsWith(p + "/"));
+  const locked = authorized && !access.allowed && !accountPage;
+  useEffect(() => {
+    if (!authorized) return;
+    if (locked) { router.replace("/billing?reason=expired"); return; }
+    if (!access.expiresAt || admin) return;
+    const remaining = Date.parse(access.expiresAt) - Date.now();
+    if (remaining <= 0) return;
+    const timer = setTimeout(() => window.location.reload(), Math.min(remaining + 100, 2147483647));
+    return () => clearTimeout(timer);
+  }, [authorized, locked, router, access.expiresAt, admin]);
+
+  if (!authorized || locked) {
     return (
       <div className="workspace-shell min-h-screen flex" aria-busy="true">
         {/* Sidebar Skeleton */}
