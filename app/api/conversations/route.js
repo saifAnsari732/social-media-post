@@ -5,6 +5,7 @@ import { matchRule } from "@/lib/automation/rule-matcher";
 import { serverCache } from "@/lib/cache";
 import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
+import { isMetaInboxConversation } from "@/lib/metaInbox.mjs";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -137,11 +138,9 @@ export async function GET(req) {
       serverCache.set(`convos_synced:${userId}`, true, 25, [`user:${userId}`]);
     }
 
-    // The API inbox contains only Meta Page and Instagram DMs.
-    // WhatsApp coexistence conversations remain in their own integration.
-    const conversations = (await getConversations(userId)).filter(
-      conversation => ["facebook", "instagram"].includes(String(conversation.platform || "").toLowerCase())
-    );
+    // Platform labels alone are insufficient because some coexistence connectors
+    // label WhatsApp rows as Facebook. Require a known Meta DM identity.
+    const conversations = (await getConversations(userId)).filter(isMetaInboxConversation);
 
     return NextResponse.json(
       {
