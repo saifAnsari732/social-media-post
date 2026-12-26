@@ -87,7 +87,11 @@ try {
       JSON.stringify(heading.toLowerCase()) + ")"), path + " heading", 60);
     console.log("Rendered", path);
     if (path === "/onboarding") {
-      await until(() => evaluate("document.body.innerText.includes('Test connections') && !document.body.innerText.includes('Setup status could not be loaded.') && !document.body.innerText.includes('Loading setup…')"), "onboarding data loaded");
+      await until(() => evaluate("document.body.innerText.includes('Setup progress') && !document.body.innerText.includes('Loading setup…')"), "onboarding data loaded");
+      await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='Skip').click()");
+      await until(() => evaluate("document.body.innerText.includes('Skipped · resume anytime')"), "onboarding skip saved");
+      await send("Page.reload");
+      await until(() => evaluate("document.body.innerText.includes('Skipped · resume anytime')"), "onboarding progress restored");
     }
     if (path === "/settings") {
       await until(() => evaluate("document.body.innerText.includes('Per-Task Provider Routing') && !!Array.from(document.querySelectorAll('button')).find(b=>b.textContent.includes('Save Task Routing'))"), "AI settings loaded");

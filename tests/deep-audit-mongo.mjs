@@ -294,6 +294,16 @@ try {
   const template = { id: "test-template", name: "Launch template", category: "Product",
     platform: "Instagram", previewText: "Launch details" };
   const templateHeaders = cookie => ({ "Content-Type": "application/json", Origin: base, Cookie: cookie });
+  const setupUpdate = (cookie, body) => fetch(base + "/api/onboarding", {
+    method: "POST", headers: templateHeaders(cookie), body: JSON.stringify(body)
+  });
+  assert.equal((await setupUpdate(cookieA, { step: "aiProviders", skipped: true })).status, 200);
+  const setupA = await (await fetch(base + "/api/onboarding", { headers: { Cookie: cookieA } })).json();
+  const setupB = await (await fetch(base + "/api/onboarding", { headers: { Cookie: cookieB } })).json();
+  assert.deepEqual(setupA.skipped, ["aiProviders"]);
+  assert.deepEqual(setupB.skipped, []);
+  assert.equal((await setupUpdate(cookieA, { step: "checkConnection", accountId: "missing-account" })).status, 404);
+  assert.equal((await setupUpdate(cookieA, { step: "aiProviders", skipped: false })).status, 200);
   const saveTemplate = (cookie, body) => fetch(base + "/api/templates", {
     method: "POST", headers: templateHeaders(cookie), body: JSON.stringify(body)
   });
@@ -966,6 +976,12 @@ try {
     { organizationId: tdOrgA, id: "td-template-a", name: "A" },
     { organizationId: tdOrgB, id: "td-template-b", name: "B" }
   ]);
+  for (const collection of ["onboarding_progress", "business_profiles"]) {
+    await db.collection(collection).insertMany([
+      { organizationId: tdOrgA, userId: tdSharedUser },
+      { organizationId: tdOrgB, userId: tdSharedUser }
+    ]);
+  }
 
   const exportedA = await exportOrganizationData(tdOrgA, tdSharedUser);
   for (const field of [
@@ -976,7 +992,9 @@ try {
     "googleAdsConnections",
     "adLeadSchedules",
     "marketingRuns",
-    "workspaceTemplates"
+    "workspaceTemplates",
+    "onboardingProgress",
+    "businessProfiles"
   ]) {
     assert.equal(exportedA.summary[field], 1, `Expected export summary.${field} === 1`);
     assert.equal(exportedA.data[field].length, 1, `Expected export data.${field}.length === 1`);
@@ -996,6 +1014,10 @@ try {
   }
 
   const delResA = await deleteOrganizationData(tdOrgA, { actorUserId: tdSharedUser, reason: "Regression test" });
+  for (const collection of ["onboarding_progress", "business_profiles"]) {
+    assert.equal(await db.collection(collection).countDocuments({ organizationId: tdOrgA }), 0);
+    assert.equal(await db.collection(collection).countDocuments({ organizationId: tdOrgB }), 1);
+  }
   assert.equal(await db.collection("workspace_templates").countDocuments({ organizationId: tdOrgA }), 0);
   assert.equal(await db.collection("workspace_templates").countDocuments({ organizationId: tdOrgB }), 1);
   const expectedDelFields = [
