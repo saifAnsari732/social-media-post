@@ -78,6 +78,8 @@ try {
     RESEND_API_KEY: "",
     SMTP_USER: "",
     SMTP_PASS: "",
+    EMAIL_USER: "",
+    EMAIL_PASS: "",
     GEMINI_API_KEY: "",
     CRON_SECRET: crypto.randomBytes(32).toString("hex"),
     SCHEDULE_DISPATCH_SECRET: crypto.randomBytes(32).toString("hex")
@@ -278,6 +280,14 @@ try {
   const health = await dispatchHealth.json();
   assert.equal(health.storage, "available");
   assert.equal(health.dispatchAuthentication, "verified");
+  assert.equal((await fetch(base + "/api/health/readiness")).status, 401);
+  const readiness = await fetch(base + "/api/health/readiness", {
+    headers: { Authorization: "Bearer " + env.SCHEDULE_DISPATCH_SECRET }
+  });
+  assert.equal(readiness.status, 200);
+  const readinessBody = await readiness.json();
+  assert.equal(readinessBody.firebaseAdmin, "not_configured");
+  assert.equal(readinessBody.smtp, "not_configured");
   assert.equal(typeof health.due, "number");
   const signupA = await fetch(`${base}/api/auth/signup`, {
     method: "POST",
