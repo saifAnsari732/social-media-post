@@ -92,11 +92,11 @@ test("LinkedIn media upload checks HTTP status and does not leak Bearer token to
   const calls = [];
   globalThis.fetch = async (url, init) => {
     calls.push({ url, headers: init?.headers || {} });
-    if (String(url).includes("registerUpload")) {
+    if (String(url).includes("/images?action=initializeUpload")) {
       return Response.json({
         value: {
-          asset: "urn:li:digitalmediaAsset:1",
-          uploadMechanism: { "com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest": { uploadUrl: "https://storage.example/upload" } }
+          image: "urn:li:image:1",
+          uploadUrl: "https://storage.example/upload"
         }
       });
     }
