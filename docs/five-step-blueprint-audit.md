@@ -29,6 +29,14 @@ Reviewed 19 December 2026 against the master product blueprint and repository. S
 
 ## Production verification checklist
 
+### Latest production connectivity check
+
+- Firebase Admin successfully completed a read-only Auth API request. SMTP authenticated successfully without sending mail. These checks do not establish end-to-end OTP delivery or Google sign-in.
+- The production dispatch health endpoint authenticated successfully and MongoDB was available. The check reported zero due jobs at the time. A continuously supervised worker and a controlled scheduled delivery still need verification.
+- Google Ads, ImageKit, Razorpay webhook and Meta webhook configuration checks reported incomplete. Provider credentials and matching webhook configuration must be supplied before live acceptance can be established.
+- The requested signup OTP attempt for an existing account returned HTTP 409 and sent no email. Use a dedicated unregistered test address to verify signup delivery and code entry.
+- The production readiness endpoint is protected by the dispatch secret and returns configuration status only. It does not send messages or create campaigns.
+
 1. Verify Firebase email and Google login, OTP delivery, password reset and session revocation with a dedicated test account.
 2. Connect each authorized social account and verify a controlled scheduled post reaches the provider. Check dispatch frequency and retry logs.
 3. Verify Gemini research with approved business context and reconcile credits.
