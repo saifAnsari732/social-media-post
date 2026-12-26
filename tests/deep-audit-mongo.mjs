@@ -79,7 +79,8 @@ try {
     SMTP_USER: "",
     SMTP_PASS: "",
     GEMINI_API_KEY: "",
-    CRON_SECRET: crypto.randomBytes(32).toString("hex")
+    CRON_SECRET: crypto.randomBytes(32).toString("hex"),
+    SCHEDULE_DISPATCH_SECRET: crypto.randomBytes(32).toString("hex")
   };
 
   // Run migrate twice to prove idempotency
@@ -269,6 +270,15 @@ try {
   }
 
   // Create two isolated users/orgs
+  assert.equal((await fetch(base + "/api/health/dispatch")).status, 401);
+  const dispatchHealth = await fetch(base + "/api/health/dispatch", {
+    headers: { Authorization: "Bearer " + env.SCHEDULE_DISPATCH_SECRET }
+  });
+  assert.equal(dispatchHealth.status, 200);
+  const health = await dispatchHealth.json();
+  assert.equal(health.storage, "available");
+  assert.equal(health.dispatchAuthentication, "verified");
+  assert.equal(typeof health.due, "number");
   const signupA = await fetch(`${base}/api/auth/signup`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-forwarded-for": randomIp() },

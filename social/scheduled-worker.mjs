@@ -34,7 +34,19 @@ async function poll(path,jobKind) {
   }
 }
 
-await Promise.all([
-  poll("/api/post","schedule"),
-  ...(process.env.CONTENT_SAFETY_BACKGROUND === "true" ? [poll("/api/copyright-scan","content-safety")] : [])
-]);
+if (process.argv.includes("--check")) {
+  const response = await fetch(new URL("/api/health/dispatch", origin), {
+    headers: { authorization: `Bearer ${secret}` }, redirect: "error", signal: AbortSignal.timeout(15000)
+  });
+  if (!response.ok) throw new Error(`Dispatch health check returned HTTP ${response.status}.`);
+  const data = await response.json();
+  if (data.storage !== "available" || data.dispatchAuthentication !== "verified") {
+    throw new Error("Dispatch health response was incomplete.");
+  }
+  console.log(JSON.stringify({ dispatchAuthentication: data.dispatchAuthentication, storage: data.storage, due: data.due }));
+} else {
+  await Promise.all([
+    poll("/api/post","schedule"),
+    ...(process.env.CONTENT_SAFETY_BACKGROUND === "true" ? [poll("/api/copyright-scan","content-safety")] : [])
+  ]);
+}
