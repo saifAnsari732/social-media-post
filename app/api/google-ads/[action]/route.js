@@ -115,7 +115,12 @@ async function handle(req,action) {
     }
     if (action === "create-lead-form") {
       let mutation;
-      try { mutation = leadFormAsset(id,input.campaign,input); }
+      try {
+        const { googleLeadWebhookDelivery } = await import("@/lib/googleLeadWebhook.mjs");
+        mutation = leadFormAsset(id,input.campaign,{...input,
+          webhookDelivery:googleLeadWebhookDelivery(auth.organizationId,id,
+            process.env.NEXT_PUBLIC_BASE_URL || process.env.NEXT_PUBLIC_APP_URL)});
+      }
       catch (error) { return json({error:error.message},400); }
       const campaign = await adsRequest(`customers/${id}/googleAds:search`,accessToken,{
         query:`SELECT campaign.id, campaign.advertising_channel_type FROM campaign WHERE campaign.id = ${input.campaign}`

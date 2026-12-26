@@ -1,0 +1,46 @@
+import clientPromise from "@/lib/mongodb";
+import { encryptSecret } from "@/lib/security/crypto";
+import { googleLeadWebhookKey, validGoogleLeadKey, normalizeGoogleWebhookLead } from "@/lib/googleLeadWebhook.mjs";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+const reply = (body, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+
+async function readLimited(req, limit = 65536) {
+  const reader = req.body?.getReader();
+  if (!reader) return null;
+  const chunks = [];
+  let size = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) { await reader.cancel(); throw new Error("too_large"); }
+    chunks.push(Buffer.from(value));
+  }
+  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+}
+
+export async function POST(req, { params }) {
+  let key;
+  try { key = googleLeadWebhookKey(params.organizationId, params.customer); }
+  catch { return reply({ message: "Invalid webhook." }, 404); }
+  let payload;
+  try { payload = await readLimited(req); }
+  catch (error) { return reply({ message: "Invalid payload." }, error.message === "too_large" ? 413 : 400); }
+  if (!validGoogleLeadKey(payload?.google_key, key)) return reply({ message: "Invalid key." }, 403);
+  const lead = normalizeGoogleWebhookLead(payload);
+  if (!lead) return reply({ message: "Invalid lead." }, 400);
+  // Google sends synthetic data during its setup test. Do not put it in the real lead list.
+  if (lead.test) return reply({ received: true, test: true });
+  try {
+    const db = (await clientPromise).db("postfly");
+    await db.collection("google_ads_leads").updateOne({
+      _id: `${params.organizationId}:webhook:${lead.leadId}`, organizationId: params.organizationId
+    }, { $setOnInsert: {
+      customerId: params.customer, campaign: lead.campaign, submittedAt: lead.submittedAt,
+      payload: encryptSecret(JSON.stringify(lead.fields)), importedAt: new Date(), webhookLeadId: lead.leadId
+    } }, { upsert: true });
+    return reply({ received: true });
+  } catch { return reply({ message: "Lead storage unavailable." }, 503); }
+}

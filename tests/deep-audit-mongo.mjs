@@ -7,6 +7,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { access } from "node:fs/promises";
 import { MongoClient } from "mongodb";
 import { MongoMemoryServer } from "mongodb-memory-server-core";
+import { googleLeadWebhookKey } from "../lib/googleLeadWebhook.mjs";
 
 await access((process.env.POSTFLY_BUILD_DIR || ".next") + "/BUILD_ID");
 
@@ -288,6 +289,16 @@ try {
   const readinessBody = await readiness.json();
   assert.equal(readinessBody.firebaseAdmin, "not_configured");
   assert.equal(readinessBody.smtp, "not_configured");
+  const webhookOrg = "org_webhook_test", webhookCustomer = "1234567890";
+  const webhookUrl = `${base}/api/google-lead-webhook/${webhookOrg}/${webhookCustomer}`;
+  const webhookKey = googleLeadWebhookKey(webhookOrg, webhookCustomer, env);
+  const sendWebhook = body => fetch(webhookUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const webhookLead = { lead_id: "test_lead_1", google_key: webhookKey, campaign_id: "123", user_column_data: [{ column_id: "EMAIL", string_value: "lead@example.com" }] };
+  assert.equal((await sendWebhook({ ...webhookLead, google_key: "wrong" })).status, 403);
+  assert.equal((await sendWebhook({ ...webhookLead, is_test: true })).status, 200);
+  assert.equal((await sendWebhook(webhookLead)).status, 200);
+  assert.equal((await sendWebhook(webhookLead)).status, 200);
+  assert.equal(await db.collection("google_ads_leads").countDocuments({ organizationId: webhookOrg }), 1);
   assert.equal(typeof health.due, "number");
   const signupA = await fetch(`${base}/api/auth/signup`, {
     method: "POST",
