@@ -240,13 +240,26 @@ try {
   const fixtureDb = await MongoClient.connect(mongo.getUri("postfly"));
   try {
     const promoted = await fixtureDb.db("postfly").collection("users").updateOne(
-      { email: adminEmail }, { $set: { role: "super_admin" } });
+      { email: adminEmail }, { $set: { role: "super_admin", totpPendingSecretEncrypted: "pending-fixture",
+        totpPendingBackupCodes: ["fixture-hash"] } });
     assert.equal(promoted.modifiedCount, 1);
   } finally { await fixtureDb.close(); }
   const adminLogin = await fetch(base + "/api/auth/login", { method: "POST",
     headers: { "Content-Type": "application/json", origin: base },
     body: JSON.stringify({ email: adminEmail, password: "RiverStone!2026" }) });
   assert.equal(adminLogin.status, 200, "isolated admin login");
+  const adminCookies = adminLogin.headers.getSetCookie().map(c => c.split(";")[0]).join("; ");
+  const adminUsers = await (await fetch(base + "/api/admin/users", { headers: { Cookie: adminCookies } })).json();
+  const fixtureUser = adminUsers.users.find(u => u.email === adminEmail);
+  assert.ok(fixtureUser);
+  assert.equal(fixtureUser.totpPendingSecretEncrypted, undefined);
+  assert.equal(fixtureUser.totpPendingBackupCodes, undefined);
+  for (const updates of [{ firebaseUid: "injected" }, { role: null }, { "role.x": "admin" }]) {
+    const response = await fetch(base + "/api/admin/users", { method: "PATCH",
+      headers: { Cookie: adminCookies, Origin: base, "Content-Type": "application/json" },
+      body: JSON.stringify({ targetUserId: fixtureUser.userId, updates }) });
+    assert.equal(response.status, 400, "reject unsafe admin update");
+  }
   for (const cookie of adminLogin.headers.getSetCookie()) {
     const pair = cookie.split(";")[0], index = pair.indexOf("=");
     await send("Network.setCookie", { url: base, name: pair.slice(0, index), value: pair.slice(index + 1) });

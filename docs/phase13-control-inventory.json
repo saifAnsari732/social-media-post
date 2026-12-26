@@ -831,6 +831,27 @@
         "name": "View Full Library",
         "href": "/posts",
         "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Edit draft content in composer",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Publish draft now",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Delete draft",
+        "href": null,
+        "disabled": false
       }
     ]
   },
@@ -1579,6 +1600,13 @@
         "disabled": false
       },
       {
+        "tag": "a",
+        "type": null,
+        "name": "Approve your business profile first",
+        "href": "/business-profile",
+        "disabled": false
+      },
+      {
         "tag": "select",
         "type": null,
         "name": "Agent",
@@ -1791,7 +1819,14 @@
         "type": "submit",
         "name": "Generate",
         "href": null,
-        "disabled": true
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Approve your business profile first",
+        "href": "/business-profile",
+        "disabled": false
       },
       {
         "tag": "select",
@@ -3369,6 +3404,27 @@
         "tag": "input",
         "type": "text",
         "name": "Search templates",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Preview",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Use Template",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Delete",
         "href": null,
         "disabled": false
       },

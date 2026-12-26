@@ -13,6 +13,7 @@ control or live provider behavior.
 | Comments | Comments → `/api/comments`, `/api/social` → Meta Graph and scoped records | PASS mocked sync and isolated HTTP checks; live moderation NOT VERIFIED |
 | Publishing/calendar | Composer/calendar → `/api/post` → scoped posts, worker and channel adapters | PASS draft, schedule rejection, lease and browser handoff; live delivery NOT VERIFIED |
 | Media | Library → `/api/media` → ImageKit intent and MongoDB metadata | PASS metadata, pagination, isolation and composer handoff; live upload NOT VERIFIED |
+| Templates | Library → `/api/templates` → workspace-scoped MongoDB records → composer | PASS browser handoff; isolated create, idempotency, export and cross-tenant checks |
 | Analytics | Analytics → `/api/analytics` → stored publication metrics | PASS period/availability tests; live provider metrics NOT VERIFIED |
 | Rules | Rules → `/api/rules` → scoped rule records | PASS isolated create/update and tenant checks; live execution NOT VERIFIED |
 | AI | Settings/composer → `/api/ai-providers`, `/api/ai-revise`, `/api/ai-stream` → encrypted keys and adapters | PASS mocked adapters and isolated key tests; live model access NOT VERIFIED |

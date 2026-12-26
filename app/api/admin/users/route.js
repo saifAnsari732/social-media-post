@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getAllUsers, getAdminStats, adminUpdateUser, adminCreateUser, adminDeleteUser, addSystemLog } from "@/lib/db";
 import { requireAuth, revokeAllUserSessions } from "@/lib/security/session";
-import { assertCanAssignRole, PERMISSIONS, recordPermissionChange } from "@/lib/security/rbac";
+import { assertCanAssignRole, PERMISSIONS, recordPermissionChange, normalizeRole, ROLES, ROLE_PERMISSIONS } from "@/lib/security/rbac";
+import { sanitizeUser, validateAdminUserUpdates } from "@/lib/security/userSanitizer.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -29,24 +30,27 @@ export async function PATCH(req) {
 
     const body = await req.json();
     const { targetUserId, updates } = body;
-    if (!targetUserId || !updates) {
+    if (typeof targetUserId !== "string" || !targetUserId || !updates) {
       return NextResponse.json({ error: "targetUserId and updates are required" }, { status: 400 });
     }
 
     // Prevent privilege escalation & self-elevation
-    if (updates.role) {
+    let safeUpdates;
+    try { safeUpdates = validateAdminUserUpdates(updates); }
+    catch (error) { return NextResponse.json({ error: error.message }, { status: 400 }); }
+    if ("role" in safeUpdates) {
+      if (!Object.values(ROLES).includes(normalizeRole(safeUpdates.role)))
+        return NextResponse.json({ error: "Invalid role." }, { status: 400 });
       try {
-        assertCanAssignRole({ userId: auth.userId, role: auth.role }, targetUserId, updates.role);
+        assertCanAssignRole({ userId: auth.userId, role: auth.role }, targetUserId, safeUpdates.role);
       } catch (err) {
         return NextResponse.json({ error: err.message }, { status: 403 });
       }
     }
 
-    // Never allow directly writing raw passwordHash or totp secrets through PATCH
-    const safeUpdates = { ...updates };
-    delete safeUpdates.passwordHash;
-    delete safeUpdates.totpSecretEncrypted;
-    delete safeUpdates.totpBackupCodes;
+    if (["plan", "planUpdatedAt", "trialStartDate"].some(key => key in safeUpdates) &&
+        !ROLE_PERMISSIONS[normalizeRole(auth.role)]?.includes(PERMISSIONS.MANAGE_BILLING))
+      return NextResponse.json({ error: "Billing management permission required." }, { status: 403 });
 
     const updatedUser = await adminUpdateUser(targetUserId, safeUpdates);
 
@@ -73,7 +77,7 @@ export async function PATCH(req) {
       details: { targetUserId, updates: safeUpdates, actorUserId: auth.userId }
     });
 
-    const { passwordHash, totpSecretEncrypted, totpBackupCodes, ...safeUser } = updatedUser || {};
+    const safeUser = sanitizeUser(updatedUser || {});
     return NextResponse.json({ success: true, user: safeUser });
   } catch (error) {
     console.error("Admin user update error:", error);
@@ -91,8 +95,13 @@ export async function POST(req) {
     if (!email) {
       return NextResponse.json({ error: "Email is required" }, { status: 400 });
     }
+    if (plan && plan !== "5-Day Trial" &&
+        !ROLE_PERMISSIONS[normalizeRole(auth.role)]?.includes(PERMISSIONS.MANAGE_BILLING))
+      return NextResponse.json({ error: "Billing management permission required." }, { status: 403 });
 
     if (role) {
+      if (!Object.values(ROLES).includes(normalizeRole(role)))
+        return NextResponse.json({ error: "Invalid role." }, { status: 400 });
       try {
         assertCanAssignRole({ userId: auth.userId, role: auth.role }, "new_user", role);
       } catch (err) {

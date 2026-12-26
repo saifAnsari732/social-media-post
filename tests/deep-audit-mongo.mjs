@@ -962,6 +962,10 @@ try {
     { organizationId: tdOrgA, runId: "run_td_a", agent: "market", status: "completed", createdAt: new Date() },
     { organizationId: tdOrgB, runId: "run_td_b", agent: "market", status: "completed", createdAt: new Date() }
   ]);
+  await db.collection("workspace_templates").insertMany([
+    { organizationId: tdOrgA, id: "td-template-a", name: "A" },
+    { organizationId: tdOrgB, id: "td-template-b", name: "B" }
+  ]);
 
   const exportedA = await exportOrganizationData(tdOrgA, tdSharedUser);
   for (const field of [
@@ -971,7 +975,8 @@ try {
     "aiProviderAudit",
     "googleAdsConnections",
     "adLeadSchedules",
-    "marketingRuns"
+    "marketingRuns",
+    "workspaceTemplates"
   ]) {
     assert.equal(exportedA.summary[field], 1, `Expected export summary.${field} === 1`);
     assert.equal(exportedA.data[field].length, 1, `Expected export data.${field}.length === 1`);
@@ -991,6 +996,8 @@ try {
   }
 
   const delResA = await deleteOrganizationData(tdOrgA, { actorUserId: tdSharedUser, reason: "Regression test" });
+  assert.equal(await db.collection("workspace_templates").countDocuments({ organizationId: tdOrgA }), 0);
+  assert.equal(await db.collection("workspace_templates").countDocuments({ organizationId: tdOrgB }), 1);
   const expectedDelFields = [
     "contentSafetyReports",
     "contentSafetyBrands",

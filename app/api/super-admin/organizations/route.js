@@ -5,6 +5,7 @@ import { PERMISSIONS } from "@/lib/security/rbac";
 import { deleteOrganizationData, exportOrganizationData } from "@/lib/security/tenant";
 import { getIntegrationHealthSummary } from "@/lib/security/socialIntegration";
 import { logSecurityEvent } from "@/lib/security/rateLimit";
+import { sanitizeUser } from "@/lib/security/userSanitizer.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +42,7 @@ export async function GET(req) {
     const users = memberIds.length
       ? await db.collection("users").find({ userId: { $in: memberIds } }).toArray()
       : [];
-    const safeUsers = users.map(({ passwordHash, totpSecretEncrypted, totpBackupCodes, ...u }) => u);
+    const safeUsers = users.map(sanitizeUser);
     const storageUsageMb = Number((JSON.stringify(posts).length / (1024 * 1024)).toFixed(3));
 
     return NextResponse.json({
