@@ -39,3 +39,21 @@ Non-streaming estimates require configured token rates and provider usage data.
 For each production destination, record the granted scopes, selected account, last
 successful connection check, media validation and provider confirmation. Use authorized
 test accounts and obtain approval before public posts, messages or spending.
+
+## Provider documentation follow-up — 2026-12-26
+
+| Area | Documented constraint | Reference |
+| --- | --- | --- |
+| Facebook webhooks | Configure the webhook product and subscribe each Page. Feed subscriptions require the appropriate Page permissions. | [Pages webhooks](https://developers.facebook.com/docs/graph-api/webhooks/getting-started/webhooks-for-pages) |
+| Instagram | Facebook Login requires a linked Page for professional accounts. Instagram Login uses a separate flow. | [Instagram platform](https://developers.facebook.com/docs/instagram-platform/) |
+| YouTube | Uploads require media bytes and an authorized channel. Project verification can restrict visibility. | [Videos insert](https://developers.google.com/youtube/v3/docs/videos/insert) |
+| Pinterest | Trial access creates creator-visible Pins. Standard access is required for wider visibility. Scopes and rate categories matter. | [Access tiers](https://developers.pinterest.com/docs/key-concepts/access-tiers/), [Pin creation](https://developers.pinterest.com/docs/work-with-organic-content-and-users/create-boards-and-pins/), [Rate limits](https://developers.pinterest.com/docs/reference/rate-limits/) |
+| LinkedIn | Versioned Posts API returns the post ID in the response header. Images and videos have separate upload flows. Monthly versions expire. | [Posts](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api), [Versioning](https://learn.microsoft.com/en-us/linkedin/marketing/versioning) |
+| X | New apps use OAuth 2.0 PKCE for user-context actions. Rate limits and usage charges depend on endpoint. | [Authentication](https://docs.x.com/fundamentals/authentication/overview), [Limits](https://docs.x.com/fundamentals/rate-limits), [Pricing](https://docs.x.com/x-api/getting-started/pricing) |
+| Gemini | Model availability and supported modalities vary by model. Check project quota before enabling workloads. | [Models](https://ai.google.dev/gemini-api/docs/models) |
+| Claude | Messages requests specify a model and token limit. Account entitlement and rate limits require provider checks. | [Messages](https://platform.claude.com/docs/en/api/messages), [Rate limits](https://platform.claude.com/docs/en/api/rate-limits) |
+| OpenAI | The integration uses Responses. Check model entitlement and rate limits with the configured project. | [Responses](https://platform.openai.com/docs/api-reference/responses), [Migration guide](https://platform.openai.com/docs/guides/migrate-to-responses) |
+
+These are documentation checks. They do not establish app approval or successful
+production requests. The Threads reference above remains a starting point for a
+separate live permission and publishing-limit check.
