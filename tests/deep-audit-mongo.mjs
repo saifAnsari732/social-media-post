@@ -299,6 +299,16 @@ try {
   assert.equal((await sendWebhook(webhookLead)).status, 200);
   assert.equal((await sendWebhook(webhookLead)).status, 200);
   assert.equal(await db.collection("google_ads_leads").countDocuments({ organizationId: webhookOrg }), 1);
+  assert.equal(await db.collection("crm_leads").countDocuments({ organizationId: webhookOrg }), 1);
+  const challenge = await fetch(base + "/api/webhook/facebook?hub.mode=subscribe&hub.verify_token=meta_verify_test_token&hub.challenge=123");
+  assert.equal(challenge.status, 200);
+  assert.equal(await challenge.text(), "123");
+  const metaBody = JSON.stringify({ object: "page", entry: [{ id: "123", changes: [{ field: "leadgen", value: { page_id: "123", leadgen_id: "456" } }] }] });
+  const metaWebhook = signature => fetch(base + "/api/webhook/facebook", {
+    method: "POST", headers: { "Content-Type": "application/json", "x-hub-signature-256": signature }, body: metaBody
+  });
+  assert.equal((await metaWebhook("sha256=bad")).status, 401);
+  assert.equal((await metaWebhook(signMeta(metaBody))).status, 200);
   assert.equal(typeof health.due, "number");
   const signupA = await fetch(`${base}/api/auth/signup`, {
     method: "POST",

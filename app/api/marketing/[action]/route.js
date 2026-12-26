@@ -6,6 +6,7 @@ import { encryptSecret, decryptSecret } from "@/lib/security/crypto";
 import { AGENTS, businessProfile, makeLead, LEAD_STATUSES } from "@/lib/marketingIntelligence.mjs";
 import { runWorkspaceAgent } from "@/lib/marketingRuns";
 import { leadEvent } from "@/lib/leadAutomation.mjs";
+import { importAdLeadToCrm } from "@/lib/adLeadCrm.mjs";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 90;
@@ -193,25 +194,13 @@ export async function POST(req,{params}) {
       }
     }
     if (action === "import-leads") {
-      const target = db.collection("crm_leads");
       let imported = 0;
       for (const [collection,source] of [["meta_ads_leads","Meta"],["google_ads_leads","Google Ads"]]) {
         const cursor = db.collection(collection).find(scope).sort({importedAt:-1});
         for await (const row of cursor) {
           const payload = JSON.parse(decryptSecret(row.payload));
-          const fields = Object.fromEntries((payload.field_data || []).map(f=>[String(f.name).toLowerCase(),f.values?.[0]]));
-          for (const f of payload.leadFormSubmissionFields || []) {
-            fields[String(f.fieldType || f.inputType || "").toLowerCase()] = f.fieldValue || f.value;
-          }
-          const email = String(fields.email || fields.email_address || "").trim().toLowerCase();
-          const details = {name:String(fields.full_name || fields.name || [fields.first_name,fields.last_name].filter(Boolean).join(" ") || "Lead"),
-            email,phone:String(fields.phone_number || fields.phone || ""),form:row.formName || "",campaign:row.campaign || null};
-          const id = `${source}:${row._id}`;
-          const now = new Date();
-          const result = await target.updateOne({...scope,id},{$setOnInsert:{...scope,id,source,status:"New",assignee:null,
-            followUpAt:null,createdAt:row.importedAt ? new Date(row.importedAt) : now,updatedAt:now,details:encryptSecret(JSON.stringify(details)),
-            pendingAutomation:[leadEvent("created","New",auth.userId)],
-            emailHash:await emailHash(email),activity:[{type:"imported",by:auth.userId,at:now}]}},{upsert:true});
+          const result = await importAdLeadToCrm(db, { organizationId: auth.organizationId,
+            source, rowId: row._id, payload, row, actor: auth.userId });
           imported += result.upsertedCount;
         }
       }

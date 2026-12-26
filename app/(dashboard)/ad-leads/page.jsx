@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import MetaLeadWebhookPanel from "@/components/MetaLeadWebhookPanel";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ListSkeleton } from "@/components/ui/Skeletons";
 import {
@@ -477,6 +478,7 @@ export default function AdLeadsPage() {
         </div>
       </section>
 
+      <MetaLeadWebhookPanel />
       {/* Clean KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         {[

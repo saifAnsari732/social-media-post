@@ -127,7 +127,7 @@ async function connect(req,provider,origin) {
     },
     meta_ads: () => {
       if (!metaAppId) return `${origin}/ads?error=${encodeURIComponent("Meta App ID is not configured.")}`;
-      const scopes = "ads_read,ads_management,leads_retrieval,pages_show_list,pages_read_engagement";
+      const scopes = "ads_read,ads_management,leads_retrieval,pages_show_list,pages_read_engagement,pages_manage_metadata";
       return `https://www.facebook.com/${version()}/dialog/oauth?client_id=${metaAppId}&redirect_uri=${encodeURIComponent(metaRedirectUri)}&state=${state}&auth_type=rerequest&scope=${encodeURIComponent(scopes)}`;
     },
     instagram: () => {

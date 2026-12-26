@@ -1,6 +1,7 @@
 import clientPromise from "@/lib/mongodb";
 import { encryptSecret } from "@/lib/security/crypto";
 import { googleLeadWebhookKey, validGoogleLeadKey, normalizeGoogleWebhookLead } from "@/lib/googleLeadWebhook.mjs";
+import { importAdLeadToCrm } from "@/lib/adLeadCrm.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -35,12 +36,15 @@ export async function POST(req, { params }) {
   if (lead.test) return reply({ received: true, test: true });
   try {
     const db = (await clientPromise).db("postfly");
+    const rowId = `${params.organizationId}:webhook:${lead.leadId}`;
     await db.collection("google_ads_leads").updateOne({
-      _id: `${params.organizationId}:webhook:${lead.leadId}`, organizationId: params.organizationId
+      _id: rowId, organizationId: params.organizationId
     }, { $setOnInsert: {
       customerId: params.customer, campaign: lead.campaign, submittedAt: lead.submittedAt,
       payload: encryptSecret(JSON.stringify(lead.fields)), importedAt: new Date(), webhookLeadId: lead.leadId
     } }, { upsert: true });
+    await importAdLeadToCrm(db, { organizationId: params.organizationId, source: "Google Ads", rowId,
+      payload: lead.fields, row: { campaign: lead.campaign } });
     return reply({ received: true });
   } catch { return reply({ message: "Lead storage unavailable." }, 503); }
 }

@@ -7,6 +7,7 @@ import { matchRule } from "@/lib/automation/rule-matcher";
 import { sendReply } from "@/lib/automation/reply-sender";
 import { timingSafeEqualStr } from "@/lib/security/crypto";
 import { normalizeTimestamp } from "@/lib/social/sync.mjs";
+import { metaLeadEvents, ingestMetaLeadEvent } from "@/lib/metaLeadWebhook.mjs";
 
 export async function GET(req) {
   const verifyToken = process.env.META_WEBHOOK_VERIFY_TOKEN || "";
@@ -47,6 +48,11 @@ export async function POST(req) {
       return new NextResponse("Invalid JSON", { status: 400 });
     }
 
+    const leadEvents = metaLeadEvents(data);
+    if (leadEvents.length) {
+      const db = (await clientPromise).db("postfly");
+      for (const event of leadEvents) await ingestMetaLeadEvent(db, event);
+    }
     // Await durable processing before acknowledging so serverless runtimes do not drop events.
     await processFacebookEvent(data);
     return NextResponse.json({ success: true }, { status: 200 });

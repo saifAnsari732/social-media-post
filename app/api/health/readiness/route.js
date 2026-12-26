@@ -29,7 +29,12 @@ export async function GET(req) {
   const ads = googleAdsClient();
   return reply({
     firebaseAdmin, smtp,
-    googleAdsConfigured: Boolean(ads.clientId && ads.clientSecret && process.env.GOOGLE_ADS_DEVELOPER_TOKEN),
+    // Google Ads API access is now managed by the OAuth Cloud project.
+    googleAdsConfigured: Boolean(ads.clientId && ads.clientSecret),
+    googleAdsServiceAccountConfigured: Boolean(process.env.GOOGLE_ADS_WIF_ORGANIZATION &&
+      process.env.GOOGLE_ADS_WIF_OPERATOR && process.env.GOOGLE_ADS_WIF_CUSTOMER &&
+      process.env.GOOGLE_ADS_WIF_AUDIENCE && process.env.GOOGLE_ADS_WIF_SERVICE_ACCOUNT && process.env.GOOGLE_ADS_WIF_PROJECT_ID),
+    googleAdsProjectAccess: "unverified",
     imageKitConfigured: Boolean(process.env.IMAGEKIT_PRIVATE_KEY &&
       (process.env.IMAGEKIT_PUBLIC_KEY || process.env.NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY) &&
       (process.env.IMAGEKIT_URL_ENDPOINT || process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT)),
