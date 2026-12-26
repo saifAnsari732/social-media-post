@@ -82,8 +82,10 @@ export default function CommentsPage() {
         fetch("/api/rules", { headers: { "x-user-id": uid } })
       ]);
 
-      const cData = await cRes.json();
-      const rData = await rRes.json();
+      const cData = await cRes.json().catch(() => ({}));
+      const rData = await rRes.json().catch(() => ({}));
+      if (!cRes.ok) throw new Error(cData.error || "Failed to load comments");
+      if (!rRes.ok) throw new Error(rData.error || "Failed to load comment rules");
 
       setComments(cData.comments || []);
       setConnectedChannelsCount(cData.connectedChannelsCount || 0);
@@ -92,7 +94,13 @@ export default function CommentsPage() {
         (r) => r.type === "comment" || r.type === "both"
       );
       setRules(commentRules);
-      if (syncMeta) toast.success("Comments synced!");
+      if (syncMeta) {
+        if ((cData.syncWarnings || []).length > 0) {
+          toast.error(`Synced with warnings: ${cData.syncWarnings[0]}`);
+        } else {
+          toast.success("Comments synced!");
+        }
+      }
     } catch (err) {
       console.error(err);
       toast.error("Failed to load comments");
@@ -141,13 +149,14 @@ export default function CommentsPage() {
         },
         body: JSON.stringify({ commentId, ...patch })
       });
-      if (!res.ok) throw new Error("Update failed");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Update failed");
       setComments((prev) =>
         prev.map((c) => (c.id === commentId ? { ...c, ...patch } : c))
       );
       if (toastMsg) toast.success(toastMsg);
     } catch (err) {
-      toast.error("Failed to update comment");
+      toast.error(err.message || "Failed to update comment");
     }
   }
 
@@ -404,7 +413,7 @@ export default function CommentsPage() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search comments..."
+                aria-label="Search comments" placeholder="Search comments..."
                 className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-[#F7F8FC] border border-[#E9EAF3] text-xs text-[#17172E] focus:outline-none focus:bg-white focus:border-[#1D4ED8]"
               />
             </div>

@@ -85,7 +85,7 @@ Meta permissions and account eligibility determine which operations work. Replie
 
 Run `npm run social:test` for encryption, signature, Graph pagination, messaging-window and ads tests. These tests do not verify deployed MongoDB connectivity, Meta App Review or live delivery.
 
-The social workspace stores synced Meta content in MongoDB. Existing local publishing drafts, scheduled and failed posts are read from MongoDB publishing history for organization members. The separate social connection does not automatically provision accounts in the legacy publisher.
+The social workspace stores synced Meta content in MongoDB. Existing local publishing drafts, scheduled and failed posts are read from MongoDB publishing history for organization members. Selecting Meta accounts in `/social` now bridges eligible Facebook Pages and linked Instagram Professional accounts into the workspace's `accounts` collection when publishing scopes and Page tasks (`CREATE_CONTENT` / `MANAGE`) allow publishing, preserving existing account IDs and historical posts on reconnect. Accounts missing publishing permissions remain sync-only in `/social` and are reported clearly.
 
 Webhook handling persists events before acknowledgement and deduplicates identical deliveries. Message and comment events are processed asynchronously. Postback and mention notifications are retained in the event job payload but do not currently have dedicated UI handling. Reconciliation focuses on recent posts after the initial import; older changes depend on webhooks or a fresh connection. Meta may limit historical messages and available metrics. Media sending depends on the platform and supported public HTTPS URLs. The inbox response-time figure uses the most recent 200 stored messages.
 

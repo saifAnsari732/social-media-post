@@ -21,7 +21,7 @@ const FAQS = [
   {
     category: "Channels & OAuth",
     q: "Are Meta permissions officially approved?",
-    a: "Yes. Meta App Review has approved pages_manage_posts, instagram_content_publish, instagram_basic, pages_read_engagement, pages_show_list, and Page Public Metadata Access (App ID 1401279338528045)."
+    a: "Yes. Meta App Review has approved pages_manage_posts, instagram_content_publish, instagram_basic, pages_read_engagement, pages_show_list, and Page Public Metadata Access for Postflyr's official Meta integration."
   },
   {
     category: "Channels & OAuth",

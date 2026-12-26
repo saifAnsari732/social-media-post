@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Bell, CheckCircle2, Plus, Workflow, Zap, AlertCircle } from "lucide-react";
-import { LEAD_STATUSES } from "@/lib/marketingIntelligence.mjs";
+import { LEAD_STATUSES } from "@/lib/marketingConstants.mjs";
 import { ListSkeleton } from "@/components/ui/Skeletons";
 
 const inputClass =
@@ -183,6 +183,7 @@ export default function LeadAutomationPage() {
         </div>
 
         <button
+          type="submit"
           disabled={busy}
           className="inline-flex items-center gap-2 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] px-5 py-2.5 text-xs font-semibold text-white transition-all cursor-pointer disabled:opacity-60"
         >

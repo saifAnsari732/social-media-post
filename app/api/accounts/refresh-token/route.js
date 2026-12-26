@@ -8,7 +8,7 @@ import { refreshSocialAccessToken } from "@/lib/security/socialIntegration";
 export const dynamic = "force-dynamic";
 
 export async function POST(req) {
-  const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_INTEGRATIONS });
+  const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_INTEGRATIONS, allowSecondaryWorkspace: true });
   if (auth.error) return auth.error;
 
   try {
@@ -17,7 +17,7 @@ export async function POST(req) {
       return NextResponse.json({ error: "accountId is required." }, { status: 400 });
     }
 
-    const account = await getAccountById(accountId);
+    const account = await getAccountById(accountId, { organizationId: auth.organizationId, userId: auth.userId });
     if (!account) {
       return NextResponse.json({ error: "Social account not found." }, { status: 404 });
     }

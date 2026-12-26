@@ -19,7 +19,7 @@ const CHANNELS = [
   {
     id: "Facebook",
     name: "Facebook Pages",
-    authType: "Meta App Review Approved · App ID 1401279338528045",
+    authType: "Meta App Review Approved · Official OAuth 2.0",
     formats: ["Feed Posts & Links", "Native Page Videos", "Photo Albums", "Scheduled Updates"],
     maxCaption: "63,206 characters",
     automation: "Page Comment Sync, Engagement Tracking & Auto-Replies",
@@ -98,7 +98,7 @@ export default function ChannelsExplorer() {
               Zero password sharing, zero browser-extension hacks. Postflyr uses officially approved Meta Graph APIs, YouTube Data API v3, LinkedIn, X, Threads, and Pinterest OAuth flows — plus Google Business Profile management.
             </p>
             <div className="flex flex-wrap items-center gap-2.5">
-              {["Meta App ID 1401279338528045", "Encrypted OAuth Tokens", "Instant Token Health Check"].map((item) => (
+              {["Meta App Review Approved", "Encrypted OAuth Tokens", "Instant Token Health Check"].map((item) => (
                 <span
                   key={item}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[#E9EAF3] text-xs font-semibold text-[#17172E]"

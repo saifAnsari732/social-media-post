@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { X, CheckCircle2, ArrowRight, HelpCircle, ArrowLeft, ShieldCheck, Sparkles, Check } from "lucide-react";
 import { PlatformIcon } from "@/components/ui/SocialIcons";
+import { useDialogFocus } from "@/components/ui/useDialogFocus";
 
 const PLATFORMS = [
   {
@@ -47,6 +48,7 @@ export default function ConnectModal({ isOpen, onClose, userId, onFinish }) {
   const [step, setStep] = useState(1);
   const [selectedPlatform, setSelectedPlatform] = useState(null);
   const [accountType, setAccountType] = useState("professional");
+  const dialogRef = useDialogFocus(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -70,7 +72,7 @@ export default function ConnectModal({ isOpen, onClose, userId, onFinish }) {
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm font-sans animate-in fade-in duration-200">
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-2xl w-full overflow-hidden">
+      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Connect social channel" className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-2xl w-full overflow-hidden">
         
         {/* Modal Header */}
         <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
@@ -165,7 +167,7 @@ export default function ConnectModal({ isOpen, onClose, userId, onFinish }) {
                       </li>
                     </ul>
                   </div>
-                  <button className="w-full py-2 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50">
+                  <button type="button" aria-pressed={accountType === "personal"} onClick={() => setAccountType("personal")} className="w-full py-2 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50">
                     Connect Personal
                   </button>
                 </div>
@@ -200,7 +202,7 @@ export default function ConnectModal({ isOpen, onClose, userId, onFinish }) {
                       </li>
                     </ul>
                   </div>
-                  <button className="w-full py-2 px-3 rounded-xl bg-blue-700 text-xs font-semibold text-white hover:bg-blue-800 shadow-2xs">
+                  <button type="button" aria-pressed={accountType === "professional"} onClick={() => setAccountType("professional")} className="w-full py-2 px-3 rounded-xl bg-blue-700 text-xs font-semibold text-white hover:bg-blue-800 shadow-2xs">
                     Connect Business
                   </button>
                 </div>

@@ -4,13 +4,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import assert from "node:assert/strict";
+import { MongoMemoryServer } from "mongodb-memory-server-core";
+import { MongoClient } from "mongodb";
 
 // Isolated local UI test using Chrome's debugging protocol and development storage.
 const base = "http://127.0.0.1:3221";
 const chromePath = process.env.CHROME_PATH || "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
 const profile = await mkdtemp(join(tmpdir(), "postfly-browser-smoke-"));
-const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "--hostname", "127.0.0.1", "--port", "3221"], {
-  env: { ...process.env, NODE_ENV: "development", DATABASE_URL: "", FIREBASE_PROJECT_ID: "",
+const mongo = await MongoMemoryServer.create({ instance: { ip: "127.0.0.1" } });
+const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", "3221"], {
+  env: { ...process.env, NODE_ENV: "production", DATABASE_URL: mongo.getUri("postfly"), FIREBASE_PROJECT_ID: "",
     FIREBASE_WEB_API_KEY: "", NEXT_PUBLIC_BASE_URL: base, NEXT_PUBLIC_APP_URL: base,
     SESSION_SIGNING_SECRET: "isolated-browser-test", ENCRYPTION_MASTER_KEY: "isolated-browser-test",
     RESEND_API_KEY: "", SMTP_USER: "", SMTP_PASS: "", EMAIL_USER: "", EMAIL_PASS: "" },
@@ -33,7 +36,7 @@ try {
   const signup = await fetch(base + "/api/auth/signup", { method: "POST",
     headers: { "Content-Type": "application/json", origin: base },
     body: JSON.stringify({ name: "Browser Tester", email: "browser@example.test", password: "RiverStone!2026" }) });
-  assert.equal(signup.status, 201);
+  assert.equal(signup.status, 201, "isolated signup: " + (signup.ok ? "" : await signup.text()));
   const port = await until(async () => (await readFile(join(profile, "DevToolsActivePort"), "utf8")).split("\n")[0], "Chrome debugger");
   const target = await until(async () => (await (await fetch("http://127.0.0.1:" + port + "/json/list")).json())
     .find(t => t.type === "page"), "Chrome page");
@@ -76,14 +79,35 @@ try {
     ["/dashboard", "Welcome back, Browser"], ["/business-profile", "Business Profile"],
     ["/ai-marketing", "AI Marketing Hub"], ["/crm", "Lead CRM"],
     ["/lead-automation", "Lead Automation"], ["/accounts", "Social Channels"],
-    ["/google-ads", "Google Ads"], ["/gmb", "Google My Business Suite"]
+    ["/google-ads", "Google Ads"], ["/gmb", "Google Business Profile"],
+    ["/onboarding", "Get started with Postflyr"], ["/settings", "AI providers"]
   ]) {
     await send("Page.navigate", { url: base + path });
     await until(() => evaluate("location.pathname === " + JSON.stringify(path) + " && document.readyState === 'complete' && document.body.innerText.toLowerCase().includes(" +
       JSON.stringify(heading.toLowerCase()) + ")"), path + " heading", 60);
     console.log("Rendered", path);
+    if (path === "/onboarding") {
+      await until(() => evaluate("document.body.innerText.includes('Test connections') && !document.body.innerText.includes('Setup status could not be loaded.') && !document.body.innerText.includes('Loading setup…')"), "onboarding data loaded");
+    }
+    if (path === "/settings") {
+      await until(() => evaluate("document.body.innerText.includes('Per-Task Provider Routing') && !!Array.from(document.querySelectorAll('button')).find(b=>b.textContent.includes('Save Task Routing'))"), "AI settings loaded");
+    }
+    if (path === "/dashboard") {
+      await until(() => evaluate("!document.body.innerText.includes('Loading activity…') && !document.body.innerText.includes('Loading channels…') && !!document.querySelector('.overview-page .pf-metric') && !document.querySelector('.overview-page [aria-busy=true]')"), "dashboard data loaded");
+      for (const width of [360, 768, 1024, 1440, 1920]) {
+        await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width === 360 });
+        await delay(250);
+        assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"), "dashboard overflow at " + width);
+        if (process.env.BROWSER_SMOKE_SCREENSHOT && [360, 1440].includes(width)) {
+          const shot = await send("Page.captureScreenshot", { format: "png" });
+          await writeFile(process.env.BROWSER_SMOKE_SCREENSHOT.replace(".png", "-" + width + ".png"), Buffer.from(shot.data, "base64"));
+        }
+      }
+      await send("Emulation.clearDeviceMetricsOverride");
+      console.log("Dashboard responsive widths passed.");
+    }
     if (path === "/dashboard" && process.env.BROWSER_SMOKE_SCREENSHOT) {
-      await delay(1500);
+      await until(() => evaluate("!document.body.innerText.includes('Loading activity…') && !document.body.innerText.includes('Loading channels…') && !document.querySelector('.overview-page [aria-busy=true]')"), "dashboard data loaded");
       const screenshot = await send("Page.captureScreenshot", { format: "png" });
       await writeFile(process.env.BROWSER_SMOKE_SCREENSHOT, Buffer.from(screenshot.data, "base64"));
     }
@@ -125,6 +149,21 @@ try {
   assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth"),"mobile profile width");
   console.log("Bundled fonts, mobile CRM, drawer and profile navigation passed.");
   await send("Emulation.clearDeviceMetricsOverride");
+  await evaluate("sessionStorage.setItem('postflyr_media_handoff',JSON.stringify({title:'Library video',mediaUrl:'https://example.invalid/video',mediaType:'video'}))");
+  await send("Page.navigate",{url:base+"/publisher"});
+  await until(()=>evaluate("location.pathname==='/publisher' && document.querySelector('input[aria-label=\"Post title or video headline\"]')?.value==='Library video' && !!document.querySelector('video')"),"media library handoff");
+  assert.equal(await evaluate("document.body.innerText.includes('Editing Mode Active')"),false,"library media creates a new post");
+  console.log("Media library handoff passed.");
+  assert.equal(await evaluate(`fetch('/api/templates',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Browser template',category:'Product',platform:'Instagram',previewText:'Reusable browser caption'})}).then(r=>r.status)`), 201, "save workspace template");
+  await send("Page.navigate", { url: base + "/templates" });
+  await until(() => evaluate("Array.from(document.querySelectorAll('h3')).some(h=>h.textContent==='Browser template')"), "workspace template loaded");
+  await evaluate(`(()=>{const h=Array.from(document.querySelectorAll('h3')).find(h=>h.textContent==='Browser template');Array.from(h.closest('.bg-white.rounded-2xl').querySelectorAll('button')).find(b=>b.textContent.includes('Use Template')).click()})()`);
+  await until(() => evaluate("location.pathname==='/publisher' && document.querySelector('[aria-label=\"Post caption\"]')?.value==='Reusable browser caption'"), "template composer handoff");
+  console.log("Workspace template composer handoff passed.");
+  const suggestedAt = new Date(Date.now() + 2 * 86400000).toISOString();
+  await send("Page.navigate", { url: base + "/publisher?at=" + encodeURIComponent(suggestedAt) });
+  await until(() => evaluate(`(()=>{const d=new Date(${JSON.stringify(suggestedAt)});const local=new Date(+d-d.getTimezoneOffset()*60000).toISOString();return location.pathname==='/publisher' && document.querySelector('input[aria-label="Schedule date"]')?.value===local.slice(0,10) && document.querySelector('input[aria-label="Schedule time"]')?.value===local.slice(11,16)})()`), "suggested posting window handoff");
+  console.log("Suggested posting window handoff passed.");
   assert.equal(await evaluate("fetch('/api/post',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:'Calendar test',campaignName:'Summer',publishMode:'draft',accountIds:[]})}).then(r=>r.ok)"),true,"create draft");
   await send("Page.navigate",{url:base+"/calendar"});
   await until(()=>evaluate("document.querySelectorAll('[data-date]').length===42"),"month calendar");
@@ -133,8 +172,18 @@ try {
   await delay(300);
   await evaluate("Array.from(document.querySelectorAll('[data-date]')).at(-1).dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true}))");
   await until(()=>evaluate("!!document.querySelector('form[role=dialog]')"),"drop confirmation",10);
+  await until(()=>evaluate("document.querySelector('form[role=dialog]')?.contains(document.activeElement)"),"dialog initial focus",10);
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9, modifiers: 8 });
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9, modifiers: 8 });
+  assert.ok(await evaluate("document.querySelector('form[role=dialog]').contains(document.activeElement)"), "dialog focus trap");
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await until(()=>evaluate("!document.querySelector('form[role=dialog]')"),"escape closes dialog",10);
+  await evaluate("document.querySelector('button[title=\"Calendar test\"]').click()");
+  await until(()=>evaluate("!!document.querySelector('form[role=dialog]')"),"reopen schedule",10);
   await evaluate("document.querySelector('form[role=dialog]').requestSubmit()");
-  await until(()=>evaluate("document.querySelector('main [role=alert]')?.innerText.includes('future time')"),"missing durable storage rejected",20);
+  await until(()=>evaluate("!!document.querySelector('[role=alert]')"),"schedule rejection visible",20);
+  assert.match(await evaluate("document.querySelector('[role=alert]').innerText"), /ImageKit|worker is not configured|Select at least one publishing account/);
   await until(()=>evaluate("document.querySelector('button[title=\"Calendar test\"]')?.innerText.includes('Draft')"),"failed scheduling preserved draft",10);
   console.log("Campaign draft, drag and drop confirmation and scheduling rejection passed.");
   for(const [mode,count] of [["Week",7],["Day",1],["Month",42]]) {
@@ -145,6 +194,81 @@ try {
   await evaluate("Array.from(document.querySelectorAll('main a[href^=\"/publisher?date=\"]')).at(-1).click()");
   await until(()=>evaluate("location.pathname==='/publisher' && Array.from(document.querySelectorAll('input[type=date]')).some(i=>i.value==="+JSON.stringify(chosen)+")"),"publisher date");
   console.log("Calendar month, week, day and date handoff passed.");
+  if (process.env.BROWSER_SMOKE_ALL_PAGES) {
+    const issues = [];
+    const controls = [];
+    for (const path of ["/accounts", "/social", "/inbox", "/comments", "/posts", "/publisher", "/calendar",
+      "/media", "/analytics", "/rules", "/ai-marketing", "/ai-marketing/assistant", "/ads", "/google-ads", "/ad-leads",
+      "/crm", "/gmb", "/business-profile", "/content-safety", "/team", "/billing", "/settings", "/profile",
+      "/templates", "/lead-automation"]) {
+      await send("Page.navigate", { url: base + path });
+      try {
+        await until(() => evaluate("location.pathname===" + JSON.stringify(path) + " && document.readyState==='complete' && !!document.querySelector('main h1')"), path + " heading", 120);
+        if (process.env.BROWSER_SMOKE_CONTROL_AUDIT) {
+          const items = await evaluate(`Array.from(document.querySelectorAll('main button, main a[href], main input, main select, main textarea')).filter(el =>
+            el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' &&
+            (!el.closest('details:not([open])') || !!el.closest('summary'))).map(el => ({
+              tag: el.tagName.toLowerCase(), type: el.getAttribute('type'),
+              name: (el.getAttribute('aria-label') || el.getAttribute('title') || (el.labels && Array.from(el.labels).map(l=>{const c=l.cloneNode(true);c.querySelectorAll('input,select,textarea,button').forEach(n=>n.remove());return c.textContent;}).join(' ')) || el.innerText || '').trim().slice(0,120),
+              href: el.getAttribute('href'), disabled: !!el.disabled
+            }))`);
+          controls.push({ path, items });
+        }
+        for (const width of [360, 768, 1024, 1440, 1920]) {
+          await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width === 360 });
+          await delay(100);
+          if (!await evaluate("document.documentElement.scrollWidth<=innerWidth")) issues.push(path + " overflow at " + width);
+        }
+      } catch (e) { issues.push(path + ": " + e.message); }
+      await send("Emulation.clearDeviceMetricsOverride");
+      console.log("Checked", path);
+    }
+    await send("Page.navigate", { url: base + "/ai-assistant" });
+    await until(() => evaluate("location.pathname==='/ai-marketing/assistant' && !!document.querySelector('main h1')"), "AI assistant redirect", 120);
+    assert.deepEqual(issues, [], "page layout issues");
+    if (process.env.BROWSER_SMOKE_CONTROL_AUDIT) {
+      await writeFile(process.env.BROWSER_SMOKE_CONTROL_AUDIT, JSON.stringify(controls, null, 2));
+      console.log("Control inventory saved.");
+    }
+  }
+  // Exercise the privileged UI with an account created only in this temporary database.
+  const adminEmail = "browser-admin@example.test";
+  const adminSignup = await fetch(base + "/api/auth/signup", { method: "POST",
+    headers: { "Content-Type": "application/json", origin: base },
+    body: JSON.stringify({ name: "Browser Admin", email: adminEmail, password: "RiverStone!2026" }) });
+  assert.equal(adminSignup.status, 201, "isolated admin fixture");
+  const fixtureDb = await MongoClient.connect(mongo.getUri("postfly"));
+  try {
+    const promoted = await fixtureDb.db("postfly").collection("users").updateOne(
+      { email: adminEmail }, { $set: { role: "super_admin" } });
+    assert.equal(promoted.modifiedCount, 1);
+  } finally { await fixtureDb.close(); }
+  const adminLogin = await fetch(base + "/api/auth/login", { method: "POST",
+    headers: { "Content-Type": "application/json", origin: base },
+    body: JSON.stringify({ email: adminEmail, password: "RiverStone!2026" }) });
+  assert.equal(adminLogin.status, 200, "isolated admin login");
+  for (const cookie of adminLogin.headers.getSetCookie()) {
+    const pair = cookie.split(";")[0], index = pair.indexOf("=");
+    await send("Network.setCookie", { url: base, name: pair.slice(0, index), value: pair.slice(index + 1) });
+  }
+  await send("Page.navigate", { url: base + "/super-admin" });
+  await until(() => evaluate("document.body.innerText.includes('Admin Overview') && document.body.innerText.includes('Security Center')"), "super admin navigation");
+  for (const tab of ["User Management", "Organizations & Tenants", "Security Center", "Admin Overview"]) {
+    await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.includes(" + JSON.stringify(tab) + ")).click()");
+    await delay(350);
+    assert.ok(await evaluate("document.body.innerText.includes(" + JSON.stringify(tab) + ")"), tab);
+  }
+  for (const width of [360, 768, 1024, 1440, 1920]) {
+    await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width === 360 });
+    await delay(150);
+    assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth"), "super admin overflow at " + width);
+  }
+  await send("Emulation.clearDeviceMetricsOverride");
+  await send("Page.navigate", { url: base + "/super-admin/ai-credits" });
+  await until(() => evaluate("location.pathname==='/super-admin/ai-credits' && document.body.innerText.includes('AI Credit')"), "admin AI credits");
+  await send("Page.navigate", { url: base + "/admin" });
+  await until(() => evaluate("location.pathname==='/admin' && document.body.innerText.includes('System Admin Control Center')"), "server-authorized admin dashboard");
+  console.log("Super admin navigation, responsive widths and AI credits passed.");
   assert.deepEqual(exceptions, [], "uncaught browser exceptions");
   console.log("Browser CRM submission passed.");
 } catch (error) {
@@ -156,5 +280,6 @@ try {
   chrome.kill();
   server.kill();
   await delay(1000);
+  await mongo.stop();
   await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 }).catch(() => {});
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Building2, Mail, Plus, RefreshCw, ShieldCheck, Users, CheckCircle2, AlertCircle } from "lucide-react";
 import { ListSkeleton } from "@/components/ui/Skeletons";
 
@@ -34,6 +34,8 @@ export default function TeamPage() {
   const [isError, setIsError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [workspaceName, setWorkspaceName] = useState("");
+  const creationId = useRef(null);
 
   async function load() {
     setLoading(true);
@@ -89,6 +91,21 @@ export default function TeamPage() {
       setIsError(true);
       setMessage(err.message);
     }
+  }
+
+  async function createWorkspace(e) {
+    e.preventDefault();
+    if (submitting || !workspaceName.trim()) return;
+    setSubmitting(true); setMessage(""); setIsError(false);
+    creationId.current ||= crypto.randomUUID();
+    try {
+      const result = await call("create-workspace", { name: workspaceName.trim(), requestId: creationId.current });
+      creationId.current = null;
+      setWorkspaceName("");
+      setMessage("Workspace created. Select it above to switch.");
+      await load();
+    } catch (err) { setIsError(true); setMessage(err.message); }
+    finally { setSubmitting(false); }
   }
 
   return (
@@ -158,6 +175,16 @@ export default function TeamPage() {
         </select>
       </section>
 
+      <form onSubmit={createWorkspace} className="pf-panel flex flex-wrap items-end gap-3">
+        <label className="flex-1 min-w-[180px] text-sm font-semibold text-slate-800">
+          New workspace name
+          <input className="mt-2 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2"
+            value={workspaceName} maxLength={100} required onChange={e => setWorkspaceName(e.target.value)} />
+        </label>
+        <button type="submit" className="pf-button pf-primary" disabled={submitting || !workspaceName.trim()}>
+          <Plus size={16}/> Create workspace
+        </button>
+      </form>
       {/* Invite Member Form */}
       <form
         onSubmit={invite}
@@ -175,7 +202,7 @@ export default function TeamPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="colleague@company.com"
+              aria-label="Member email address" placeholder="colleague@company.com"
               className="w-full rounded-xl border border-[#DCE4F0] bg-[#F7F8FC] px-3.5 py-2.5 text-[13px] text-[#17172E] focus:border-[#1D4ED8] focus:bg-white focus:outline-none"
             />
           </div>

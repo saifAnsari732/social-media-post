@@ -168,9 +168,14 @@ export default function Sidebar({
     { name: "Webhook Logs", href: "/webhook-logs", icon: FileTerminal }
   ];
 
-  const navItems = isAdminUser
-    ? [mainNavItems[0], ...adminOnlyItems, ...mainNavItems.slice(1)]
-    : mainNavItems;
+  const groups = [
+    ["Workspace", mainNavItems.slice(0, 1)],
+    ["Publishing", mainNavItems.filter(i => ["/posts", "/calendar", "/publisher", "/accounts", "/media", "/templates"].includes(i.href))],
+    ["Engagement", mainNavItems.filter(i => ["/inbox", "/comments", "/rules", "/social"].includes(i.href))],
+    ["Marketing", mainNavItems.filter(i => ["/analytics", "/ai-marketing", "/ads", "/google-ads", "/ad-leads", "/crm", "/lead-automation", "/gmb", "/business-profile"].includes(i.href))],
+    ["Administration", [...(isAdminUser ? adminOnlyItems : []), ...mainNavItems.filter(i => ["/team", "/billing", "/settings"].includes(i.href))]]
+  ];
+  const navItems = groups.flatMap(([group, items]) => items.map((item, index) => ({ ...item, group, first: index === 0 })));
 
   const closeAll = () => {
     setProfileMenuOpen(false);
@@ -223,8 +228,9 @@ export default function Sidebar({
             (item.href !== "/dashboard" && pathname.startsWith(item.href));
 
           return (
+            <div key={item.name}>
+            {item.first && !collapsed && <p className="workspace-nav-label px-3 pb-1 pt-4 text-[10px] font-bold uppercase">{item.group}</p>}
             <Link
-              key={item.name}
               href={item.href}
               prefetch={false}
               aria-current={isActive ? "page" : undefined}
@@ -260,6 +266,7 @@ export default function Sidebar({
                 </span>
               )}
             </Link>
+            </div>
           );
         })}
       </nav>

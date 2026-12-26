@@ -1,1424 +1,815 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { getStoredUser, getUserPlanLimits } from '@/lib/user';
-import { WorkspacePageSkeleton } from '@/components/ui/Skeletons';
-import toast from 'react-hot-toast';
+import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import {
-  MapPin, Building2, Star, TrendingUp, Sliders as Sparkles, Search, Globe,
-  Camera, MessageSquare, BarChart3, Clock, CheckCircle2, AlertCircle,
-  Zap, ArrowRight, ChevronRight, Eye, Users, Phone, Navigation,
-  ShieldCheck, Target, Lightbulb, RefreshCw, Send, BrainCircuit,
-  Layers, PlusCircle, Edit3, Copy, FileText, ExternalLink, Info,
-  X, Loader2, ChevronDown, Save, Trash2, Plus, Hash, Award, Key,
-  Check, UserCheck, Settings, Database, Sliders, Activity, ShieldAlert,
-  Terminal, HelpCircle, History, Filter, CheckSquare, Square,
-  LogIn, Link2, Unlink, MoreHorizontal, ArrowUpRight, Pencil,
-  CalendarDays, Image, Languages, Megaphone, Shield, Terminal as Bot, Workflow,
-  CircleDot, Play, LayoutGrid, List, ChevronUp, Gauge, BarChart2,
-  Mail, Globe2, MapPinned, BadgeCheck, Cpu, Wrench, FileSearch
-} from 'lucide-react';
+  Activity,
+  AlertTriangle,
+  BarChart3,
+  Bot,
+  Building2,
+  CheckCircle2,
+  Edit3,
+  ExternalLink,
+  Globe,
+  HelpCircle,
+  LayoutDashboard,
+  MapPin,
+  MessageSquare,
+  Phone,
+  PlusCircle,
+  RefreshCw,
+  Search,
+  Send,
+  Settings,
+  ShieldCheck,
+  Star,
+  Unlink,
+  Users
+} from "lucide-react";
+import toast from "react-hot-toast";
+import { GmbConfirmModal, GmbEmptyState, GmbSkeleton, GmbStatusBadge } from "@/components/gmb/GmbStatusBadge";
+import GmbCreateWizard from "@/components/gmb/GmbCreateWizard";
+import { GmbProfileEditorPanel, GmbVerificationPanel } from "@/components/gmb/GmbProfileEditor";
+import { GmbPostsPanel, GmbReviewsPanel } from "@/components/gmb/GmbPostsReviews";
+import {
+  GmbAssistantPanel,
+  GmbPerformancePanel,
+  GmbSettingsPanel,
+  GmbSyncLogsPanel
+} from "@/components/gmb/GmbPerformanceAssistant";
+import GmbGrowthSuite from "@/components/gmb/GmbGrowthSuite";
 
-// ─────────────────────────────────────────────────────────────────
-// DESIGN TOKENS (SaaS Data-Dense Dashboard)
-// ─────────────────────────────────────────────────────────────────
-const T = {
-  primary: '#1E40AF',
-  primaryLight: '#3B82F6',
-  primaryBg: '#EFF6FF',
-  accent: '#D97706',
-  accentBg: '#FFFBEB',
-  success: '#059669',
-  successBg: '#ECFDF5',
-  danger: '#DC2626',
-  dangerBg: '#FEF2F2',
-  bg: '#F8FAFC',
-  card: '#FFFFFF',
-  border: '#E2E8F0',
-  borderLight: '#F1F5F9',
-  text: '#0F172A',
-  textSecondary: '#475569',
-  textMuted: '#94A3B8',
-};
-
-// ─────────────────────────────────────────────────────────────────
-// GOOGLE SVG ICON (Proper multi-color logo)
-// ─────────────────────────────────────────────────────────────────
-const GoogleIcon = ({ className = "w-5 h-5" }) => (
-  <svg className={className} viewBox="0 0 24 24">
-    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
-    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
-  </svg>
-);
-
-// ─────────────────────────────────────────────────────────────────
-// DEFAULT DATA (Empty until user connects account or creates profile)
-// ─────────────────────────────────────────────────────────────────
-const DEFAULT_ACCOUNTS = [];
-const DEFAULT_LOCATIONS = [];
-
-// ─────────────────────────────────────────────────────────────────
-// 38 TOOL REGISTRY (8 Categories)
-// ─────────────────────────────────────────────────────────────────
-const TOOL_CATEGORIES = {
-  ACCOUNT: { icon: Users, color: '#3B82F6', tools: ["get_google_accounts", "get_locations", "get_location", "get_location_status", "connect_google_account"] },
-  PROFILE: { icon: Building2, color: '#2563EB', tools: ["get_business_profile", "update_business_information", "update_business_description", "update_contact_information", "update_business_category", "create_business_location"] },
-  HOURS: { icon: Clock, color: '#F59E0B', tools: ["get_business_hours", "get_special_hours", "update_business_hours", "update_special_hours"] },
-  CATEGORY: { icon: Layers, color: '#EC4899', tools: ["get_categories", "get_primary_category", "update_categories"] },
-  REVIEWS: { icon: Star, color: '#EF4444', tools: ["get_reviews", "get_review", "get_unanswered_reviews", "get_reviews_by_rating", "analyze_review", "generate_review_reply", "publish_review_reply"] },
-  POSTS: { icon: FileText, color: '#10B981', tools: ["get_posts", "get_post", "create_post", "update_post", "delete_post", "publish_post"] },
-  MEDIA: { icon: Image, color: '#06B6D4', tools: ["get_media", "add_media", "delete_media"] },
-  AI: { icon: Sparkles, color: '#D97706', tools: ["audit_business_profile", "analyze_reviews", "generate_post", "rewrite_content", "translate_content", "generate_action_plan"] }
-};
-
-// ─────────────────────────────────────────────────────────────────
-// 11 GMB AGENT SKILL CATEGORIES
-// ─────────────────────────────────────────────────────────────────
-const AGENT_SKILLS = [
-  {
-    id: 'profile',
-    title: 'Business Profile Management',
-    icon: Building2,
-    color: '#2563EB',
-    skills: ['View business profile', 'Update business information', 'Update business description', 'Update contact information', 'Update website', 'Update business category', 'Validate profile information']
-  },
-  {
-    id: 'hours',
-    title: 'Business Hours Management',
-    icon: Clock,
-    color: '#F59E0B',
-    skills: ['View regular hours', 'Update regular hours', 'View special hours', 'Update special hours', 'Detect inconsistent/missing hours']
-  },
-  {
-    id: 'location',
-    title: 'Location Management',
-    icon: MapPinned,
-    color: '#10B981',
-    skills: ['List connected locations', 'Identify/select location', 'Switch location context', 'Manage multiple locations', 'Validate location access']
-  },
-  {
-    id: 'reviews',
-    title: 'Review Management',
-    icon: MessageSquare,
-    color: '#EF4444',
-    skills: ['Fetch reviews', 'Filter reviews by rating', 'Filter unanswered reviews', 'Analyze review sentiment', 'Identify review topics', 'Identify recurring complaints', 'Summarize customer feedback', 'Generate review replies', 'Rewrite review replies', 'Translate review replies', 'Publish approved replies']
-  },
-  {
-    id: 'posts',
-    title: 'Post Management',
-    icon: FileText,
-    color: '#3B82F6',
-    skills: ['Create posts', 'Read posts', 'Update posts', 'Delete posts', 'Generate post content', 'Rewrite post content', 'Shorten/expand posts', 'Generate CTA', 'Translate posts', 'Publish approved posts']
-  },
-  {
-    id: 'media',
-    title: 'Media Management',
-    icon: Camera,
-    color: '#06B6D4',
-    skills: ['View business media', 'Add supported media', 'Remove media', 'Identify suitable media for a post', 'Suggest media based on business content']
-  },
-  {
-    id: 'content',
-    title: 'AI Content Generation',
-    icon: Sparkles,
-    color: '#D97706',
-    skills: ['Generate business updates', 'Generate promotional content', 'Generate offer content', 'Generate event content', 'Generate location-specific content', 'Generate content from user info', 'Generate content in Hindi', 'Generate content in English', 'Generate Hinglish content', 'Adapt content tone']
-  },
-  {
-    id: 'intelligence',
-    title: 'GMB Intelligence',
-    icon: BrainCircuit,
-    color: '#7C3AED',
-    skills: ['Analyze business profile', 'Detect missing information', 'Detect inconsistent information', 'Analyze customer feedback', 'Identify common review topics', 'Identify unanswered reviews', 'Identify content gaps', 'Generate actionable recommendations']
-  },
-  {
-    id: 'multi-location',
-    title: 'Multi-Location Intelligence',
-    icon: Globe2,
-    color: '#0EA5E9',
-    skills: ['Analyze individual locations', 'Compare location data', 'Generate location-specific content', 'Execute approved actions across selected locations', 'Handle location-specific business information']
-  },
-  {
-    id: 'planning',
-    title: 'GMB Action Planning',
-    icon: Workflow,
-    color: '#14B8A6',
-    skills: ['Understand natural-language GMB requests', 'Convert requests into GMB actions', 'Select required tools', 'Execute multi-step GMB tasks', 'Validate action results', 'Report success/failure accurately']
-  },
-  {
-    id: 'safety',
-    title: 'GMB Safety & Control',
-    icon: Shield,
-    color: '#DC2626',
-    skills: ['Verify target location before action', 'Validate required information', 'Ask clarification when info missing', 'Require approval for high-impact changes', 'Prevent unauthorized location actions', 'Never invent GMB data', 'Never expose Google credentials', 'Never claim success without API confirmation']
-  }
+const NAV_SCREENS = [
+  { id: "overview", label: "Overview", icon: LayoutDashboard },
+  { id: "accounts", label: "Google Accounts", icon: Users },
+  { id: "locations", label: "Locations", icon: MapPin },
+  { id: "create", label: "Create Business Profile", icon: PlusCircle },
+  { id: "verification", label: "Verification", icon: ShieldCheck },
+  { id: "editor", label: "Profile Editor", icon: Edit3 },
+  { id: "posts", label: "Posts", icon: Send },
+  { id: "reviews", label: "Reviews", icon: MessageSquare },
+  { id: "growth", label: "Growth & Q&A", icon: HelpCircle },
+  { id: "performance", label: "Performance", icon: BarChart3 },
+  { id: "assistant", label: "AI Assistant", icon: Bot },
+  { id: "sync", label: "Sync Logs", icon: Activity },
+  { id: "settings", label: "Settings", icon: Settings }
 ];
 
-// ─────────────────────────────────────────────────────────────────
-// OAUTH FLOW STEPS
-// ─────────────────────────────────────────────────────────────────
-const OAUTH_STEPS = [
-  { label: 'Authorize', icon: LogIn, desc: 'Sign in with Google' },
-  { label: 'Fetch', icon: Database, desc: 'Retrieve GMB accounts' },
-  { label: 'Select', icon: MapPin, desc: 'Choose business location' },
-  { label: 'Connected', icon: CheckCircle2, desc: 'Secure connection saved' },
-];
-
-// ─────────────────────────────────────────────────────────────────
-// PILL BADGE COMPONENT
-// ─────────────────────────────────────────────────────────────────
-function Pill({ children, variant = 'default', className = '' }) {
-  const variants = {
-    default: 'bg-slate-100 text-slate-700 border-slate-200',
-    primary: 'bg-blue-50 text-blue-700 border-blue-200',
-    success: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    warning: 'bg-amber-50 text-amber-700 border-amber-200',
-    danger: 'bg-red-50 text-red-700 border-red-200',
-    purple: 'bg-blue-50 text-blue-700 border-blue-200',
-  };
-  return (
-    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${variants[variant]} ${className}`}>
-      {children}
-    </span>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────
-// STAT CARD COMPONENT
-// ─────────────────────────────────────────────────────────────────
-function StatCard({ icon: Icon, label, value, sub, color = '#3B82F6' }) {
-  return (
-    <div className="bg-white rounded-2xl p-4 border border-slate-200/80 hover:border-slate-300 transition-all duration-200 group">
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: `${color}10` }}>
-          <Icon className="w-5 h-5" style={{ color }} />
-        </div>
-        <div className="min-w-0">
-          <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">{label}</p>
-          <p className="text-lg font-bold text-slate-900 leading-tight">{value}</p>
-          {sub && <p className="text-[11px] font-medium text-slate-400">{sub}</p>}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────
-// TAB BUTTON COMPONENT
-// ─────────────────────────────────────────────────────────────────
-function TabBtn({ active, icon: Icon, label, count, onClick }) {
-  return (
-    <button onClick={onClick}
-      className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-[13px] font-semibold transition-all duration-200 cursor-pointer border whitespace-nowrap ${
-        active
-          ? 'bg-[#1D4ED8] text-white border-[#1D4ED8] shadow-xs'
-          : 'bg-white text-[#667085] border-[#E9EAF3] hover:bg-[#EFF6FF] hover:text-[#1D4ED8] hover:border-[#DCE4F0]'
-      }`}>
-      <Icon className="w-4 h-4" />
-      <span>{label}</span>
-      {count !== undefined && (
-        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${active ? 'bg-white/20 text-white' : 'bg-[#F7F8FC] text-[#667085]'}`}>
-          {count}
-        </span>
-      )}
-    </button>
-  );
-}
-
-
-// ═════════════════════════════════════════════════════════════════
-// MAIN PAGE COMPONENT
-// ═════════════════════════════════════════════════════════════════
-export default function GMBPage() {
-  const [user, setUser] = useState(null);
-  const [limits, setLimits] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  // Navigation
+export default function GoogleBusinessProfilePage() {
+  const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState("overview");
+  const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [workspace, setWorkspace] = useState(null);
+  const [accountsMeta, setAccountsMeta] = useState(null);
+  const [selectedLocationId, setSelectedLocationId] = useState("");
+  const [locationSearch, setLocationSearch] = useState("");
+  const [locationStatusFilter, setLocationStatusFilter] = useState("all");
+  const [disconnectTarget, setDisconnectTarget] = useState(null);
+  const [disconnecting, setDisconnecting] = useState(false);
 
-  // Connected Accounts
-  const [accountsList, setAccountsList] = useState(DEFAULT_ACCOUNTS);
-  const [showConnectModal, setShowConnectModal] = useState(false);
-  const [oauthStep, setOauthStep] = useState(0); // 0=idle, 1=authorizing, 2=fetching, 3=selecting, 4=done
-  const [oauthLoading, setOauthLoading] = useState(false);
-
-  // Locations
-  const [locationsList, setLocationsList] = useState(DEFAULT_LOCATIONS);
-  const [activeLocation, setActiveLocation] = useState(DEFAULT_LOCATIONS[0]);
-  const [selectedLanguage, setSelectedLanguage] = useState("English");
-
-  // Multi-location selection & Bulk actions
-  const [selectedLocationIds, setSelectedLocationIds] = useState([]);
-  const [filterAccountEmail, setFilterAccountEmail] = useState("ALL");
-  const [filterSearch, setFilterSearch] = useState("");
-  const [bulkRunning, setBulkRunning] = useState(false);
-
-  // Create Location Modal
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [createLocForm, setCreateLocForm] = useState({
-    title: "", category: "Digital Marketing Agency", address: "",
-    city: "", phone: "", website: "", description: "",
-    googleEmail: "postfly.official@gmail.com"
-  });
-  const [creatingLoc, setCreatingLoc] = useState(false);
-
-  // Agent Chat State & 7-Step Lifecycle
-  const [agentQuery, setAgentQuery] = useState('');
-  const [agentLoading, setAgentLoading] = useState(false);
-  const [agentResult, setAgentResult] = useState(null);
-  const [confirmationPending, setConfirmationPending] = useState(null);
-  const [expandedSkill, setExpandedSkill] = useState(null);
-
-  // 38 Tools Explorer
-  const [activeTool, setActiveTool] = useState(null);
-  const [toolInput, setToolInput] = useState({});
-  const [toolResult, setToolResult] = useState(null);
-  const [toolExecuting, setToolExecuting] = useState(false);
-
-  // Audit Logs
-  const [auditLogs, setAuditLogs] = useState([]);
-
-  useEffect(() => {
-    const userData = getStoredUser();
-    setUser(userData);
-    setLimits(getUserPlanLimits(userData));
-
-    let connectedEmail = null;
-    if (typeof window !== "undefined") {
-      const urlParams = new URLSearchParams(window.location.search);
-      if (urlParams.get("connected") === "true") {
-        connectedEmail = urlParams.get("email") || "connected.google.user@gmail.com";
-        toast.success(`Google Business Profile (${connectedEmail}) connected successfully via OAuth 2.0!`);
-        window.history.replaceState({}, document.title, window.location.pathname);
-      } else if (urlParams.get("error")) {
-        toast.error(decodeURIComponent(urlParams.get("error")));
-        window.history.replaceState({}, document.title, window.location.pathname);
-      }
+  const loadWorkspace = useCallback(async (liveRefresh = false) => {
+    setLoading(true);
+    setLoadError("");
+    try {
+      const [wsRes, accRes] = await Promise.all([
+        fetch("/api/gmb", { cache: "no-store" }),
+        fetch(`/api/gmb/accounts${liveRefresh ? "?refresh=true" : ""}`, { cache: "no-store" })
+      ]);
+      const wsData = await wsRes.json();
+      const accData = await accRes.json();
+      if (!wsRes.ok) throw new Error(wsData.error || "Could not load Google Business Profile workspace.");
+      setWorkspace(wsData);
+      if (accRes.ok) setAccountsMeta(accData);
+      const locs = wsData.locations || accData.locations || [];
+      setSelectedLocationId((prev) => prev || locs[0]?.locationId || "");
+    } catch (err) {
+      setLoadError(err.message || "Failed to load GBP data.");
+    } finally {
+      setLoading(false);
     }
-
-    const loadGmbAccounts = async () => {
-      const activeUserId = userData?.userId || getStoredUser()?.userId || "eb994f0c8e6f7fb4c2629561";
-
-      // Fetch connected accounts and real locations from dedicated GMB endpoint
-      try {
-        const res = await fetch(`/api/gmb/accounts?userId=${encodeURIComponent(activeUserId)}`, {
-          headers: {
-            "x-user-id": activeUserId,
-            "Cache-Control": "no-cache"
-          }
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Could not load Google Business accounts.");
-        if (data.errors?.length) toast.error(data.errors[0].message);
-        
-        const fetchedAccounts = data?.accounts || [];
-        const fetchedLocations = data?.locations || [];
-
-        setAccountsList(fetchedAccounts);
-        setLocationsList(fetchedLocations);
-
-        if (fetchedLocations.length > 0) {
-          setActiveLocation(fetchedLocations[0]);
-          localStorage.setItem("postfly_gmb_locations_list", JSON.stringify(fetchedLocations));
-        } else {
-          setActiveLocation(null);
-          localStorage.removeItem("postfly_gmb_locations_list");
-        }
-
-        if (fetchedAccounts.length > 0) {
-          localStorage.setItem("postfly_gmb_accounts_list", JSON.stringify(fetchedAccounts));
-        } else {
-          localStorage.removeItem("postfly_gmb_accounts_list");
-        }
-      } catch (e) {
-        console.error("Failed to load GMB accounts:", e);
-        setAccountsList([]);
-        setLocationsList([]);
-        setActiveLocation(null);
-        toast.error(e.message || "Google Business is unavailable.");
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    loadGmbAccounts();
-    fetchAuditLogs();
   }, []);
 
-  const fetchAuditLogs = async () => {
-    try {
-      const res = await fetch("/api/gmb", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "get_audit_logs" })
-      });
-      const data = await res.json();
-      if (data.success) setAuditLogs(data.auditLogs || []);
-    } catch (e) { /* silent */ }
-  };
+  useEffect(() => {
+    loadWorkspace(false);
+  }, [loadWorkspace]);
 
-  // Direct Google OAuth Authentication Trigger
-  const handleConnectAccount = () => {
-    const activeUserId = user?.userId || getStoredUser()?.userId || "eb994f0c8e6f7fb4c2629561";
-    window.location.href = `/api/auth/connect/gmb?returnTo=/gmb`;
-  };
+  // Handle OAuth return params & deep links (?tab=reviews&location=...)
+  useEffect(() => {
+    const tabParam = searchParams?.get("tab");
+    const locParam = searchParams?.get("location");
+    const connected = searchParams?.get("connected");
+    const oauthErr = searchParams?.get("error");
+    const statusParam = searchParams?.get("status");
 
-  // Disconnect Account from DB & State
-  const handleDisconnectAccount = async (accId, dbId, googleEmail) => {
-    const activeUserId = user?.userId || getStoredUser()?.userId || "eb994f0c8e6f7fb4c2629561";
-    try {
-      await fetch("/api/gmb/accounts", {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-          "x-user-id": activeUserId
-        },
-        body: JSON.stringify({ dbId, googleEmail })
-      });
-
-      const updatedAccs = accountsList.filter(a => a.accountId !== accId);
-      const updatedLocs = locationsList.filter(l => l.googleEmail !== googleEmail);
-
-      setAccountsList(updatedAccs);
-      setLocationsList(updatedLocs);
-      
-      if (updatedLocs.length > 0) {
-        setActiveLocation(updatedLocs[0]);
-        localStorage.setItem("postfly_gmb_locations_list", JSON.stringify(updatedLocs));
-      } else {
-        setActiveLocation(null);
-        localStorage.removeItem("postfly_gmb_locations_list");
-      }
-
-      if (updatedAccs.length > 0) {
-        localStorage.setItem("postfly_gmb_accounts_list", JSON.stringify(updatedAccs));
-      } else {
-        localStorage.removeItem("postfly_gmb_accounts_list");
-      }
-
-      toast.success("Google Account disconnected successfully");
-    } catch (err) {
-      toast.error("Failed to disconnect account");
+    if (tabParam && NAV_SCREENS.some((s) => s.id === tabParam)) {
+      setActiveTab(tabParam);
     }
-  };
-
-  // Create Location
-  const handleCreateLocationSubmit = async (e) => {
-    e.preventDefault();
-    if (!createLocForm.title || !createLocForm.category) return toast.error("Title and Category are required");
-    setCreatingLoc(true);
-    const activeUserId = user?.userId || getStoredUser()?.userId || "eb994f0c8e6f7fb4c2629561";
-    try {
-      const res = await fetch("/api/gmb", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-user-id": activeUserId
-        },
-        body: JSON.stringify({ action: "create_business_location", ...createLocForm })
-      });
-      const data = await res.json();
-      if (!data.success) throw new Error(data.error || "Failed to create location");
-      const newLoc = data.data.location;
-      const updatedLocs = [newLoc, ...locationsList];
-      setLocationsList(updatedLocs);
-      setActiveLocation(newLoc);
-      setShowCreateModal(false);
-      setAccountsList(prev => prev.map(a => a.googleEmail === newLoc.googleEmail ? { ...a, locationCount: (a.locationCount || 0) + 1 } : a));
-      localStorage.setItem("postfly_gmb_locations_list", JSON.stringify(updatedLocs));
-      toast.success(`Business Profile "${newLoc.title}" created successfully!`);
-      fetchAuditLogs();
-    } catch (err) {
-      toast.error(err.message || "Location creation failed");
-    } finally {
-      setCreatingLoc(false);
+    if (locParam) {
+      setSelectedLocationId(locParam);
     }
-  };
+    if (connected === "true") {
+      if (statusParam === "no_profiles") {
+        toast.success("Google account connected! No existing Business Profiles found—use Create Business Profile.");
+      } else if (statusParam === "approval_required") {
+        toast("Google account connected, but Google Business API access approval is required in Cloud Console.");
+      } else {
+        toast.success("Google Business Profile account connected.");
+      }
+    }
+    if (oauthErr) {
+      toast.error(oauthErr);
+    }
+  }, [searchParams]);
 
-  // Bulk selection
-  const toggleSelectLocation = (locId) => {
-    setSelectedLocationIds(prev =>
-      prev.includes(locId) ? prev.filter(id => id !== locId) : [...prev, locId]
-    );
-  };
-
-  const getFilteredLocations = useCallback(() => {
-    return locationsList.filter(loc => {
-      const matchesAcc = filterAccountEmail === "ALL" || loc.googleEmail === filterAccountEmail;
-      const matchesSearch = !filterSearch || loc.title.toLowerCase().includes(filterSearch.toLowerCase()) || loc.city.toLowerCase().includes(filterSearch.toLowerCase());
-      return matchesAcc && matchesSearch;
-    });
-  }, [locationsList, filterAccountEmail, filterSearch]);
-
-  const selectAllFiltered = () => {
-    const filtered = getFilteredLocations();
-    setSelectedLocationIds(prev =>
-      prev.length === filtered.length ? [] : filtered.map(l => l.locationId)
-    );
-  };
-
-  // Bulk actions
-  const handleRunBulkAction = async (bulkType) => {
-    if (selectedLocationIds.length === 0) return toast.error("Select at least 1 location");
-    if (bulkType !== "Bulk Audit") return toast.error("This action requires individual review and is not available in bulk.");
-    setBulkRunning(true);
-    try {
-      const results=await Promise.all(selectedLocationIds.map(async locationId=>{
-        const res=await fetch("/api/gmb",{method:"POST",headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({action:"get_business_profile",locationId})});
-        const data=await res.json();
-        if (!res.ok || !data.success) throw new Error(data.error || "Audit failed.");
-        return data.data;
-      }));
-      setToolResult(results);
-      toast.success("Loaded "+results.length+" business profiles.");
-    } catch(e) { toast.error(e.message); }
-    finally { setBulkRunning(false); }
-  };
-
-  // Agent handler
-  const handleRunAgent = async (userConfirmed = false) => {
-    if (!activeLocation) return toast.error("Please select or create a location first");
-    if (!agentQuery.trim() && !userConfirmed) return;
-    setAgentLoading(true);
-    setConfirmationPending(null);
+  async function handleSyncWorkspace(accountDbId = null) {
+    setSyncing(true);
     try {
       const res = await fetch("/api/gmb", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          action: "agent_chat",
-          query: agentQuery,
-          locationId: activeLocation.locationId,
-          language: selectedLanguage,
-          userConfirmed
+          action: "sync_workspace",
+          ...(accountDbId ? { accountDbId } : {})
         })
       });
       const data = await res.json();
-      if (!data.success) throw new Error(data.error || "Agent execution failed");
-      const result = data.agentResult;
-      setAgentResult(result);
-      if (result.status === "AWAITING_CONFIRMATION") {
-        setConfirmationPending(result);
+      if (!res.ok) throw new Error(data.error || "Sync failed.");
+      const results = data.results || [];
+      const failed = results.filter((r) => r.status === "failed");
+      const partial = results.filter((r) => r.status === "partial");
+      if (failed.length && failed.length === results.length) {
+        toast.error(failed[0]?.error || "Google Business sync failed.");
+      } else if (partial.length || failed.length) {
+        toast("Sync finished with partial warnings. Check Sync Logs for details.");
       } else {
-        toast.success("GMB Agent task completed!");
-        fetchAuditLogs();
+        toast.success("Google Business Profile data synced.");
       }
+      await loadWorkspace(false);
     } catch (err) {
-      toast.error(err.message || "Agent execution failed");
+      toast.error(err.message);
     } finally {
-      setAgentLoading(false);
+      setSyncing(false);
     }
-  };
-
-  // Direct tool execution
-  const handleRunDirectTool = async (toolName) => {
-    if (!activeLocation) return toast.error("Please select or create a location first");
-    setToolExecuting(true);
-    setToolResult(null);
-    try {
-      const res = await fetch("/api/gmb", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: toolName,
-          locationId: activeLocation.locationId,
-          ...toolInput
-        })
-      });
-      const data = await res.json();
-      if (!data.success) throw new Error(data.error || "Tool execution failed");
-      setToolResult(data.data || data);
-      toast.success(`Tool "${toolName}" executed successfully!`);
-      fetchAuditLogs();
-    } catch (err) {
-      toast.error(err.message || "Tool execution failed");
-    } finally {
-      setToolExecuting(false);
-    }
-  };
-
-  // Loading
-  if (isLoading) {
-    return <WorkspacePageSkeleton />;
   }
 
-  const filteredLocations = getFilteredLocations();
-  const totalReviews = locationsList.reduce((sum, l) => sum + (l.reviewCount || 0), 0);
-  const avgRating = locationsList.length > 0 
-    ? (locationsList.reduce((sum, l) => sum + (l.rating || 0), 0) / locationsList.length).toFixed(1) 
-    : "0.0";
-  const avgCompleteness = locationsList.length > 0 
-    ? Math.round(locationsList.reduce((sum, l) => sum + (l.completeness || 0), 0) / locationsList.length) 
-    : 0;
+  async function handleConfirmDisconnect() {
+    if (!disconnectTarget) return;
+    setDisconnecting(true);
+    try {
+      const res = await fetch("/api/gmb/accounts", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dbId: disconnectTarget.id, revokeAtGoogle: true })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not disconnect Google account.");
+      toast.success("Google account disconnected. Ownership and historical audit records were preserved.");
+      setDisconnectTarget(null);
+      await loadWorkspace(false);
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setDisconnecting(false);
+    }
+  }
+
+  const accounts = accountsMeta?.accounts || workspace?.accounts || [];
+  const locations = workspace?.locations || accountsMeta?.locations || [];
+  const overview = workspace?.overview || {};
+  const officialSetupUrl = workspace?.apiMetadata?.officialSetupUrl || "https://business.google.com/create";
+  const officialManageUrl = workspace?.apiMetadata?.officialManageUrl || "https://business.google.com/locations";
+
+  const filteredLocations = locations.filter((loc) => {
+    const q = locationSearch.trim().toLowerCase();
+    const matchesQuery =
+      !q ||
+      String(loc.title || "").toLowerCase().includes(q) ||
+      String(loc.formattedAddress || loc.address || "").toLowerCase().includes(q) ||
+      String(loc.primaryCategory || loc.category || "").toLowerCase().includes(q) ||
+      String(loc.googleEmail || "").toLowerCase().includes(q);
+    const matchesStatus = locationStatusFilter === "all" || loc.status === locationStatusFilter;
+    return matchesQuery && matchesStatus;
+  });
+
+  function openLocationScreen(locationId, tabId) {
+    setSelectedLocationId(locationId);
+    setActiveTab(tabId);
+  }
 
   return (
-    <div className="min-h-screen pb-16 font-sans antialiased" style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}>
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-
-        {/* ━━━ COMPACT CLEAN SAAS HEADER ━━━ */}
-        <div className="rounded-2xl border border-slate-200 bg-white px-6 py-4 sm:py-5 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="h-11 w-11 rounded-xl bg-blue-50 border border-blue-100 text-blue-700 flex items-center justify-center shrink-0">
-              <Building2 className="w-5 h-5" />
+    <div className="max-w-[1600px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 space-y-5 font-sans">
+      {/* Compact White Header (Blue-700/800 Postflyr Design System) */}
+      <div className="bg-white border border-slate-200 rounded-xl px-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-blue-700 text-white flex items-center justify-center">
+              <Building2 className="w-4 h-4" />
             </div>
-            <div className="min-w-0">
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-                Google My Business Suite
-              </h1>
-              <p className="text-[13px] text-slate-500 mt-0.5 truncate">
-                Manage business locations, review replies, and Google Posts across connected accounts.
-              </p>
-            </div>
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+              Google Business Profile
+            </h1>
           </div>
+          <p className="text-xs sm:text-sm text-slate-600 mt-1">
+            Multi-tenant local business profiles, Google verification, reviews, posts, performance analytics, and AI local marketing.
+          </p>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => handleSyncWorkspace()}
+            disabled={syncing || accounts.length === 0}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 text-xs sm:text-sm font-semibold cursor-pointer"
+          >
+            <RefreshCw className={`w-4 h-4 ${syncing ? "animate-spin" : ""}`} />
+            {syncing ? "Syncing..." : "Sync Now"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("create")}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-blue-700 text-blue-700 hover:bg-blue-50 text-xs sm:text-sm font-semibold cursor-pointer"
+          >
+            <PlusCircle className="w-4 h-4" />
+            Create Profile
+          </button>
+          <a
+            href="/api/auth/connect/gmb?returnTo=/gmb"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs sm:text-sm font-semibold transition-colors"
+          >
+            <Globe className="w-4 h-4" />
+            Connect Google Business
+          </a>
+        </div>
+      </div>
+
+      {/* 12-Screen Responsive Tab Bar */}
+      <nav
+        aria-label="Google Business Profile sections"
+        className="bg-white border border-slate-200 rounded-xl p-1.5 flex items-center gap-1 overflow-x-auto"
+      >
+        {NAV_SCREENS.map((screen) => {
+          const Icon = screen.icon;
+          const active = activeTab === screen.id;
+          return (
             <button
-              onClick={() => setShowCreateModal(true)}
-              className="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 px-4 py-2 rounded-xl text-[13px] font-semibold border border-slate-200 transition-colors cursor-pointer"
+              key={screen.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setActiveTab(screen.id)}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                active
+                  ? "bg-blue-700 text-white shadow-xs"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+              }`}
             >
-              <PlusCircle className="h-4 w-4 text-slate-500" />
-              New Location
+              <Icon className="w-3.5 h-3.5 shrink-0" />
+              <span>{screen.label}</span>
+              {screen.id === "reviews" && overview.unansweredReviews > 0 && (
+                <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${active ? "bg-white/20 text-white" : "bg-blue-100 text-blue-800"}`}>
+                  {overview.unansweredReviews}
+                </span>
+              )}
             </button>
-            <button
-              onClick={handleConnectAccount}
-              className="inline-flex items-center gap-2 bg-blue-700 hover:bg-blue-800 text-white px-4 py-2 rounded-xl text-[13px] font-semibold shadow-2xs transition-colors cursor-pointer"
-            >
-              <GoogleIcon className="w-4 h-4 bg-white rounded-full p-0.5" />
-              Connect Google Account
-            </button>
+          );
+        })}
+      </nav>
+
+      {/* Global Error Recovery Banner */}
+      {loadError && (
+        <div className="p-4 rounded-xl bg-red-50 border border-red-200 flex items-center justify-between gap-3 text-sm text-red-800">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>{loadError}</span>
           </div>
-        </div>
-
-        {/* Quick Stats Row */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-          {[
-            { label: 'Accounts', value: accountsList.length, icon: Users },
-            { label: 'Locations', value: locationsList.length, icon: MapPin },
-            { label: 'Avg Rating', value: avgRating, icon: Star },
-            { label: 'Total Reviews', value: totalReviews.toLocaleString(), icon: MessageSquare },
-          ].map(s => (
-            <div key={s.label} className="flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-white border border-slate-200 shadow-2xs">
-              <div className="h-9 w-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
-                <s.icon className="w-4 h-4" />
-              </div>
-              <div>
-                <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">{s.label}</p>
-                <p className="text-lg font-bold text-slate-900 leading-tight">{s.value}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* ━━━ NAVIGATION TABS ━━━ */}
-        <div className="flex flex-wrap items-center gap-2 pb-1">
-          <TabBtn active={activeTab === "overview"} icon={LayoutGrid} label="Overview" onClick={() => setActiveTab("overview")} />
-          <TabBtn active={activeTab === "accounts"} icon={Users} label="Accounts" count={accountsList.length} onClick={() => setActiveTab("accounts")} />
-          <TabBtn active={activeTab === "locations"} icon={Building2} label="Locations" count={locationsList.length} onClick={() => setActiveTab("locations")} />
-          <TabBtn active={activeTab === "agent"} icon={Bot} label="AI Agent" onClick={() => setActiveTab("agent")} />
-          <TabBtn active={activeTab === "skills"} icon={Cpu} label="Agent Skills" count={AGENT_SKILLS.length} onClick={() => setActiveTab("skills")} />
-          <TabBtn active={activeTab === "tools"} icon={Wrench} label="Tool Registry" count={38} onClick={() => setActiveTab("tools")} />
-          <TabBtn active={activeTab === "audit"} icon={FileSearch} label="Audit Log" onClick={() => setActiveTab("audit")} />
-        </div>
-
-        {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
-        {/* TAB: OVERVIEW                                              */}
-        {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
-        {activeTab === "overview" && (
-          <div className="space-y-6">
-            {accountsList.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-slate-200/90 p-8 sm:p-12 text-center space-y-5 shadow-2xs">
-                <div className="w-16 h-16 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center mx-auto">
-                  <Building2 className="w-8 h-8 text-blue-600" />
-                </div>
-                <div className="space-y-1.5 max-w-md mx-auto">
-                  <h3 className="text-lg font-bold text-slate-900">No Google Business Profile Connected</h3>
-                  <p className="text-xs text-slate-500 leading-relaxed">
-                    No Google Business Profile connected or created yet. Authorize with Google OAuth to sync existing locations, or create a new business profile location directly.
-                  </p>
-                </div>
-
-                <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-                  <button
-                    onClick={handleConnectAccount}
-                    className="inline-flex items-center gap-2.5 bg-[#1D4ED8] hover:bg-[#1E40AF] text-white px-5 py-3 rounded-xl text-[13px] font-semibold shadow-xs transition-all duration-200 cursor-pointer"
-                  >
-                    <GoogleIcon className="w-4 h-4 shrink-0" />
-                    <span>Connect Google Account</span>
-                  </button>
-
-                  <button
-                    onClick={() => setShowCreateModal(true)}
-                    className="inline-flex items-center gap-2 bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#1D4ED8] border border-[#DCE4F0] px-5 py-3 rounded-xl text-[13px] font-semibold transition-all duration-200 cursor-pointer"
-                  >
-                    <PlusCircle className="w-4 h-4 text-[#1D4ED8]" />
-                    <span>Create Business Profile</span>
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <>
-                {/* Stats Grid */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                  <StatCard icon={Users} label="Connected Accounts" value={accountsList.length} sub="Google OAuth" color="#3B82F6" />
-                  <StatCard icon={MapPin} label="Business Locations" value={locationsList.length} sub="Active profiles" color="#10B981" />
-                  <StatCard icon={Gauge} label="Avg Completeness" value={`${avgCompleteness}%`} sub="Profile score" color="#2563EB" />
-                  <StatCard icon={Star} label="Avg Rating" value={avgRating} sub={`${totalReviews} total reviews`} color="#F59E0B" />
-                </div>
-
-                {/* Active Location Card */}
-                {activeLocation && (
-                  <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
-                    <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                      <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-                        <CircleDot className="w-4 h-4 text-blue-600" />
-                        Active Location
-                      </h3>
-                      <Pill variant="success">
-                        <BadgeCheck className="w-3 h-3" />
-                        Google Verified
-                      </Pill>
-                    </div>
-                    <div className="p-6">
-                      <div className="flex flex-col lg:flex-row gap-6">
-                        <div className="flex-1 space-y-4">
-                          <div>
-                            <h2 className="text-xl font-bold text-slate-900">{activeLocation.title}</h2>
-                            <p className="text-sm text-slate-500 mt-1">{activeLocation.category}</p>
-                          </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-                            <div className="flex items-start gap-2.5 text-slate-600">
-                              <MapPin className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-                              <span>{activeLocation.address}</span>
-                            </div>
-                            <div className="flex items-center gap-2.5 text-slate-600">
-                              <Phone className="w-4 h-4 text-slate-400 shrink-0" />
-                              <span>{activeLocation.phone}</span>
-                            </div>
-                            <div className="flex items-center gap-2.5 text-slate-600">
-                              <Globe className="w-4 h-4 text-slate-400 shrink-0" />
-                              <a href={activeLocation.website} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">{activeLocation.website}</a>
-                            </div>
-                            <div className="flex items-center gap-2.5 text-slate-600">
-                              <Clock className="w-4 h-4 text-slate-400 shrink-0" />
-                              <span>Mon-Sat: 9:00 AM - 7:00 PM</span>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Right side: rating & completeness */}
-                        <div className="flex flex-row lg:flex-col items-center gap-6 lg:gap-4 lg:w-48 shrink-0">
-                          <div className="text-center">
-                            <div className="flex items-center gap-1.5 justify-center">
-                              <span className="text-3xl font-bold text-slate-900">{activeLocation.rating}</span>
-                              <Star className="w-6 h-6 text-amber-400 fill-amber-400" />
-                            </div>
-                            <p className="text-xs text-slate-500 mt-1">{activeLocation.reviewCount} reviews</p>
-                          </div>
-                          <div className="text-center w-full max-w-[160px]">
-                            <div className="flex items-center justify-between text-xs mb-1">
-                              <span className="font-medium text-slate-600">Completeness</span>
-                              <span className="font-bold text-slate-900">{activeLocation.completeness}%</span>
-                            </div>
-                            <div className="w-full bg-slate-100 rounded-full h-2">
-                              <div className="bg-gradient-to-r from-blue-500 to-blue-600 h-2 rounded-full transition-all duration-500" style={{ width: `${activeLocation.completeness}%` }} />
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Quick Actions */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {[
-                    { label: 'AI Agent Chat', icon: Bot, tab: 'agent', color: '#7C3AED' },
-                    { label: 'View Locations', icon: Building2, tab: 'locations', color: '#10B981' },
-                    { label: 'Tool Registry', icon: Wrench, tab: 'tools', color: '#3B82F6' },
-                    { label: 'Agent Skills', icon: Cpu, tab: 'skills', color: '#D97706' },
-                  ].map(a => (
-                    <button key={a.tab} onClick={() => setActiveTab(a.tab)}
-                      className="flex items-center gap-3 px-4 py-3.5 bg-white rounded-2xl border border-slate-200/80 hover:border-slate-300 hover:shadow-sm transition-all duration-200 cursor-pointer group text-left">
-                      <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110" style={{ backgroundColor: `${a.color}10` }}>
-                        <a.icon className="w-4.5 h-4.5" style={{ color: a.color }} />
-                      </div>
-                      <span className="text-sm font-semibold text-slate-700 group-hover:text-slate-900">{a.label}</span>
-                      <ArrowRight className="w-4 h-4 text-slate-300 ml-auto group-hover:text-slate-500 group-hover:translate-x-0.5 transition-all duration-200" />
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-        )}
-
-
-        {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
-        {/* TAB: CONNECTED ACCOUNTS                                    */}
-        {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
-        {activeTab === "accounts" && (
-          <div className="space-y-5">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">Connected Google Accounts</h2>
-                <p className="text-sm text-slate-500 mt-0.5">Manage all authorized Google accounts via OAuth 2.0</p>
-              </div>
-              <button onClick={handleConnectAccount}
-                className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-xl text-[13px] font-semibold shadow-sm transition-all duration-200 cursor-pointer">
-                <Plus className="h-4 w-4" />
-                Connect Account
-              </button>
-            </div>
-
-            {accountsList.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-4">
-                <Users className="w-10 h-10 text-slate-300 mx-auto" />
-                <p className="text-sm font-semibold text-slate-700">No Google Accounts Connected</p>
-                <p className="text-xs text-slate-500">Authorize your Google Account using OAuth to import your Business Profiles.</p>
-                <button onClick={handleConnectAccount} className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs font-semibold">
-                  <GoogleIcon className="w-4 h-4" />
-                  Connect Google Account
-                </button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                {accountsList.map(acc => {
-                  const accLocations = locationsList.filter(l => l.googleEmail === acc.googleEmail);
-                  return (
-                    <div key={acc.accountId} className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden hover:border-slate-300 transition-all duration-200">
-                      <div className="p-5 space-y-4">
-                        {/* Header */}
-                        <div className="flex items-start justify-between">
-                          <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
-                              <GoogleIcon className="w-5 h-5" />
-                            </div>
-                            <div>
-                              <p className="text-sm font-semibold text-slate-900">{acc.googleEmail}</p>
-                              <div className="flex items-center gap-2 mt-0.5">
-                                <Pill variant="primary">{acc.role}</Pill>
-                                <Pill variant="success">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                  Active
-                                </Pill>
-                              </div>
-                            </div>
-                          </div>
-                          <button onClick={() => handleDisconnectAccount(acc.accountId, acc.dbId, acc.googleEmail)}
-                            title="Disconnect Account"
-                            className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all duration-200 cursor-pointer">
-                            <Unlink className="h-4 w-4" />
-                          </button>
-                        </div>
-
-                        {/* Metrics */}
-                        <div className="grid grid-cols-3 gap-2">
-                          <div className="bg-slate-50 p-2.5 rounded-xl">
-                            <p className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">Locations</p>
-                            <p className="text-sm font-bold text-slate-900 mt-0.5">{accLocations.length}</p>
-                          </div>
-                          <div className="bg-slate-50 p-2.5 rounded-xl">
-                            <p className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">Scope</p>
-                            <p className="text-[11px] font-semibold text-slate-700 mt-0.5">{acc.scope}</p>
-                          </div>
-                          <div className="bg-slate-50 p-2.5 rounded-xl">
-                            <p className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">Connected</p>
-                            <p className="text-[11px] font-semibold text-slate-700 mt-0.5">{acc.connectedDate}</p>
-                          </div>
-                        </div>
-
-                        {/* Locations List or Zero State CTA */}
-                        {accLocations.length > 0 ? (
-                          <div className="space-y-1.5 pt-3 border-t border-slate-100">
-                            <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider mb-2">Managed Locations ({accLocations.length})</p>
-                            {accLocations.map(l => (
-                              <button key={l.locationId}
-                                onClick={() => { setActiveLocation(l); setActiveTab("locations"); }}
-                                className="w-full p-2.5 rounded-xl border border-slate-100 hover:border-blue-200 hover:bg-blue-50/30 flex items-center justify-between transition-all duration-200 cursor-pointer group text-left">
-                                <div className="flex items-center gap-2">
-                                  <MapPin className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-500 transition-colors" />
-                                  <span className="text-xs font-medium text-slate-700 group-hover:text-blue-700">{l.title}</span>
-                                  <span className="text-[10px] text-slate-400">{l.city}</span>
-                                </div>
-                                <ChevronRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-blue-500 group-hover:translate-x-0.5 transition-all duration-200" />
-                              </button>
-                            ))}
-                          </div>
-                        ) : (
-                          <div className="pt-3 border-t border-slate-100 space-y-2.5">
-                            <div className="bg-amber-50/70 border border-amber-200/80 rounded-xl p-3 flex items-start gap-2.5">
-                              <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                              <div>
-                                <p className="text-xs font-semibold text-amber-900">No Business Profiles Found</p>
-                                <p className="text-[11px] text-amber-700 mt-0.5 leading-relaxed">
-                                  No existing locations were found on this Google account. Create a new Business Profile location directly below.
-                                </p>
-                              </div>
-                            </div>
-                            <button
-                              onClick={() => {
-                                setCreateLocForm(f => ({ ...f, googleEmail: acc.googleEmail }));
-                                setShowCreateModal(true);
-                              }}
-                              className="w-full py-2.5 px-3 bg-[#1D4ED8] hover:bg-[#1E40AF] text-white rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
-                            >
-                              <PlusCircle className="w-3.5 h-3.5 text-white/90" />
-                              <span>Create Business Profile</span>
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
-
-        {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
-        {/* TAB: LOCATIONS MATRIX                                      */}
-        {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
-        {activeTab === "locations" && (
-          <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">All Business Locations</h2>
-                <p className="text-sm text-slate-500 mt-0.5">Manage and run bulk AI actions across all connected locations</p>
-              </div>
-              <div className="flex items-center gap-2 w-full sm:w-auto">
-                <div className="relative flex-1 sm:flex-none">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                  <input type="text" value={filterSearch} onChange={e => setFilterSearch(e.target.value)} placeholder="Search locations..."
-                    className="bg-white border border-slate-200 text-sm rounded-xl pl-9 pr-3 py-2 outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 w-full sm:w-48 transition-all duration-200" />
-                </div>
-                <select value={filterAccountEmail} onChange={e => setFilterAccountEmail(e.target.value)}
-                  className="bg-white border border-slate-200 text-sm font-medium text-slate-700 rounded-xl px-3 py-2 outline-none cursor-pointer focus:ring-2 focus:ring-blue-500/20">
-                  <option value="ALL">All Accounts</option>
-                  {accountsList.map(a => <option key={a.accountId} value={a.googleEmail}>{a.googleEmail}</option>)}
-                </select>
-              </div>
-            </div>
-
-            {/* Bulk Action Bar */}
-            {selectedLocationIds.length > 0 && (
-              <div className="bg-slate-900 text-white p-4 rounded-2xl shadow-lg flex flex-col sm:flex-row items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <CheckSquare className="h-4 w-4 text-blue-400" />
-                  <span className="text-sm font-semibold">{selectedLocationIds.length} location{selectedLocationIds.length > 1 ? 's' : ''} selected</span>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {[
-                    { label: 'Bulk AI Review Reply', icon: MessageSquare, color: 'bg-emerald-600 hover:bg-emerald-700' },
-                    { label: 'Bulk Post Create', icon: PlusCircle, color: 'bg-blue-600 hover:bg-blue-700' },
-                    { label: 'Bulk Audit', icon: ShieldCheck, color: 'bg-slate-700 hover:bg-slate-600' },
-                  ].map(a => (
-                    <button key={a.label} onClick={() => handleRunBulkAction(a.label)} disabled={bulkRunning}
-                      className={`${a.color} text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-all duration-200 cursor-pointer flex items-center gap-1.5 disabled:opacity-50`}>
-                      <a.icon className="h-3.5 w-3.5" />
-                      {a.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Locations Table */}
-            {filteredLocations.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-4">
-                <Building2 className="w-10 h-10 text-slate-300 mx-auto" />
-                <p className="text-sm font-semibold text-slate-700">No Business Locations Found</p>
-                <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                  No business location profile found yet. Connect your Google Account or create a new business location.
-                </p>
-                <div className="flex items-center justify-center gap-3 pt-2">
-                  <button onClick={handleConnectAccount} className="inline-flex items-center gap-2 bg-[#1D4ED8] hover:bg-[#1E40AF] text-white px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">
-                    <GoogleIcon className="w-4 h-4" />
-                    Connect Account
-                  </button>
-                  <button onClick={() => setShowCreateModal(true)} className="inline-flex items-center gap-2 bg-white hover:bg-[#F7F8FC] text-[#17172E] border border-[#DCE4F0] px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">
-                    <PlusCircle className="w-4 h-4 text-[#1D4ED8]" />
-                    Create Business Profile
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
-              <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
-                <button onClick={selectAllFiltered} className="text-xs font-medium text-blue-600 hover:text-blue-700 flex items-center gap-1.5 cursor-pointer transition-colors">
-                  {selectedLocationIds.length === filteredLocations.length && filteredLocations.length > 0
-                    ? <CheckSquare className="h-4 w-4" /> : <Square className="h-4 w-4" />}
-                  Select All ({filteredLocations.length})
-                </button>
-                <span className="text-xs text-slate-400">Click location name for details</span>
-              </div>
-
-              <div className="divide-y divide-slate-100">
-                {filteredLocations.map(loc => {
-                  const isSelected = selectedLocationIds.includes(loc.locationId);
-                  const isActive = activeLocation?.locationId === loc.locationId;
-                  return (
-                    <div key={loc.locationId}
-                      className={`px-5 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-all duration-200 ${
-                        isActive ? 'bg-blue-50/50 border-l-[3px] border-l-blue-600' : 'hover:bg-slate-50/80 border-l-[3px] border-l-transparent'
-                      }`}>
-                      <div className="flex items-center gap-3.5">
-                        <button onClick={() => toggleSelectLocation(loc.locationId)} className="cursor-pointer">
-                          {isSelected
-                            ? <CheckSquare className="h-[18px] w-[18px] text-blue-600" />
-                            : <Square className="h-[18px] w-[18px] text-slate-300 hover:text-slate-400 transition-colors" />}
-                        </button>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <button onClick={() => setActiveLocation(loc)} className="text-sm font-semibold text-slate-900 hover:text-blue-600 transition-colors cursor-pointer">
-                              {loc.title}
-                            </button>
-                            <span className="text-[10px] font-mono text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">{loc.storeCode}</span>
-                            {loc.verified && <BadgeCheck className="w-3.5 h-3.5 text-blue-500" />}
-                          </div>
-                          <p className="text-xs text-slate-500 mt-0.5">{loc.category} &middot; {loc.city} &middot; {loc.googleEmail}</p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-5 shrink-0">
-                        <div className="text-right hidden md:block">
-                          <div className="flex items-center gap-1 justify-end">
-                            <Star className="h-3.5 w-3.5 text-amber-400 fill-amber-400" />
-                            <span className="text-sm font-bold text-slate-900">{loc.rating}</span>
-                          </div>
-                          <span className="text-[11px] text-slate-400">{loc.reviewCount} reviews</span>
-                        </div>
-                        <button onClick={() => { setActiveLocation(loc); setActiveTab("agent"); }}
-                          className="bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-all duration-200 cursor-pointer flex items-center gap-1.5">
-                          <Bot className="h-3.5 w-3.5" />
-                          AI Agent
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+          <button
+            type="button"
+            onClick={() => loadWorkspace(false)}
+            className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold cursor-pointer"
+          >
+            Retry
+          </button>
         </div>
       )}
 
-
-        {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
-        {/* TAB: AI AGENT COMMAND CENTER                                */}
-        {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
-        {activeTab === "agent" && (
-          <div className="space-y-5">
-            {/* Agent Input */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
-              <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-                  <Bot className="h-4 w-4 text-blue-700" />
-                  GMB AI Agent
-                </h3>
-                <Pill variant="success">
-                  <MapPin className="w-3 h-3" />
-                  {activeLocation?.title || "Select Location"}
-                </Pill>
-              </div>
-
-              <div className="p-5 space-y-4">
-                <div className="flex items-center gap-3">
-                  <select value={selectedLanguage} onChange={e => setSelectedLanguage(e.target.value)}
-                    className="bg-slate-50 border border-slate-200 text-sm font-medium text-slate-700 rounded-xl px-3 py-2.5 outline-none cursor-pointer focus:ring-2 focus:ring-blue-500/20 shrink-0">
-                    <option value="English">English</option>
-                    <option value="Hindi">Hindi</option>
-                    <option value="Hinglish">Hinglish</option>
-                  </select>
-                  <div className="relative flex-1">
-                    <input type="text" value={agentQuery} onChange={e => setAgentQuery(e.target.value)}
-                      onKeyDown={e => e.key === 'Enter' && handleRunAgent(false)}
-                      placeholder="Ask: Audit my business profile, fetch unanswered reviews, create a weekly offer post..."
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 pr-12 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none transition-all duration-200" />
-                  </div>
-                  <button onClick={() => handleRunAgent(false)} disabled={agentLoading || !agentQuery.trim()}
-                    className="bg-blue-700 hover:bg-blue-800 disabled:bg-slate-300 text-white font-semibold px-5 py-2.5 rounded-xl transition-all duration-200 cursor-pointer flex items-center gap-2 text-sm shrink-0 disabled:cursor-not-allowed">
-                    {agentLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                    Run
-                  </button>
+      {/* Main Content Area */}
+      {loading && !workspace ? (
+        <GmbSkeleton rows={4} />
+      ) : (
+        <>
+          {/* 1. OVERVIEW */}
+          {activeTab === "overview" && (
+            <div className="space-y-5">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
+                  <p className="text-xs font-semibold text-slate-500">Connected Google Accounts</p>
+                  <p className="text-2xl font-bold text-slate-900 mt-1">{overview.connectedAccounts || 0}</p>
+                  <p className="text-[11px] text-slate-500 mt-1">Encrypted OAuth tokens at rest</p>
                 </div>
-
-                {/* Quick Action Chips */}
-                <div className="flex flex-wrap gap-1.5">
-                  {[
-                    'Audit my business profile',
-                    'Fetch unanswered reviews',
-                    'Generate a weekly offer post',
-                    'Check business hours consistency',
-                    'Analyze review sentiment'
-                  ].map(q => (
-                    <button key={q} onClick={() => setAgentQuery(q)}
-                      className="px-3 py-1.5 text-xs font-medium text-slate-600 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-all duration-200 cursor-pointer hover:text-slate-900">
-                      {q}
-                    </button>
-                  ))}
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
+                  <p className="text-xs font-semibold text-slate-500">Managed Locations</p>
+                  <p className="text-2xl font-bold text-slate-900 mt-1">{overview.totalLocations || 0}</p>
+                  <p className="text-[11px] text-emerald-700 font-medium mt-1">
+                    {overview.verifiedLocations || 0} verified · {overview.verificationNeeded || 0} need verification
+                  </p>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
+                  <p className="text-xs font-semibold text-slate-500">Reviews & Rating</p>
+                  <p className="text-2xl font-bold text-slate-900 mt-1 flex items-center gap-1.5">
+                    {overview.averageRating ?? "—"}
+                    <Star className="w-5 h-5 text-amber-500 fill-amber-400" />
+                  </p>
+                  <p className="text-[11px] text-blue-700 font-medium mt-1">
+                    {overview.unansweredReviews || 0} unanswered · {overview.flaggedReviews || 0} flagged
+                  </p>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
+                  <p className="text-xs font-semibold text-slate-500">30-Day Local Reach</p>
+                  <p className="text-2xl font-bold text-slate-900 mt-1">
+                    {overview.performance30d ? Number(overview.performance30d.totalImpressions || 0).toLocaleString() : "—"}
+                  </p>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    {overview.performance30d
+                      ? `${overview.performance30d.websiteClicks} site · ${overview.performance30d.callClicks} calls · ${overview.performance30d.directionRequests} directions`
+                      : "Sync live performance metrics"}
+                  </p>
                 </div>
               </div>
-            </div>
 
-            {/* High-Risk Confirmation */}
-            {confirmationPending && (
-              <div className="bg-amber-50 rounded-2xl p-5 border border-amber-200 space-y-4">
-                <div className="flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center shrink-0">
-                    <ShieldAlert className="h-5 w-5 text-amber-600" />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-semibold text-amber-900">High-Risk Write Confirmation Required</h4>
-                    <p className="text-sm text-amber-800 mt-1">{confirmationPending.message}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2.5 pl-12">
-                  <button onClick={() => handleRunAgent(true)}
-                    className="bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-5 py-2 rounded-lg transition-all duration-200 cursor-pointer">
-                    Confirm & Execute
-                  </button>
-                  <button onClick={() => setConfirmationPending(null)}
-                    className="bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium px-4 py-2 rounded-lg border border-slate-200 transition-all duration-200 cursor-pointer">
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* 7-Step Lifecycle Results */}
-            {agentResult && (
-              <div className="space-y-4">
-                <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
-                  <div className="px-6 py-3 border-b border-slate-100">
-                    <h4 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-                      <Activity className="h-4 w-4 text-emerald-600" />
-                      7-Step Agent Lifecycle Trace
-                    </h4>
-                  </div>
-                  <div className="p-5 grid grid-cols-2 lg:grid-cols-4 gap-3">
-                    {agentResult.steps?.map((step, idx) => (
-                      <div key={idx} className="bg-slate-50 rounded-xl p-3 border border-slate-200/60">
-                        <div className="flex items-center gap-1.5 mb-1">
-                          <div className="w-5 h-5 rounded-md bg-blue-100 flex items-center justify-center text-[10px] font-bold text-blue-700">{idx + 1}</div>
-                          <span className="text-[11px] font-semibold text-blue-700 uppercase tracking-wider">{step.stage.replace(/^\d+\.\s*/, '')}</span>
-                        </div>
-                        <p className="text-xs text-slate-600 leading-relaxed">{step.detail}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
-                  <div className="px-6 py-3 border-b border-slate-100">
-                    <h4 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-                      <Sparkles className="h-4 w-4 text-blue-700" />
-                      Agent Response
-                    </h4>
-                  </div>
-                  <div className="p-5">
-                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/60 text-sm text-slate-800 leading-relaxed whitespace-pre-wrap">
-                      {agentResult.responseText}
+              {accounts.length === 0 ? (
+                <GmbEmptyState
+                  icon={Building2}
+                  title="Connect Your Google Business Profile Account"
+                  description="Authorize Postflyr with the official business.manage OAuth scope to discover your business locations, verify new profiles, manage reviews, publish Google posts, and track real Search & Maps performance."
+                  actionLabel="Connect Google Business Account"
+                  onAction={() => { window.location.href = "/api/auth/connect/gmb?returnTo=/gmb"; }}
+                  secondaryHref={officialSetupUrl}
+                  secondaryLabel="Create New Listing on Google"
+                />
+              ) : (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                  <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-base font-bold text-slate-900">Locations Overview</h2>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab("locations")}
+                        className="text-xs font-semibold text-blue-700 hover:underline cursor-pointer"
+                      >
+                        View all ({locations.length})
+                      </button>
                     </div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-
-        {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
-        {/* TAB: AGENT SKILLS (11 Categories)                          */}
-        {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
-        {activeTab === "skills" && (
-          <div className="space-y-4">
-            <div>
-              <h2 className="text-lg font-bold text-slate-900">GMB Agent Skills</h2>
-              <p className="text-sm text-slate-500 mt-0.5">All {AGENT_SKILLS.length} skill categories with {AGENT_SKILLS.reduce((s, c) => s + c.skills.length, 0)} total capabilities</p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {AGENT_SKILLS.map((cat, idx) => {
-                const isExpanded = expandedSkill === cat.id;
-                const CatIcon = cat.icon;
-                return (
-                  <div key={cat.id}
-                    className={`bg-white rounded-2xl border transition-all duration-200 overflow-hidden ${
-                      isExpanded ? 'border-blue-200 shadow-sm' : 'border-slate-200/80 hover:border-slate-300'
-                    }`}>
-                    <button
-                      onClick={() => setExpandedSkill(isExpanded ? null : cat.id)}
-                      className="w-full px-5 py-4 flex items-center justify-between cursor-pointer text-left">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: `${cat.color}12` }}>
-                          <CatIcon className="w-4.5 h-4.5" style={{ color: cat.color }} />
-                        </div>
-                        <div>
-                          <h3 className="text-sm font-semibold text-slate-900">{cat.title}</h3>
-                          <p className="text-xs text-slate-500 mt-0.5">{cat.skills.length} skills</p>
-                        </div>
+                    {locations.length === 0 ? (
+                      <div className="p-5 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-2">
+                        <p className="text-sm font-semibold text-slate-900">No Business Profile Locations Discovered Yet</p>
+                        <p className="text-xs text-slate-600">
+                          Your Google account is connected. Launch the guided wizard to create a legitimate Business Profile, or check Google Accounts if API approval is pending.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab("create")}
+                          className="px-4 py-2 rounded-lg bg-blue-700 text-white text-xs font-semibold hover:bg-blue-800 cursor-pointer"
+                        >
+                          Launch Create Business Profile Wizard
+                        </button>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-md">{idx + 1}/{AGENT_SKILLS.length}</span>
-                        <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
-                      </div>
-                    </button>
-
-                    {isExpanded && (
-                      <div className="px-5 pb-4 pt-0 border-t border-slate-100">
-                        <div className="space-y-1 mt-3">
-                          {cat.skills.map((skill, sIdx) => (
-                            <div key={sIdx} className="flex items-center gap-2.5 py-1.5">
-                              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" style={{ color: cat.color }} />
-                              <span className="text-sm text-slate-700">{skill}</span>
+                    ) : (
+                      <div className="divide-y divide-slate-100">
+                        {locations.slice(0, 6).map((loc) => (
+                          <div key={loc.locationId} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <p className="font-semibold text-sm text-slate-900">{loc.title}</p>
+                                <GmbStatusBadge status={loc.status} label={loc.statusLabel} />
+                              </div>
+                              <p className="text-xs text-slate-500 mt-0.5">
+                                {loc.primaryCategory || loc.category || "Uncategorized"}
+                                {loc.formattedAddress || loc.address ? ` · ${loc.formattedAddress || loc.address}` : ""}
+                              </p>
                             </div>
-                          ))}
-                        </div>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => openLocationScreen(loc.locationId, "editor")}
+                                className="px-2.5 py-1 rounded-md border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openLocationScreen(loc.locationId, "reviews")}
+                                className="px-2.5 py-1 rounded-md border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                              >
+                                Reviews
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openLocationScreen(loc.locationId, "posts")}
+                                className="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100 cursor-pointer"
+                              >
+                                Post
+                              </button>
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     )}
                   </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
 
-
-        {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
-        {/* TAB: 38-TOOL REGISTRY EXPLORER                             */}
-        {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
-        {activeTab === "tools" && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">Tool Registry</h2>
-                <p className="text-sm text-slate-500 mt-0.5">38 registered tools across 8 categories &middot; Target: <span className="font-medium text-slate-700">{activeLocation?.title || "No Location Selected"}</span></p>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              {Object.entries(TOOL_CATEGORIES).map(([catName, catData]) => {
-                const CatIcon = catData.icon;
-                return (
-                  <div key={catName} className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
-                    <div className="px-5 py-3 border-b border-slate-100 flex items-center gap-2.5">
-                      <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ backgroundColor: `${catData.color}15` }}>
-                        <CatIcon className="w-3.5 h-3.5" style={{ color: catData.color }} />
-                      </div>
-                      <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: catData.color }}>{catName}</span>
-                      <span className="text-[10px] font-medium text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">{catData.tools.length} tools</span>
-                    </div>
-                    <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                      {catData.tools.map(tName => (
-                        <button key={tName}
-                          onClick={() => { setActiveTool(tName); setToolInput({}); setToolResult(null); }}
-                          className="px-3.5 py-2.5 rounded-xl border border-slate-200/80 hover:border-blue-300 bg-slate-50/50 hover:bg-blue-50/30 text-left transition-all duration-200 cursor-pointer group flex items-center justify-between">
-                          <span className="text-xs font-medium text-slate-700 group-hover:text-blue-700 font-mono">{tName}</span>
-                          <Play className="h-3.5 w-3.5 text-slate-300 group-hover:text-blue-500 transition-colors" />
-                        </button>
-                      ))}
+                  <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+                    <h2 className="text-base font-bold text-slate-900">Quick Actions</h2>
+                    <div className="space-y-2">
+                      {[
+                        { label: "Create New Business Profile", tab: "create", desc: "7-step guided wizard with duplicate check" },
+                        { label: "Manage Unanswered Reviews", tab: "reviews", desc: "AI-assisted drafts with human approval" },
+                        { label: "Compose Local Post / Offer", tab: "posts", desc: "Publish or schedule via Postflyr worker" },
+                        { label: "Open Multi-Channel Composer", href: "/publisher", desc: "Cross-post to GBP + Instagram + Facebook" },
+                        { label: "Run AI Local Marketing Assistant", tab: "assistant", desc: "Keywords, descriptions & monthly calendar" }
+                      ].map((act, idx) =>
+                        act.href ? (
+                          <Link
+                            key={idx}
+                            href={act.href}
+                            className="block p-3 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 transition-colors"
+                          >
+                            <p className="text-xs font-bold text-slate-900">{act.label}</p>
+                            <p className="text-[11px] text-slate-500 mt-0.5">{act.desc}</p>
+                          </Link>
+                        ) : (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => setActiveTab(act.tab)}
+                            className="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 transition-colors cursor-pointer"
+                          >
+                            <p className="text-xs font-bold text-slate-900">{act.label}</p>
+                            <p className="text-[11px] text-slate-500 mt-0.5">{act.desc}</p>
+                          </button>
+                        )
+                      )}
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-
-        {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
-        {/* TAB: AUDIT LOG                                             */}
-        {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
-        {activeTab === "audit" && (
-          <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-                  <FileSearch className="h-4 w-4 text-blue-600" />
-                  Write Operation Audit Log
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">Complete trail of all location write operations</p>
-              </div>
-              <button onClick={fetchAuditLogs} className="text-xs font-medium text-blue-600 hover:text-blue-700 flex items-center gap-1 cursor-pointer transition-colors">
-                <RefreshCw className="h-3.5 w-3.5" />
-                Refresh
-              </button>
-            </div>
-
-            {auditLogs.length === 0 ? (
-              <div className="p-12 text-center">
-                <FileSearch className="w-8 h-8 text-slate-300 mx-auto mb-3" />
-                <p className="text-sm text-slate-500">No write audit logs recorded yet</p>
-                <p className="text-xs text-slate-400 mt-1">Logs will appear after executing write operations</p>
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm border-collapse">
-                  <thead>
-                    <tr className="bg-slate-50 text-slate-600 text-[11px] font-semibold uppercase tracking-wider border-b border-slate-200">
-                      <th className="px-5 py-3">Timestamp</th>
-                      <th className="px-5 py-3">Location</th>
-                      <th className="px-5 py-3">Action</th>
-                      <th className="px-5 py-3">Details</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {auditLogs.map((log, i) => (
-                      <tr key={i} className="border-b border-slate-100 hover:bg-slate-50/50 transition-colors">
-                        <td className="px-5 py-3 font-mono text-xs text-slate-500">{log.timestamp}</td>
-                        <td className="px-5 py-3 font-mono text-xs font-medium text-blue-600">{log.locationId}</td>
-                        <td className="px-5 py-3">
-                          <Pill variant="success">{log.action}</Pill>
-                        </td>
-                        <td className="px-5 py-3 font-mono text-xs text-slate-600 max-w-xs truncate">{JSON.stringify(log.details)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        )}
-
-      </div>
-
-
-
-
-
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      {/* MODAL: CREATE LOCATION                                        */}
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => setShowCreateModal(false)}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
-            <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
-              <h3 className="text-sm font-semibold flex items-center gap-2">
-                <PlusCircle className="h-4 w-4 text-blue-400" />
-                Create Business Location
-              </h3>
-              <button onClick={() => setShowCreateModal(false)} className="p-2 hover:bg-white/10 rounded-lg transition-colors cursor-pointer">
-                <X className="h-4 w-4 text-slate-400" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateLocationSubmit} className="p-6 space-y-4 flex-1 overflow-y-auto max-h-[70vh]">
-              <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1.5">Google Account</label>
-                <select value={createLocForm.googleEmail} onChange={e => setCreateLocForm(f => ({ ...f, googleEmail: e.target.value }))}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm outline-none cursor-pointer focus:ring-2 focus:ring-blue-500/20">
-                  {accountsList.map(a => <option key={a.accountId} value={a.googleEmail}>{a.googleEmail}</option>)}
-                </select>
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1.5">Business Name *</label>
-                <input type="text" required value={createLocForm.title} onChange={e => setCreateLocForm(f => ({ ...f, title: e.target.value }))}
-                  placeholder="e.g. Apex Marketing Solutions"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-blue-500/20 outline-none transition-all duration-200" />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1.5">Category *</label>
-                  <input type="text" required value={createLocForm.category} onChange={e => setCreateLocForm(f => ({ ...f, category: e.target.value }))}
-                    placeholder="e.g. Digital Marketing Agency"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-blue-500/20 outline-none transition-all duration-200" />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1.5">City *</label>
-                  <input type="text" required value={createLocForm.city} onChange={e => setCreateLocForm(f => ({ ...f, city: e.target.value }))}
-                    placeholder="e.g. Pune"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-blue-500/20 outline-none transition-all duration-200" />
-                </div>
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1.5">Street Address *</label>
-                <input type="text" required value={createLocForm.address} onChange={e => setCreateLocForm(f => ({ ...f, address: e.target.value }))}
-                  placeholder="e.g. 101 Tech Park, SB Road, Pune 411016"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-blue-500/20 outline-none transition-all duration-200" />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1.5">Phone</label>
-                  <input type="tel" value={createLocForm.phone} onChange={e => setCreateLocForm(f => ({ ...f, phone: e.target.value }))}
-                    placeholder="+91 9511450914"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-blue-500/20 outline-none transition-all duration-200" />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1.5">Website</label>
-                  <input type="url" value={createLocForm.website} onChange={e => setCreateLocForm(f => ({ ...f, website: e.target.value }))}
-                    placeholder="https://example.com"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-blue-500/20 outline-none transition-all duration-200" />
-                </div>
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1.5">Description</label>
-                <textarea value={createLocForm.description} onChange={e => setCreateLocForm(f => ({ ...f, description: e.target.value }))}
-                  placeholder="Brief description of the business..."
-                  rows={3}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-blue-500/20 outline-none transition-all duration-200 resize-none" />
-              </div>
-
-              <button type="submit" disabled={creatingLoc}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl shadow-sm transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer text-sm disabled:opacity-60 disabled:cursor-not-allowed">
-                {creatingLoc ? <Loader2 className="h-4 w-4 animate-spin" /> : <PlusCircle className="h-4 w-4" />}
-                {creatingLoc ? 'Creating Location...' : 'Create Location'}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      {/* MODAL: TOOL EXECUTION                                         */}
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      {activeTool && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => setActiveTool(null)}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
-            <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-semibold font-mono">{activeTool}</h3>
-                <p className="text-xs text-slate-400 mt-0.5">Target: {activeLocation?.title || "Active Location"}</p>
-              </div>
-              <button onClick={() => setActiveTool(null)} className="p-2 hover:bg-white/10 rounded-lg transition-colors cursor-pointer">
-                <X className="h-4 w-4 text-slate-400" />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-4 flex-1 overflow-y-auto max-h-[60vh]">
-              <button onClick={() => handleRunDirectTool(activeTool)} disabled={toolExecuting}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl shadow-sm transition-all duration-200 flex items-center justify-center gap-2 text-sm cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
-                {toolExecuting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
-                {toolExecuting ? 'Executing...' : `Execute ${activeTool}`}
-              </button>
-
-              {toolResult && (
-                <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2">
-                  <div className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                    <span className="text-xs font-semibold text-emerald-700">Tool Output</span>
-                  </div>
-                  <pre className="text-xs font-mono bg-white p-3 rounded-lg border border-slate-200 whitespace-pre-wrap overflow-x-auto text-slate-700 max-h-64 overflow-y-auto">
-                    {JSON.stringify(toolResult, null, 2)}
-                  </pre>
                 </div>
               )}
             </div>
-          </div>
-        </div>
+          )}
+
+          {/* 2. GOOGLE ACCOUNTS */}
+          {activeTab === "accounts" && (
+            <div className="space-y-4">
+              <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-bold text-slate-900">Connected Google Business Accounts ({accounts.length})</h2>
+                  <p className="text-xs text-slate-500">
+                    Connect multiple Google accounts per workspace. Disconnecting revokes tokens safely while preserving ownership and audit history.
+                  </p>
+                </div>
+                <a
+                  href="/api/auth/connect/gmb?returnTo=/gmb"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold"
+                >
+                  <PlusCircle className="w-4 h-4" />
+                  Connect Another Google Account
+                </a>
+              </div>
+
+              {accounts.length === 0 ? (
+                <GmbEmptyState
+                  icon={Users}
+                  title="No Google Accounts Connected"
+                  description="Google login to Postflyr does not grant Business Profile access. Connect your Google account explicitly with the business.manage scope."
+                  actionLabel="Connect Google Business"
+                  onAction={() => { window.location.href = "/api/auth/connect/gmb?returnTo=/gmb"; }}
+                />
+              ) : (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  {accounts.map((acc) => (
+                    <div key={acc.id} className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          {acc.picture ? (
+                            <img src={acc.picture} alt={acc.displayName || acc.email} className="w-10 h-10 rounded-full border border-slate-200" />
+                          ) : (
+                            <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center">
+                              {(acc.email || "G")[0].toUpperCase()}
+                            </div>
+                          )}
+                          <div>
+                            <p className="font-bold text-sm text-slate-900">{acc.displayName || acc.email}</p>
+                            <p className="text-xs text-slate-500">{acc.email}</p>
+                          </div>
+                        </div>
+                        <GmbStatusBadge status={acc.connectionStatus} />
+                      </div>
+
+                      {acc.syncError && (
+                        <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                          {acc.syncError}
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-3 gap-2 text-xs">
+                        <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                          <span className="text-slate-500">Business Accounts</span>
+                          <p className="font-bold text-slate-900 mt-0.5">{acc.googleBusinessAccounts?.length || 0}</p>
+                        </div>
+                        <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                          <span className="text-slate-500">Locations</span>
+                          <p className="font-bold text-slate-900 mt-0.5">{acc.locationCount || 0}</p>
+                        </div>
+                        <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                          <span className="text-slate-500">Refresh Token</span>
+                          <p className="font-bold text-slate-900 mt-0.5">{acc.hasRefreshToken ? "Active" : "Missing"}</p>
+                        </div>
+                      </div>
+
+                      {acc.googleBusinessAccounts?.length > 0 && (
+                        <div className="space-y-1">
+                          <p className="text-[11px] font-semibold text-slate-500 uppercase">Accessible Business Groups</p>
+                          {acc.googleBusinessAccounts.map((g) => (
+                            <div key={g.name} className="text-xs flex items-center justify-between py-1 px-2.5 rounded bg-slate-50">
+                              <span className="font-medium text-slate-800">{g.accountName}</span>
+                              <span className="text-[11px] text-slate-500">{g.role} · {g.type}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
+                        <span className="text-slate-500">
+                          Last synced: {acc.lastSyncedAt ? new Date(acc.lastSyncedAt).toLocaleString() : "Never"}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleSyncWorkspace(acc.id)}
+                            disabled={syncing}
+                            className="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer"
+                          >
+                            Sync
+                          </button>
+                          <a
+                            href="/api/auth/connect/gmb?returnTo=/gmb"
+                            className="px-3 py-1.5 rounded-lg border border-blue-700 text-blue-700 font-semibold hover:bg-blue-50"
+                          >
+                            Reconnect
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => setDisconnectTarget(acc)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-red-200 text-red-700 font-semibold hover:bg-red-50 cursor-pointer"
+                          >
+                            <Unlink className="w-3.5 h-3.5" />
+                            Disconnect
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* 3. LOCATIONS */}
+          {activeTab === "locations" && (
+            <div className="space-y-4">
+              <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="relative flex-1 max-w-md">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                  <input
+                    type="text"
+                    value={locationSearch}
+                    onChange={(e) => setLocationSearch(e.target.value)}
+                    placeholder="Search locations by name, city, category, or Google account..."
+                    className="w-full rounded-lg border border-slate-300 pl-9 pr-3 py-2 text-xs text-slate-900"
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <select
+                    value={locationStatusFilter}
+                    onChange={(e) => setLocationStatusFilter(e.target.value)}
+                    className="rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900"
+                  >
+                    <option value="all">All Statuses</option>
+                    <option value="verified">Verified</option>
+                    <option value="verification_required">Verification Required</option>
+                    <option value="verification_pending">Verification Pending</option>
+                    <option value="pending_review">Pending Review</option>
+                    <option value="duplicate">Duplicate</option>
+                    <option value="suspended">Suspended</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("create")}
+                    className="px-3.5 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold cursor-pointer"
+                  >
+                    New Profile
+                  </button>
+                </div>
+              </div>
+
+              {filteredLocations.length === 0 ? (
+                <GmbEmptyState
+                  icon={MapPin}
+                  title="No Business Locations Found"
+                  description="Sync a connected Google account or launch the Create Business Profile wizard to add a legitimate location."
+                  actionLabel="Create Business Profile"
+                  onAction={() => setActiveTab("create")}
+                  secondaryHref={officialManageUrl}
+                  secondaryLabel="Open Google Business Manager"
+                />
+              ) : (
+                <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 text-slate-600 uppercase border-b border-slate-200">
+                      <tr>
+                        <th className="px-4 py-3">Business</th>
+                        <th className="px-4 py-3">Status</th>
+                        <th className="px-4 py-3">Completeness</th>
+                        <th className="px-4 py-3">Contact</th>
+                        <th className="px-4 py-3">Google Account</th>
+                        <th className="px-4 py-3 text-right">Manage</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {filteredLocations.map((loc) => (
+                        <tr key={loc.locationId} className="hover:bg-slate-50/70">
+                          <td className="px-4 py-3">
+                            <p className="font-bold text-slate-900 text-sm">{loc.title}</p>
+                            <p className="text-slate-500 mt-0.5">{loc.primaryCategory || loc.category || "—"}</p>
+                            <p className="text-[11px] text-slate-500 mt-0.5">{loc.formattedAddress || loc.address || "Service-area business"}</p>
+                          </td>
+                          <td className="px-4 py-3">
+                            <GmbStatusBadge status={loc.status} label={loc.statusLabel} />
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className="font-bold text-blue-700">{loc.completenessScore ?? "—"}%</span>
+                          </td>
+                          <td className="px-4 py-3 text-slate-600">
+                            {loc.primaryPhone || loc.phone ? (
+                              <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{loc.primaryPhone || loc.phone}</span>
+                            ) : "—"}
+                            {loc.mapsUrl && (
+                              <a href={loc.mapsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-blue-700 hover:underline mt-0.5">
+                                Maps <ExternalLink className="w-3 h-3" />
+                              </a>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-slate-600">
+                            <p>{loc.googleEmail}</p>
+                            <p className="text-[11px] text-slate-400">{loc.accountRole || "Member"}</p>
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <div className="inline-flex flex-wrap justify-end gap-1.5">
+                              {!loc.verified && (
+                                <button
+                                  type="button"
+                                  onClick={() => openLocationScreen(loc.locationId, "verification")}
+                                  className="px-2.5 py-1 rounded-md bg-amber-50 text-amber-800 border border-amber-200 font-semibold cursor-pointer"
+                                >
+                                  Verify
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => openLocationScreen(loc.locationId, "editor")}
+                                className="px-2.5 py-1 rounded-md border border-slate-200 text-slate-700 font-semibold hover:bg-slate-100 cursor-pointer"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openLocationScreen(loc.locationId, "reviews")}
+                                className="px-2.5 py-1 rounded-md border border-slate-200 text-slate-700 font-semibold hover:bg-slate-100 cursor-pointer"
+                              >
+                                Reviews
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openLocationScreen(loc.locationId, "performance")}
+                                className="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 font-semibold hover:bg-blue-100 cursor-pointer"
+                              >
+                                Stats
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* 4. CREATE BUSINESS PROFILE */}
+          {activeTab === "create" && (
+            <GmbCreateWizard
+              accounts={accounts}
+              officialSetupUrl={officialSetupUrl}
+              officialManageUrl={officialManageUrl}
+              onCreated={() => loadWorkspace(false)}
+              onSwitchTab={setActiveTab}
+            />
+          )}
+
+          {/* 5. VERIFICATION */}
+          {activeTab === "verification" && (
+            <GmbVerificationPanel
+              locations={locations}
+              selectedLocationId={selectedLocationId}
+              onSelectLocation={setSelectedLocationId}
+              officialManageUrl={officialManageUrl}
+              onRefresh={() => loadWorkspace(false)}
+            />
+          )}
+
+          {/* 6. PROFILE EDITOR */}
+          {activeTab === "editor" && (
+            <GmbProfileEditorPanel
+              locations={locations}
+              selectedLocationId={selectedLocationId}
+              onSelectLocation={setSelectedLocationId}
+              onUpdated={() => loadWorkspace(false)}
+            />
+          )}
+
+          {/* 7. POSTS */}
+          {activeTab === "posts" && (
+            <GmbPostsPanel locations={locations} selectedLocationId={selectedLocationId} />
+          )}
+
+          {/* 8. REVIEWS */}
+          {activeTab === "reviews" && (
+            <GmbReviewsPanel locations={locations} selectedLocationId={selectedLocationId} />
+          )}
+
+          {/* 8B. GROWTH SUITE (Local SEO Audit, Google Q&A, Action Links, Bulk Multi-Location Post) */}
+          {activeTab === "growth" && (
+            <GmbGrowthSuite
+              locations={locations}
+              selectedLocationId={selectedLocationId}
+              onSelectLocation={setSelectedLocationId}
+              onNavigateTab={setActiveTab}
+              onRefreshWorkspace={() => loadWorkspace(false)}
+            />
+          )}
+
+          {/* 9. PERFORMANCE */}
+          {activeTab === "performance" && (
+            <GmbPerformancePanel
+              locations={locations}
+              selectedLocationId={selectedLocationId}
+              onSelectLocation={setSelectedLocationId}
+            />
+          )}
+
+          {/* 10. AI ASSISTANT */}
+          {activeTab === "assistant" && (
+            <GmbAssistantPanel
+              locations={locations}
+              selectedLocationId={selectedLocationId}
+              aiProvider={workspace?.aiProvider}
+            />
+          )}
+
+          {/* 11. SYNC LOGS */}
+          {activeTab === "sync" && (
+            <GmbSyncLogsPanel
+              syncJobs={workspace?.syncJobs || []}
+              auditLogs={workspace?.auditLogs || []}
+              onSyncNow={() => handleSyncWorkspace()}
+              onRefresh={() => loadWorkspace(false)}
+            />
+          )}
+
+          {/* 12. SETTINGS */}
+          {activeTab === "settings" && (
+            <GmbSettingsPanel
+              settings={workspace?.settings}
+              accounts={accounts}
+              scopeSeparation={accountsMeta?.scopeSeparation}
+              onSaved={() => loadWorkspace(false)}
+            />
+          )}
+        </>
       )}
 
+      <GmbConfirmModal
+        open={Boolean(disconnectTarget)}
+        title="Disconnect Google Business Account"
+        description={`Disconnect ${disconnectTarget?.email}? Postflyr will clear stored OAuth tokens and revoke upstream authorization when safe, while preserving your location ownership records and audit history so you can reconnect cleanly later.`}
+        confirmLabel="Disconnect Account"
+        danger
+        busy={disconnecting}
+        onCancel={() => setDisconnectTarget(null)}
+        onConfirm={handleConfirmDisconnect}
+      />
     </div>
   );
 }

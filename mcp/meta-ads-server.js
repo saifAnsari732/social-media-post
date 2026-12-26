@@ -25,69 +25,21 @@ const server = new McpServer({
   version: "1.0.0"
 });
 
-// In-Memory & Live Meta Campaigns State
-let activeCampaigns = [
-  {
-    id: "cam_01",
-    name: "Festive Season Retargeting Campaign",
-    platform: "instagram",
-    objective: "Conversions (Sales)",
-    status: "ACTIVE",
-    dailyBudget: 2500,
-    spent: 17500,
-    impressions: 89400,
-    clicks: 4320,
-    ctr: "4.83%",
-    purchases: 210,
-    roas: "4.8x"
-  },
-  {
-    id: "cam_02",
-    name: "Product Launch Video Traffic Ads",
-    platform: "facebook",
-    objective: "Traffic & Clicks",
-    status: "ACTIVE",
-    dailyBudget: 1500,
-    spent: 10500,
-    impressions: 64200,
-    clicks: 3890,
-    ctr: "6.05%",
-    purchases: 95,
-    roas: "3.9x"
-  },
-  {
-    id: "cam_03",
-    name: "Lookalike Audience Lead Generation",
-    platform: "instagram",
-    objective: "Lead Generation",
-    status: "PAUSED",
-    dailyBudget: 1000,
-    spent: 14200,
-    impressions: 51000,
-    clicks: 2100,
-    ctr: "4.11%",
-    purchases: 115,
-    roas: "3.4x"
-  },
-  {
-    id: "cam_04",
-    name: "Brand Awareness & Reach Campaign",
-    platform: "facebook",
-    objective: "Brand Awareness",
-    status: "ACTIVE",
-    dailyBudget: 800,
-    spent: 6050,
-    impressions: 41200,
-    clicks: 2090,
-    ctr: "5.07%",
-    purchases: 60,
-    roas: "4.1x"
-  }
-];
+// In-Memory Meta Campaigns State (populated dynamically via MCP tools or configured env; no fabricated spend/ROAS)
+let activeCampaigns = [];
 
-let adAccounts = [
-  { id: "act_1796071777698019", name: "Kisan Kumar (Primary Meta Ads)", status: "Active", currency: "INR" }
-];
+let adAccounts = process.env.META_ADS_ACCOUNT_ID
+  ? [
+      {
+        id: process.env.META_ADS_ACCOUNT_ID.startsWith("act_")
+          ? process.env.META_ADS_ACCOUNT_ID
+          : `act_${process.env.META_ADS_ACCOUNT_ID}`,
+        name: process.env.META_ADS_ACCOUNT_NAME || "Configured Meta Ad Account",
+        status: "Active",
+        currency: process.env.META_ADS_CURRENCY || "INR"
+      }
+    ]
+  : [];
 
 // ----------------------------------------------------------------------------
 // TOOL 1: List Connected Meta Ad Accounts
@@ -155,11 +107,31 @@ server.tool(
     accountId: z.string().optional().describe("Meta Ad Account ID")
   },
   async ({ accountId }) => {
+    if (activeCampaigns.length === 0) {
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              {
+                adAccountId: accountId || adAccounts[0]?.id || null,
+                summary: null,
+                topPerformer: null,
+                recommendations: [],
+                message: "No campaigns loaded. Link a live Meta Ad Account or create campaigns before running a ROAS audit."
+              },
+              null,
+              2
+            )
+          }
+        ]
+      };
+    }
     const totalSpend = activeCampaigns.reduce((acc, c) => acc + c.spent, 0);
     const totalClicks = activeCampaigns.reduce((acc, c) => acc + c.clicks, 0);
     const totalImpressions = activeCampaigns.reduce((acc, c) => acc + c.impressions, 0);
     const totalPurchases = activeCampaigns.reduce((acc, c) => acc + c.purchases, 0);
-    const blendedCTR = ((totalClicks / totalImpressions) * 100).toFixed(2);
+    const blendedCTR = totalImpressions > 0 ? ((totalClicks / totalImpressions) * 100).toFixed(2) : "0.00";
     const topPerformer = [...activeCampaigns].sort((a, b) => parseFloat(b.roas) - parseFloat(a.roas))[0];
 
     const report = {

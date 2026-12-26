@@ -193,6 +193,7 @@ export default function ContentSafetyPage() {
         </div>
         <input
           type="file"
+          aria-label="Select WAV audio to scan"
           accept=".wav,audio/wav"
           onChange={(event) => setAudio(event.target.files?.[0] || null)}
           className="block w-full text-xs text-[#667085] file:mr-4 file:rounded-xl file:border-0 file:bg-[#EFF6FF] file:px-4 file:py-2 file:text-xs file:font-semibold file:text-[#1D4ED8] hover:file:bg-[#DBEAFE] cursor-pointer"
@@ -371,6 +372,7 @@ export default function ContentSafetyPage() {
 
               {canManage && (
                 <button
+                  type="submit"
                   disabled={saving}
                   className="w-fit rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] px-5 py-2.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
                 >

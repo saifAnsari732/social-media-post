@@ -185,7 +185,7 @@ export default function RevenuePage() {
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-500 uppercase">Starter Tier</span>
-            <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-xs font-bold">₹999/mo</span>
+            <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-xs font-bold">₹2,999/mo</span>
           </div>
           <div className="text-2xl font-black text-slate-900">{starterCount} Subscribers</div>
           <p className="text-[11px] text-slate-400">Basic creators & trial upgrades</p>
@@ -194,7 +194,7 @@ export default function RevenuePage() {
         <div className="bg-white rounded-2xl border border-blue-200 bg-blue-50/20 p-5 shadow-2xs space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-blue-700 uppercase">Growth Tier</span>
-            <span className="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 text-xs font-bold">₹1,999/mo</span>
+            <span className="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 text-xs font-bold">₹4,999/mo</span>
           </div>
           <div className="text-2xl font-black text-indigo-950">{growthCount} Subscribers</div>
           <p className="text-[11px] text-slate-400">Growing agencies & power brands</p>
@@ -203,7 +203,7 @@ export default function RevenuePage() {
         <div className="bg-white rounded-2xl border border-blue-200 bg-blue-50/20 p-5 shadow-2xs space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-blue-700 uppercase">Pro Unlimited Tier</span>
-            <span className="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 text-xs font-bold">₹3,999/mo</span>
+            <span className="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 text-xs font-bold">₹7,999/mo</span>
           </div>
           <div className="text-2xl font-black text-purple-950">{proCount} Subscribers</div>
           <p className="text-[11px] text-slate-400">Enterprise agencies & high-volume</p>

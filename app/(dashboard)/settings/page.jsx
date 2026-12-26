@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import AIProviders from "@/components/settings/AIProviders";
 import {
   Save,
   User,
@@ -163,7 +164,7 @@ export default function SettingsPage() {
   };
 
   const navSections = [
-    { name: "API & AI", icon: Cpu, desc: "Gemini AI Engine key" },
+    { name: "API & AI", icon: Cpu, desc: "AI providers and keys" },
     { name: "Account Profile", icon: User, desc: "Identity & subscription" },
     { name: "Workspace", icon: Building, desc: "Tenant limits & export" },
     { name: "Notifications", icon: Bell, desc: "Alerts & digests" },
@@ -249,56 +250,7 @@ export default function SettingsPage() {
             <ListSkeleton rows={3} />
           ) : (
             <>
-              {activeSection === "API & AI" && (
-                <div className="space-y-6">
-                  <div>
-                    <h2 className="text-[18px] font-semibold text-[#17172E]">
-                      Gemini AI Engine Configuration
-                    </h2>
-                    <p className="text-xs text-[#667085] mt-1">
-                      Configure your Google Gemini API key to power caption generation, hashtag ideas, and auto-reply assistance.
-                    </p>
-                  </div>
-
-                  <div className="space-y-4 max-w-xl">
-                    <div>
-                      <label className="block text-[12px] font-semibold text-[#667085] uppercase tracking-wider mb-2">
-                        Gemini API Key
-                      </label>
-                      <div className="flex flex-col sm:flex-row gap-3">
-                        <div className="relative flex-1">
-                          <input
-                            type={showKey ? "text" : "password"}
-                            placeholder="AIzaSy..."
-                            value={apiKey}
-                            onChange={(e) => setApiKey(e.target.value)}
-                            className="w-full border border-[#DCE4F0] bg-[#F7F8FC] rounded-xl pl-4 pr-10 py-2.5 text-xs text-[#17172E] font-mono focus:outline-none focus:bg-white focus:border-[#1D4ED8]"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowKey((s) => !s)}
-                            aria-label={showKey ? "Hide API key" : "Show API key"}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-[#98A2B3] hover:text-[#17172E] cursor-pointer"
-                          >
-                            {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                          </button>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleSaveSettings({ geminiApiKey: apiKey }, "Gemini API key saved!")}
-                          disabled={saving}
-                          className="bg-[#1D4ED8] hover:bg-[#1E40AF] text-white px-5 py-2.5 rounded-xl font-semibold text-[13px] shadow-xs transition-colors inline-flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer whitespace-nowrap"
-                        >
-                          <Save className="w-4 h-4" /> {saving ? "Saving..." : "Save Key"}
-                        </button>
-                      </div>
-                      <p className="text-[11px] text-[#98A2B3] mt-2">
-                        Stored securely inside your tenant workspace settings in MongoDB.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
+              {activeSection === "API & AI" && <AIProviders/>}
 
               {activeSection === "Account Profile" && (
                 <div className="space-y-6">

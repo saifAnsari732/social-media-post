@@ -1,6 +1,8 @@
 "use client";
 
 import ContentSafetyScanner from "./ContentSafetyScanner";
+import CaptionRevision from "@/components/marketing/CaptionRevision";
+import CreativeBrief from "@/components/marketing/CreativeBrief";
 import { isActiveSocialPlatform } from "@/lib/socialPlatforms.mjs";
 
 import { useEffect, useRef, useState } from "react";
@@ -136,6 +138,7 @@ export default function PublisherPage() {
   const [selectedIds, setSelectedIds] = useState([]);
   const [file, setFile] = useState(null);
   const [filePreview, setFilePreview] = useState(null);
+  const [attachedMediaType, setAttachedMediaType] = useState(null);
   const mediaUploadSequence = useRef(0);
   const mediaSource = useRef(null);
   mediaSource.current = { file,url:filePreview };
@@ -148,6 +151,8 @@ export default function PublisherPage() {
   const [description, setDescription] = useState("");
   const [tags, setTags] = useState("");
   const [topic, setTopic] = useState("");
+  const [creativeBrief, setCreativeBrief] = useState({});
+  const [aiImage, setAiImage] = useState(null);
   const [selectedTone, setSelectedTone] = useState("viral"); // 'viral' | 'professional' | 'story' | 'promo' | 'educational'
   const [generating, setGenerating] = useState(false);
   const [posting, setPosting] = useState(false);
@@ -175,6 +180,14 @@ export default function PublisherPage() {
   const [instagramPlacement, setInstagramPlacement] = useState("reels"); // 'reels' | 'feed' | 'stories'
   const [instagramShareToFeed, setInstagramShareToFeed] = useState(true);
   const [facebookPlacement, setFacebookPlacement] = useState("reels_video"); // 'reels_video' | 'feed'
+  const [gmbLocations, setGmbLocations] = useState([]);
+  const [gmbLocationId, setGmbLocationId] = useState("");
+  const [gmbTopicType, setGmbTopicType] = useState("STANDARD"); // 'STANDARD' | 'EVENT' | 'OFFER'
+  const [gmbCtaType, setGmbCtaType] = useState("");
+  const [gmbCtaUrl, setGmbCtaUrl] = useState("");
+  const [gmbEventStartDate, setGmbEventStartDate] = useState("");
+  const [gmbEventEndDate, setGmbEventEndDate] = useState("");
+  const [gmbCouponCode, setGmbCouponCode] = useState("");
   const [showChannelOptimization, setShowChannelOptimization] = useState(false); // Collapsed by default as requested
   const [videoDimensions, setVideoDimensions] = useState(null); // { width, height, duration, isVertical, isShortsCompatible }
   const [previewTab, setPreviewTab] = useState("instagram");
@@ -182,10 +195,10 @@ export default function PublisherPage() {
   const [previewMedia, setPreviewMedia] = useState(null);
   const [showCopyrightModal, setShowCopyrightModal] = useState(false);
   const [showAudioGuideModal, setShowAudioGuideModal] = useState(false);
-  const [ownerBusiness, setOwnerBusiness] = useState("Kisan Groups");
-  const [ownerWhatsapp, setOwnerWhatsapp] = useState("63900 59995");
-  const [ownerEmail, setOwnerEmail] = useState("info@kisangroups.in");
-  const [ownerWebsite, setOwnerWebsite] = useState("www.kisangroups.in");
+  const [ownerBusiness, setOwnerBusiness] = useState("");
+  const [ownerWhatsapp, setOwnerWhatsapp] = useState("");
+  const [ownerEmail, setOwnerEmail] = useState("");
+  const [ownerWebsite, setOwnerWebsite] = useState("");
   const [customDisclaimerText, setCustomDisclaimerText] = useState("");
   const [isDisclaimerTextCustomized, setIsDisclaimerTextCustomized] = useState(false);
   const [copyrightTab, setCopyrightTab] = useState("form");
@@ -198,6 +211,7 @@ export default function PublisherPage() {
   const router = useRouter();
 
   const isVideo = Boolean(
+    attachedMediaType === "video" ||
     file?.type?.startsWith("video/") || 
     file?.name?.match(/\.(mp4|mov|webm|avi|m4v|mkv|3gp)$/i) ||
     filePreview?.startsWith("data:video") ||
@@ -222,7 +236,14 @@ export default function PublisherPage() {
     setUser(activeUser);
     const idea = new URLSearchParams(window.location.search).get("idea");
     const date = new URLSearchParams(window.location.search).get("date");
-    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date))) {
+    const at = new URLSearchParams(window.location.search).get("at");
+    const suggested = at ? new Date(at) : null;
+    if (suggested && Number.isFinite(+suggested) && +suggested > Date.now()) {
+      const local = new Date(+suggested - suggested.getTimezoneOffset() * 60000).toISOString();
+      setScheduleDate(local.slice(0, 10));
+      setScheduleTime(local.slice(11, 16));
+      setPublishMode("schedule");
+    } else if (date && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date))) {
       setScheduleDate(date);
       setPublishMode("schedule");
     }
@@ -264,6 +285,29 @@ export default function PublisherPage() {
       }
     } catch (e) {}
 
+    const template = sessionStorage.getItem("postflyr_template_handoff");
+    if (template) {
+      sessionStorage.removeItem("postflyr_template_handoff");
+      try {
+        const item = JSON.parse(template);
+        if (typeof item.description === "string") {
+          setTitle(typeof item.title === "string" ? item.title.slice(0, 160) : "");
+          setDescription(item.description.slice(0, 4000));
+          setPublishMode("draft");
+        }
+      } catch {}
+    }
+    const handoff = sessionStorage.getItem("postflyr_media_handoff");
+    if (handoff) {
+      sessionStorage.removeItem("postflyr_media_handoff");
+      try {
+        const media = JSON.parse(handoff);
+        if (typeof media.mediaUrl === "string" && /^https:\/\//i.test(media.mediaUrl)) {
+          setTitle(media.title || ""); setDescription(media.description || "");
+          setFilePreview(media.mediaUrl); setAttachedMediaType(media.mediaType === "video" ? "video" : "image");
+        }
+      } catch {}
+    }
     const storedEdit = localStorage.getItem("edit_post");
     if (storedEdit) {
       try {
@@ -284,10 +328,12 @@ export default function PublisherPage() {
         headers: { "x-user-id": targetUserId },
         cache: "no-store"
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Failed to load recent posts");
       setRecentPosts(data.posts || []);
     } catch (err) {
       console.error(err);
+      toast.error(err?.message || "Failed to load recent posts");
     } finally {
       setLoadingPosts(false);
     }
@@ -297,6 +343,7 @@ export default function PublisherPage() {
     mediaUploadSequence.current++;
     setUploadingMedia(false);
     setEditingPost(post);
+    setAttachedMediaType(post.mediaType || null);
     setTitle(post.title || "");
     setCampaignName(post.campaignName || "");
     setDescription(post.description || "");
@@ -393,6 +440,7 @@ export default function PublisherPage() {
       toast.error(err?.message || "Error publishing draft");
     } finally {
       setPosting(false);
+      setProcessingAction("");
     }
   }
 
@@ -401,7 +449,8 @@ export default function PublisherPage() {
       const res = await fetch("/api/accounts", {
         headers: { "x-user-id": userId }
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Failed to load connected channels");
       if (data.accounts && data.accounts.length > 0) {
         setAccounts(data.accounts);
         setSelectedIds(data.accounts.map(a => a._id));
@@ -412,6 +461,7 @@ export default function PublisherPage() {
     } catch (e) {
       setAccounts([]);
       setSelectedIds([]);
+      toast.error(e?.message || "Failed to load connected channels");
     }
   }
 
@@ -449,10 +499,16 @@ export default function PublisherPage() {
     return formatImageKitUrl(uploaded.url,video);
   }
 
-  async function handleFileChange(e) {
-    const next = e.target.files?.[0];
+  const [isDraggingMedia, setIsDraggingMedia] = useState(false);
+
+  async function processSelectedFile(next) {
     if (!next) return;
+    if (!next.type?.startsWith("image/") && !next.type?.startsWith("video/") && !/\.(mp4|mov|webm|avi|m4v|mkv|3gp|png|jpe?g|webp|gif)$/i.test(next.name || "")) {
+      toast.error("Please select a valid image or video file (PNG, JPG, WebP, MP4, MOV).");
+      return;
+    }
     const sequence = ++mediaUploadSequence.current;
+    setAttachedMediaType(null);
     setFile(next);
     setFilePreview(URL.createObjectURL(next));
     setUploadingMedia(true);
@@ -469,6 +525,19 @@ export default function PublisherPage() {
     }
   }
 
+  async function handleFileChange(e) {
+    const next = e.target.files?.[0];
+    await processSelectedFile(next);
+  }
+
+  async function handleFileDrop(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDraggingMedia(false);
+    const next = e.dataTransfer?.files?.[0];
+    await processSelectedFile(next);
+  }
+
   async function replaceScannedImage(next,expected) {
     const isSameImage = () => mediaSource.current.file === expected.file && mediaSource.current.url === expected.source;
     if (!isSameImage() || uploadingMedia || posting) throw new Error("The attachment changed. Run a new scan.");
@@ -478,7 +547,8 @@ export default function PublisherPage() {
     try {
       const url = await uploadComposerFile(next);
       if (mediaUploadSequence.current !== sequence || !isSameImage()) throw new Error("The attachment changed before the new image was ready.");
-      setFile(next);
+      setAttachedMediaType(null);
+    setFile(next);
       setFilePreview(url);
       toast.success("Revised image uploaded. Running a fresh scan.");
     } finally {
@@ -487,6 +557,7 @@ export default function PublisherPage() {
   }
 
   function removeFile() {
+    setAttachedMediaType(null);
     mediaUploadSequence.current++;
     setUploadingMedia(false);
     setFile(null);
@@ -574,20 +645,17 @@ export default function PublisherPage() {
           tone: selectedTone
         })
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
-      if (data && data.enhancedPrompt) {
+      if (res.ok && data?.enhancedPrompt) {
         setTopic(data.enhancedPrompt);
         setEnhanceCount(c => c + 1);
-        toast.success("✨ Prompt enhanced with viral angle! Add more keywords or click Generate AI.");
+        toast.success("Prompt enhanced! Review or click Generate AI.");
         return;
       }
-      throw new Error("Fallback required");
+      toast.error(data?.error || "Prompt enhancement is unavailable right now.");
     } catch (err) {
-      const enhanced = smartEnhanceKeywords(rawInput, selectedTone, enhanceCount);
-      setTopic(enhanced);
-      setEnhanceCount(c => c + 1);
-      toast.success("✨ Prompt enhanced! Add more keywords or click Generate AI.");
+      toast.error(err?.message || "Failed to enhance prompt.");
     } finally {
       setEnhancingPrompt(false);
     }
@@ -599,6 +667,7 @@ export default function PublisherPage() {
     const promptToUse = customTopic || topic || title || "High Growth Social Strategy";
     const lengthToUse = overrideLength || selectedLength;
     const hashtagCountToUse = overrideHashtags || selectedHashtagCount;
+    if ((title || description || tags) && !window.confirm("Replace existing content with generated text?")) return;
 
     setGenerating(true);
     try {
@@ -608,88 +677,39 @@ export default function PublisherPage() {
         body: JSON.stringify({
           topic: promptToUse,
           platform: previewTab,
+          brief: creativeBrief,
+          image: aiImage,
+          tone: selectedTone,
           length: lengthToUse,
           hashtagCount: hashtagCountToUse
         })
       });
-      const data = await res.json();
-      
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data?.error) {
+        throw new Error(data?.error || `AI content generation failed (HTTP ${res.status})`);
+      }
+
       let gotData = false;
-      if (data && !data.error) {
-        if (data.title && overrideType !== "description" && overrideType !== "hashtags") {
-          setTitle(data.title);
-          gotData = true;
-        }
-        if (data.description && overrideType !== "title" && overrideType !== "hashtags") {
-          setDescription(data.description);
-          gotData = true;
-        }
-        if (data.hashtags && Array.isArray(data.hashtags) && data.hashtags.length > 0 && overrideType !== "title" && overrideType !== "description") {
-          setTags(data.hashtags.map(t => t.replace(/^#/, '')).join(", "));
-          gotData = true;
-        }
+      if (data.title && overrideType !== "description" && overrideType !== "hashtags") {
+        setTitle(data.title);
+        gotData = true;
+      }
+      if (data.description && overrideType !== "title" && overrideType !== "hashtags") {
+        setDescription(data.description);
+        gotData = true;
+      }
+      if (data.hashtags && Array.isArray(data.hashtags) && data.hashtags.length > 0 && overrideType !== "title" && overrideType !== "description") {
+        setTags(data.hashtags.map(t => t.replace(/^#/, '')).join(", "));
+        gotData = true;
       }
 
       if (!gotData) {
-        throw new Error("Generation fallback required");
+        throw new Error("AI returned an empty response. Please try again.");
       }
 
       toast.success("AI text generated successfully!");
     } catch (err) {
-      console.log("Using smart concept fallback generation:", err);
-      const cleanPrompt = (promptToUse || "Social Media Strategy").trim();
-      const lower = cleanPrompt.toLowerCase();
-
-      let genTitle = "Transform Your Brand Reach with Next-Generation Social Automation";
-      let genDesc = "";
-
-      if (lower.includes("promosinal") || lower.includes("promo") || lower.includes("product") || lower.includes("application") || lower.includes("app") || lower.includes("video")) {
-        genTitle = "Transform Your Brand Reach with Next-Generation Social Automation";
-        if (lengthToUse === "short") {
-          genDesc = 
-            `Discover how our advanced publishing platform streamlines multi-channel distribution and automates content workflows.\n\n` +
-            `Key Takeaways:\n` +
-            `• Automated multi-channel post scheduling\n` +
-            `• Real-time channel preview rendering\n` +
-            `• High-converting AI caption and hashtag engine`;
-        } else {
-          genDesc = 
-            `Elevate your brand presence with a modern social media management application built for digital creators and growth teams.\n\n` +
-            `Core Strategic Features:\n` +
-            `• Multi-Channel Automation: Draft, schedule, and publish content across Instagram, Facebook, YouTube, LinkedIn, and Twitter simultaneously.\n` +
-            `• AI-Powered Content Engine: Instantly generate optimized headlines, structured captions, and targeted viral hashtags.\n` +
-            `• High-Speed Media CDN: Upload and stream image and video assets seamlessly via integrated ImageKit hosting.\n` +
-            `• Performance Intelligence: Track engagement metrics and optimize publishing schedules for maximum reach.\n\n` +
-            `Implement these tools today to scale your online presence efficiently. Share your feedback in the comments below.`;
-        }
-      } else {
-        const formattedTopic = cleanPrompt.replace(/(^\w|\s\w)/g, m => m.toUpperCase());
-        genTitle = `Mastering ${formattedTopic}: Comprehensive Growth Framework`;
-        genDesc = 
-          `Building a strong digital presence with ${formattedTopic} requires a structured approach to content, engagement, and audience retention.\n\n` +
-          `Key Strategic Pillars:\n` +
-          `• Hook Audience Retention: Capture viewer attention in the first 3 seconds with compelling headlines and value offers.\n` +
-          `• Structured Content Delivery: Format your captions with clear bullet points, actionable advice, and strong calls to action.\n` +
-          `• Multi-Channel Consistency: Distribute high-resolution media across all active social platforms systematically.\n\n` +
-          `Apply these steps to build lasting brand authority. What is your primary objective with ${formattedTopic}? Join the discussion below.`;
-      }
-
-      if (overrideType !== "description" && overrideType !== "hashtags") {
-        setTitle(genTitle);
-      }
-      if (overrideType !== "title" && overrideType !== "hashtags") {
-        setDescription(genDesc);
-      }
-      if (overrideType !== "title" && overrideType !== "description") {
-        const fallbackTags = [
-          "contentcreator", "socialgrowth", "aiautomation", "viralcontent", 
-          "marketingtips", "leadgeneration", "businessgrowth", "instagramtips", 
-          "reelsviral", "contentstrategy", "digitalcreator", "onlinebusiness", 
-          "branding101", "growthhacks", "audiencebuilding"
-        ].slice(0, hashtagCountToUse || 15);
-        setTags(fallbackTags.join(", "));
-      }
-      toast.success("AI text generated successfully!");
+      toast.error(err?.message || "AI content generation is unavailable right now.");
     } finally {
       setGenerating(false);
     }
@@ -733,7 +753,7 @@ export default function PublisherPage() {
     ];
     const randomHook = hooks[Math.floor(Math.random() * hooks.length)];
     setDescription(prev => prev ? `${randomHook}\n\n${prev}` : randomHook);
-    toast.success("Added viral hook!");
+    toast.success("Added opening hook!");
   }
 
   function handleAddCTA() {
@@ -744,7 +764,7 @@ export default function PublisherPage() {
     ];
     const randomCTA = ctas[Math.floor(Math.random() * ctas.length)];
     setDescription(prev => `${prev.trim()}${randomCTA}`);
-    toast.success("Added high-converting CTA!");
+    toast.success("Added call to action!");
   }
 
   function handleAddBullets() {
@@ -886,10 +906,10 @@ This content is:
 ✓ Properly Attributed
 ✓ Legally Compliant
 
-BUSINESS: ${bName || "Kisan Groups"}
-📞 WhatsApp: ${wApp || "63900 59995"}
-📧 Email: ${em || "info@kisangroups.in"}
-🌐 Website: ${web || "www.kisangroups.in"}
+BUSINESS: ${bName || "[Your Business Name]"}
+📞 WhatsApp: ${wApp || "[Your WhatsApp]"}
+📧 Email: ${em || "[Your Email]"}
+🌐 Website: ${web || "[Your Website]"}
 
 All rights belong to their respective owners.
 #OriginalContent #CopyrightFree #FairUse`;
@@ -962,7 +982,7 @@ All rights belong to their respective owners.
 To: YouTube Copyright Operations & Content ID Rights Holder
 Video Title: ${title || "Original Video Production"}
 Channel / Creator: ${ownerBusiness || "Content Creator"}
-Contact: ${ownerEmail || "info@kisangroups.in"} | WhatsApp: ${ownerWhatsapp || "63900 59995"}
+Contact: ${ownerEmail || "[Your Email]"} | WhatsApp: ${ownerWhatsapp || "[Your WhatsApp]"}
 
 1. FAIR USE DOCTRINE & TRANSFORMATIVE PURPOSE:
 This video constitutes a transformative work protected under Section 107 of the U.S. Copyright Act of 1976. Any audio or video material referenced is used strictly for commentary, criticism, news reporting, educational, or transformative analysis. The video adds significant original creative commentary, narration, and visual modification.
@@ -985,7 +1005,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
 To: Meta Rights Operations / Audio Rights Holder
 Post / Reel Title: ${title || "Original Creative Reel"}
 Page / Account: ${ownerBusiness || "Creator"}
-Contact: ${ownerEmail || "info@kisangroups.in"}
+Contact: ${ownerEmail || "[Your Email]"}
 
 APPEAL BASIS: Original Audio & Transformative Creation
 1. The audio / video in this post was created for transformative educational, commentary, or original promotional purposes in accordance with Meta's Community Guidelines and Creator Terms.
@@ -1122,7 +1142,27 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
             youtubeCategory,
             instagramPlacement,
             instagramShareToFeed: Boolean(instagramShareToFeed),
-            facebookPlacement
+            facebookPlacement,
+            ...(hasGmbSelected
+              ? {
+                  gmbOptions: {
+                    locationId: gmbLocationId || undefined,
+                    topicType: gmbTopicType,
+                    ...(gmbCtaType
+                      ? { callToAction: gmbCtaType === "CALL" ? { actionType: "CALL" } : { actionType: gmbCtaType, url: gmbCtaUrl } }
+                      : {}),
+                    ...((gmbTopicType === "EVENT" || gmbTopicType === "OFFER") && gmbEventStartDate
+                      ? {
+                          event: {
+                            title: (title || "Local Business Update").slice(0, 58),
+                            schedule: { startDate: gmbEventStartDate, endDate: gmbEventEndDate || gmbEventStartDate }
+                          }
+                        }
+                      : {}),
+                    ...(gmbTopicType === "OFFER" && gmbCouponCode ? { offer: { couponCode: gmbCouponCode } } : {})
+                  }
+                }
+              : {})
           })
         });
       } else {
@@ -1146,6 +1186,27 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
         form.append("instagramPlacement", instagramPlacement);
         form.append("instagramShareToFeed", String(instagramShareToFeed));
         form.append("facebookPlacement", facebookPlacement);
+        if (hasGmbSelected) {
+          form.append(
+            "gmbOptions",
+            JSON.stringify({
+              locationId: gmbLocationId || undefined,
+              topicType: gmbTopicType,
+              ...(gmbCtaType
+                ? { callToAction: gmbCtaType === "CALL" ? { actionType: "CALL" } : { actionType: gmbCtaType, url: gmbCtaUrl } }
+                : {}),
+              ...((gmbTopicType === "EVENT" || gmbTopicType === "OFFER") && gmbEventStartDate
+                ? {
+                    event: {
+                      title: (title || "Local Business Update").slice(0, 58),
+                      schedule: { startDate: gmbEventStartDate, endDate: gmbEventEndDate || gmbEventStartDate }
+                    }
+                  }
+                : {}),
+              ...(gmbTopicType === "OFFER" && gmbCouponCode ? { offer: { couponCode: gmbCouponCode } } : {})
+            })
+          );
+        }
 
         const formHeaders = { "x-user-id": activeUserId || "" };
         if (effectiveMode === "now") {
@@ -1239,8 +1300,8 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
         setResults(finalResults);
         setPublishProgress(prev => ({ ...prev, isFinished: true, remaining: 0 }));
 
-        if (isAbortedByUser || isPublishCancelled) {
-          toast.info("🛑 Publishing was canceled. Completed channels saved.");
+        if (isAbortedByUser) {
+          toast("Publishing was canceled. Completed channels saved.");
         } else if (finalStatus === "Awaiting confirmation") toast("Submitted. Waiting for platform confirmation.");
         else if (finalStatus === "Published") toast.success("Post published to all selected channels.");
         else if (finalStatus === "Partial" || finalStatus === "Failed") toast.error("Publishing failed on one or more channels. Check the post details.");
@@ -1290,7 +1351,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
       await fetchRecentPosts(activeUserId);
     } catch (err) {
       if (err?.name === "AbortError") {
-        toast.info("🛑 Publishing aborted by user.");
+        toast("Publishing aborted by user.");
       } else {
         toast.error(err?.message || "Failed to publish or save post.");
       }
@@ -1331,6 +1392,22 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
   const hasYouTubeSelected = accounts.some(a => selectedIds.includes(a._id) && a.platform === "youtube");
   const hasInstagramSelected = accounts.some(a => selectedIds.includes(a._id) && a.platform === "instagram");
   const hasFacebookSelected = accounts.some(a => selectedIds.includes(a._id) && a.platform === "facebook");
+  const hasGmbSelected = accounts.some(a => selectedIds.includes(a._id) && a.platform === "gmb");
+
+  useEffect(() => {
+    if (!hasGmbSelected || gmbLocations.length > 0) return;
+    fetch("/api/gmb/accounts", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.locations)) {
+          setGmbLocations(data.locations);
+          if (!gmbLocationId && data.locations[0]?.locationId) {
+            setGmbLocationId(data.locations[0].locationId);
+          }
+        }
+      })
+      .catch(() => {});
+  }, [hasGmbSelected, gmbLocations.length, gmbLocationId]);
 
   return (
     <div className="space-y-7 max-w-[1600px] w-full mx-auto px-3 sm:px-6 lg:px-8 font-sans">
@@ -1354,6 +1431,8 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
               setDescription("");
               setTags("");
               setTopic("");
+              setCreativeBrief({});
+              setAiImage(null);
               setYoutubeFormat("auto");
               setYoutubePrivacy("public");
               setYoutubeMadeForKids(false);
@@ -1432,6 +1511,12 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
           </div>
 
           {/* Studio Content Engine Box with Configurable Controls & Tone Selector */}
+          <CreativeBrief value={creativeBrief} onChange={setCreativeBrief} image={aiImage} onImageChange={setAiImage}/>
+          <CaptionRevision values={{ title, description, tags }} onApply={(field, value) => {
+            if (field === "title") setTitle(value);
+            if (field === "description") setDescription(value);
+            if (field === "tags") setTags(value);
+          }}/>
           <div className="p-4 sm:p-5 rounded-2xl bg-[#F7F8FC] border border-[#E9EAF3] space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-bold text-[#17172E]">
@@ -1447,7 +1532,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
               <div className="relative flex-1 min-w-[200px]">
                 <input
                   type="text"
-                  placeholder="Enter raw idea, keywords or topic (e.g. Kisan fertilizer offers, Organic growth hack)..."
+                  aria-label="Raw content idea" placeholder="Enter raw idea, keywords or topic (e.g. Kisan fertilizer offers, Organic growth hack)..."
                   value={topic}
                   onChange={e => setTopic(e.target.value)}
                   onKeyDown={e => e.key === "Enter" && handleGenerate()}
@@ -1494,49 +1579,77 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
             </div>
 
 
-            {/* Configurable Generation Options (Length & Hashtags) */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-blue-200/80">
+            {/* Configurable Generation Options (Tone, Length & Hashtags) */}
+            <div className="space-y-2.5 pt-2.5 border-t border-slate-200/80">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-bold text-indigo-950">Length:</span>
+                <span className="text-[11px] font-bold text-slate-800">Tone:</span>
                 <div className="flex flex-wrap items-center gap-1">
                   {[
-                    { id: "short", label: "Punchy (50w)" },
-                    { id: "medium", label: "Standard (100w)" },
-                    { id: "long", label: "Detailed (300+w)" },
-                  ].map(l => (
+                    { id: "professional", label: "Professional" },
+                    { id: "viral", label: "Engaging" },
+                    { id: "story", label: "Casual / Story" },
+                    { id: "promo", label: "Promotional" },
+                    { id: "educational", label: "Educational" }
+                  ].map(t => (
                     <button
-                      key={l.id}
+                      key={t.id}
                       type="button"
-                      onClick={() => setSelectedLength(l.id)}
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all cursor-pointer whitespace-nowrap ${
-                        selectedLength === l.id
+                      onClick={() => setSelectedTone(t.id)}
+                      className={`px-2.5 py-1 rounded-lg text-[10.5px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                        selectedTone === t.id
                           ? "bg-blue-700 text-white shadow-2xs"
                           : "bg-white text-slate-700 hover:bg-blue-50 border border-slate-200"
                       }`}
                     >
-                      {l.label}
+                      {t.label}
                     </button>
                   ))}
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] font-bold text-indigo-950">Tags:</span>
-                <div className="flex items-center gap-1">
-                  {[5, 15, 25, 30].map(cnt => (
-                    <button
-                      key={cnt}
-                      type="button"
-                      onClick={() => setSelectedHashtagCount(cnt)}
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all cursor-pointer ${
-                        selectedHashtagCount === cnt
-                          ? "bg-blue-700 text-white shadow-2xs"
-                          : "bg-white text-slate-700 hover:bg-blue-50 border border-slate-200"
-                      }`}
-                    >
-                      {cnt}
-                    </button>
-                  ))}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-bold text-slate-800">Length:</span>
+                  <div className="flex flex-wrap items-center gap-1">
+                    {[
+                      { id: "short", label: "Short (50w)" },
+                      { id: "medium", label: "Medium (100w)" },
+                      { id: "long", label: "Detailed (300w)" },
+                    ].map(l => (
+                      <button
+                        key={l.id}
+                        type="button"
+                        onClick={() => setSelectedLength(l.id)}
+                        className={`px-2 py-0.5 rounded-md text-[10.5px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                          selectedLength === l.id
+                            ? "bg-blue-700 text-white shadow-2xs"
+                            : "bg-white text-slate-700 hover:bg-blue-50 border border-slate-200"
+                        }`}
+                      >
+                        {l.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-bold text-slate-800">Hashtags:</span>
+                  <div className="flex items-center gap-1">
+                    {[5, 15, 25, 30].map(cnt => (
+                      <button
+                        key={cnt}
+                        type="button"
+                        onClick={() => setSelectedHashtagCount(cnt)}
+                        className={`px-2 py-0.5 rounded-md text-[10.5px] font-semibold transition-all cursor-pointer ${
+                          selectedHashtagCount === cnt
+                            ? "bg-blue-700 text-white shadow-2xs"
+                            : "bg-white text-slate-700 hover:bg-blue-50 border border-slate-200"
+                        }`}
+                      >
+                        {cnt}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
@@ -1555,6 +1668,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                 <button
                   type="button"
                   onClick={removeFile}
+                  aria-label="Remove attached media"
                   className="text-[11px] font-bold text-rose-600 hover:text-rose-700 flex items-center gap-1 cursor-pointer"
                 >
                   <Trash2 className="w-3 h-3" /> Remove File
@@ -1625,26 +1739,36 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
             ) : (
               <div
                 onClick={() => fileInputRef.current?.click()}
-                className="border-2 border-dashed border-slate-300 hover:border-blue-700 rounded-2xl p-6 sm:p-7 text-center bg-slate-50/50 hover:bg-blue-50/30 transition-all cursor-pointer space-y-2 group"
+                onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); setIsDraggingMedia(true); }}
+                onDragLeave={(e) => { e.preventDefault(); e.stopPropagation(); setIsDraggingMedia(false); }}
+                onDrop={handleFileDrop}
+                className={`border-2 border-dashed rounded-2xl p-6 sm:p-7 text-center transition-all cursor-pointer space-y-2 group ${
+                  isDraggingMedia
+                    ? "border-blue-700 bg-blue-50/70 ring-4 ring-blue-100"
+                    : "border-slate-300 hover:border-blue-700 bg-slate-50/50 hover:bg-blue-50/30"
+                }`}
               >
-                <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
+                <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center mx-auto group-hover:scale-105 transition-transform">
                   <UploadCloud className="w-6 h-6 stroke-[2]" />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-slate-900">Click or drag & drop media here</p>
+                  <p className="text-xs font-bold text-slate-900">
+                    {isDraggingMedia ? "Drop media file to upload" : "Click or drag & drop media here"}
+                  </p>
                   <p className="text-[11px] text-slate-500 font-normal mt-0.5">
-                    Supports MP4, MOV, PNG, JPG (Hosted live via ImageKit CDN)
+                    Supports MP4, MOV, PNG, JPG, WebP (Hosted via ImageKit CDN)
                   </p>
                 </div>
                 <button
                   type="button"
-                  className="px-3.5 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-800 text-xs font-bold shadow-2xs group-hover:border-blue-200 cursor-pointer"
+                  onClick={e => { e.stopPropagation(); fileInputRef.current?.click(); }}
+                  className="px-3.5 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-800 text-xs font-bold shadow-2xs group-hover:border-blue-300 cursor-pointer"
                 >
-                  Browse Computer
+                  Browse Files
                 </button>
               </div>
             )}
-            <input
+            <input aria-label="Attach photo or video"
               ref={fileInputRef}
               type="file"
               accept="image/*,video/*"
@@ -1672,45 +1796,31 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
             </div>
             <input
               type="text"
-              placeholder="Enter an engaging headline or video title..."
+              aria-label="Post title or video headline" placeholder="Enter an engaging headline or video title..."
               value={title}
               onChange={e => setTitle(e.target.value)}
               className="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:border-blue-700 focus:ring-4 focus:ring-indigo-100 transition-all shadow-2xs placeholder:text-slate-400"
             />
           </div>
 
-          {/* Caption & Content Studio with Rich Quick-Formatting Bar */}
-          <label className="block text-xs font-semibold text-slate-800">Campaign (optional)
-            <input value={campaignName} maxLength={120} onChange={e=>setCampaignName(e.target.value)}
-              placeholder="Group related posts in your calendar" className="mt-1 block h-11 w-full rounded-xl border px-3 text-sm"/>
-          </label>
+          {/* Campaign Tag (optional) */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+              <span>Campaign</span>
+              <span className="text-[10px] text-slate-400 font-normal">(optional — groups posts on calendar)</span>
+            </label>
+            <input
+              value={campaignName}
+              maxLength={120}
+              onChange={(e) => setCampaignName(e.target.value)}
+              aria-label="Campaign name" placeholder="e.g. Q1 Product Launch, Holiday Offer"
+              className="w-full h-10 px-3.5 rounded-xl border border-slate-300 bg-white text-xs font-medium text-slate-900 focus:outline-none focus:border-blue-700 focus:ring-4 focus:ring-blue-100 transition-all shadow-2xs placeholder:text-slate-400"
+            />
+          </div>
+
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <label className="text-xs font-bold text-slate-900">Caption & Content Studio</label>
-                {/* HIGH VISIBILITY FREE COPYRIGHT BUTTON */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!isDisclaimerTextCustomized) {
-                      setCustomDisclaimerText(generateCopyrightText());
-                    }
-                    setShowCopyrightModal(true);
-                  }}
-                  className="relative group overflow-hidden px-3 py-1 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-500 hover:to-teal-500 text-white text-[11px] font-black shadow-md hover:shadow-lg shadow-emerald-600/30 border border-emerald-400/40 flex items-center gap-1.5 cursor-pointer transition-all active:scale-95 animate-pulse hover:animate-none"
-                  title="Click to edit owner details and add Free Copyright & Fair Use declaration"
-                >
-                  <span className="flex h-2 w-2 relative">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-90"></span>
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
-                  </span>
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-100" />
-                  <span>🛡️ Free Copyright Notice</span>
-                  <span className="text-[9.5px] bg-emerald-950/40 px-1.5 py-0.5 rounded text-emerald-200 border border-emerald-400/30 font-bold">
-                    Edit & Add
-                  </span>
-                </button>
-              </div>
+              <label className="text-xs font-bold text-slate-900">Caption &amp; Content Studio</label>
 
               <div className="flex items-center gap-1.5 text-[10.5px] font-bold">
                 <span className={`px-2 py-0.5 rounded border ${descCharCount > 2200 ? "bg-rose-100 text-rose-700 border-rose-300 font-extrabold" : "bg-slate-100 text-slate-600 border-slate-200"}`}>
@@ -1747,11 +1857,11 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                     }
                     setShowCopyrightModal(true);
                   }}
-                  className="px-2 py-1 rounded-md bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[10.5px] font-bold text-emerald-800 shadow-2xs flex items-center gap-1 cursor-pointer transition-all"
-                  title="Edit & Insert Free Copyright & Fair Use Notice"
+                  className="px-2 py-1 rounded-md bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-200 text-[10.5px] font-semibold text-slate-700 hover:text-blue-700 shadow-2xs flex items-center gap-1 cursor-pointer transition-all"
+                  title="Edit & insert Copyright & Fair Use declaration"
                 >
-                  <ShieldCheck className="w-3 h-3 text-emerald-600" />
-                  <span>🛡️ Free Copyright</span>
+                  <ShieldCheck className="w-3 h-3 text-blue-700" />
+                  <span>Copyright Notice</span>
                 </button>
                 <button
                   type="button"
@@ -1791,7 +1901,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
 
             <textarea
               rows={8}
-              placeholder="Write your post caption, hook, insights, bullet points, and call to action..."
+              aria-label="Post caption" placeholder="Write your post caption, hook, insights, bullet points, and call to action..."
               value={description}
               onChange={e => setDescription(e.target.value)}
               className="w-full p-3.5 rounded-b-xl border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:border-blue-700 focus:ring-4 focus:ring-indigo-100 transition-all shadow-2xs placeholder:text-slate-400 resize-none leading-relaxed"
@@ -1811,7 +1921,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
             </div>
             <input
               type="text"
-              placeholder="e.g. socialgrowth, contentcreator, viralpost, marketingtips"
+              aria-label="Post hashtags" placeholder="e.g. socialgrowth, contentcreator, viralpost, marketingtips"
               value={tags}
               onChange={e => setTags(e.target.value)}
               className="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:border-blue-700 focus:ring-4 focus:ring-indigo-100 transition-all shadow-2xs placeholder:text-slate-400"
@@ -1873,7 +1983,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
               {/* Inline Create New Group Form */}
               {showCreateGroupInput && (
                 <div className="flex items-center gap-1.5 p-2 rounded-xl bg-white border border-blue-200 shadow-2xs animate-in fade-in duration-200">
-                  <input
+                  <input aria-label="Hashtag group name"
                     type="text"
                     placeholder="Enter group name (e.g. Products, Viral Shorts, Tech)..."
                     value={newGroupNameInput}
@@ -1892,6 +2002,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                   <button
                     type="button"
                     onClick={() => setShowCreateGroupInput(false)}
+                    aria-label="Cancel creating hashtag group"
                     className="p-1 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
                   >
                     <X className="w-4 h-4" />
@@ -1902,7 +2013,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
               {/* Inline Add Tag to Current Group Form */}
               {showAddTagInput && activeHashtagGroup && (
                 <div className="flex items-center gap-1.5 p-2 rounded-xl bg-white border border-blue-200 shadow-2xs animate-in fade-in duration-200">
-                  <input
+                  <input aria-label="New hashtag"
                     type="text"
                     placeholder={`Enter tag to add into "${activeHashtagGroup.name}" (e.g. marketing, viral)...`}
                     value={newSelfTagInput}
@@ -1921,6 +2032,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                   <button
                     type="button"
                     onClick={() => setShowAddTagInput(false)}
+                    aria-label="Cancel adding hashtag"
                     className="p-1 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
                   >
                     <X className="w-4 h-4" />
@@ -2022,19 +2134,27 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
 
           {/* Platform Switcher Tabs */}
           <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#F7F8FC] border border-[#E9EAF3]">
-            {["instagram", "facebook", "youtube", "linkedin", "twitter", "pinterest"].map((p) => (
+            {[
+              { id: "instagram", label: "Instagram" },
+              { id: "facebook", label: "Facebook" },
+              { id: "youtube", label: "YouTube" },
+              { id: "linkedin", label: "LinkedIn" },
+              { id: "twitter", label: "X" },
+              { id: "pinterest", label: "Pinterest" },
+              { id: "gmb", label: "Google Business" }
+            ].map((p) => (
               <button
-                key={p}
+                key={p.id}
                 type="button"
-                onClick={() => setPreviewTab(p)}
-                className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap capitalize ${
-                  previewTab === p
+                onClick={() => setPreviewTab(p.id)}
+                className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap ${
+                  previewTab === p.id
                     ? "bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]"
                     : "text-[#667085] hover:text-[#17172E]"
                 }`}
               >
-                <PlatformIcon platform={p} className="w-3.5 h-3.5 shrink-0" />
-                <span className="capitalize">{p}</span>
+                <PlatformIcon platform={p.id} className="w-3.5 h-3.5 shrink-0" />
+                <span>{p.label}</span>
               </button>
             ))}
           </div>
@@ -2090,7 +2210,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                     </div>
                     <Bookmark className="w-4 h-4 hover:text-amber-500 cursor-pointer transition-colors" />
                   </div>
-                  <div className="text-[11px] font-bold text-slate-900">1,482 likes</div>
+                  <div className="text-[11px] font-semibold text-slate-500">Live Draft Preview</div>
                   <div className="text-xs text-slate-800 leading-relaxed font-normal whitespace-pre-wrap">
                     <span className="font-bold mr-1 text-slate-900">{user?.name ? user.name.toLowerCase().replace(/\s+/g, '') : "creator_hub"}</span>
                     {title && <span className="font-bold block text-slate-950 mb-0.5">{title}</span>}
@@ -2147,9 +2267,9 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                 )}
 
                 <div className="flex items-center justify-around pt-2 border-t border-slate-100 text-slate-600 text-xs font-bold">
-                  <button className="flex items-center gap-1.5 hover:text-blue-600"><ThumbsUp className="w-4 h-4" /> Like</button>
-                  <button className="flex items-center gap-1.5 hover:text-blue-600"><MessageCircle className="w-4 h-4" /> Comment</button>
-                  <button className="flex items-center gap-1.5 hover:text-blue-600"><Share2 className="w-4 h-4" /> Share</button>
+                  <span className="flex items-center gap-1.5"><ThumbsUp className="w-4 h-4" /> Like</span>
+                  <span className="flex items-center gap-1.5"><MessageCircle className="w-4 h-4" /> Comment</span>
+                  <span className="flex items-center gap-1.5"><Share2 className="w-4 h-4" /> Share</span>
                 </div>
               </div>
             )}
@@ -2226,7 +2346,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                             {user?.name ? user.name.slice(0, 1).toUpperCase() : "YT"}
                           </div>
                           <span className="text-[11px] font-bold truncate">@{user?.name ? user.name.toLowerCase().replace(/\s+/g, '') : "channel"}</span>
-                          <button className="px-2 py-0.5 bg-red-600 text-white text-[9px] font-bold rounded-full">Subscribe</button>
+                          <span className="px-2 py-0.5 bg-red-600 text-white text-[9px] font-bold rounded-full">Subscribe</span>
                         </div>
                         <p className="text-[11px] font-semibold line-clamp-2 drop-shadow-sm">
                           {title || "Enter video title..."} {title && !title.toLowerCase().includes("#shorts") && "#Shorts"}
@@ -2273,7 +2393,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                       </h4>
                       <div className="flex items-center justify-between text-[11px] text-slate-500 pb-2 border-b border-slate-100">
                         <span>{user?.name || "YouTube Channel"} • 0 views • Just now</span>
-                        <button className="px-2.5 py-1 rounded-full bg-red-600 text-white font-bold text-[10px]">Subscribe</button>
+                        <span className="px-2.5 py-1 rounded-full bg-red-600 text-white font-bold text-[10px]">Subscribe</span>
                       </div>
                       <p className="text-[11.5px] text-slate-600 line-clamp-3 leading-relaxed whitespace-pre-wrap">
                         {description ? renderFormattedHashtags(description, "text-blue-600 font-medium hover:underline cursor-pointer") : "Video description text will render here..."}
@@ -2313,10 +2433,10 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                 )}
 
                 <div className="flex items-center justify-around pt-2 border-t border-slate-100 text-slate-600 text-[11px] font-bold">
-                  <button className="hover:text-blue-700">👍 Like</button>
-                  <button className="hover:text-blue-700">💬 Comment</button>
-                  <button className="hover:text-blue-700">🔄 Repost</button>
-                  <button className="hover:text-blue-700">📤 Send</button>
+                  <span>👍 Like</span>
+                  <span>💬 Comment</span>
+                  <span>🔄 Repost</span>
+                  <span>📤 Send</span>
                 </div>
               </div>
             )}
@@ -2329,13 +2449,10 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
 
               return (
                 <div className="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-2xs space-y-2.5">
-                  <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-[11px]">
-                    <div className="flex items-center gap-1.5 font-medium">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                      <span>X Cost Optimizer: <strong>$0.015 Standard Tier (~₹1.25)</strong></span>
-                    </div>
-                    <span className="text-[10px] bg-emerald-200/60 text-emerald-900 font-semibold px-1.5 py-0.5 rounded">
-                      URLs Auto-Protected
+                  <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 text-[11px]">
+                    <span className="font-semibold">X / Twitter Post Preview</span>
+                    <span className={`font-bold ${sanitizedTweet.length > 280 ? "text-red-600" : "text-blue-700"}`}>
+                      {sanitizedTweet.length}/280 chars
                     </span>
                   </div>
 
@@ -2350,13 +2467,12 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                   </div>
 
                   <div className="text-xs text-slate-900 leading-relaxed whitespace-pre-wrap">
-                    {sanitizedTweet ? renderFormattedHashtags(sanitizedTweet, "text-sky-500 font-semibold hover:underline cursor-pointer") : <span className="text-slate-400 italic">Tweet body text will render here...</span>}
+                    {sanitizedTweet ? renderFormattedHashtags(sanitizedTweet, "text-blue-700 font-semibold hover:underline cursor-pointer") : <span className="text-slate-400 italic">Post body text will render here...</span>}
                   </div>
 
                   {hasExternalLink && (
-                    <div className="text-[10px] text-amber-800 bg-amber-50 p-2 rounded-lg border border-amber-200/80 flex items-start gap-1.5">
-                      <span className="shrink-0 text-amber-600">🛡️</span>
-                      <span><strong>$0.015 Guarantee Active:</strong> External web link removed from X payload to avoid Twitter&apos;s $0.20 surcharge ($0.185 saved). Facebook, Instagram & LinkedIn keep full links.</span>
+                    <div className="text-[10.5px] text-amber-800 bg-amber-50 p-2 rounded-lg border border-amber-200/80">
+                      External URLs are stripped from X payloads automatically while remaining intact on Facebook, Instagram, and LinkedIn.
                     </div>
                   )}
 
@@ -2391,6 +2507,50 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                   )}
                 </div>
                 <h4 className="text-xs font-bold text-slate-900 truncate">{title || "Post Title"}</h4>
+              </div>
+            )}
+
+            {/* GOOGLE BUSINESS PROFILE PREVIEW */}
+            {previewTab === "gmb" && (
+              <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
+                {filePreview && (
+                  <div className="aspect-video bg-slate-900 overflow-hidden flex items-center justify-center">
+                    {isVideo ? (
+                      <video src={filePreview} controls className="w-full h-full object-cover" />
+                    ) : (
+                      <img src={filePreview} alt="Google Business Media" className="w-full h-full object-cover" />
+                    )}
+                  </div>
+                )}
+                <div className="p-3.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <PlatformIcon platform="gmb" className="w-5 h-5 shrink-0" />
+                      <span className="text-xs font-bold text-slate-900 truncate">
+                        {gmbLocations.find((l) => l.locationId === gmbLocationId)?.title || user?.name || "Google Business Profile"}
+                      </span>
+                    </div>
+                    <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
+                      {gmbTopicType}
+                    </span>
+                  </div>
+                  {title && <h4 className="text-xs font-bold text-slate-950">{title}</h4>}
+                  <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-wrap">
+                    {description || <span className="text-slate-400 italic">Your Google Search &amp; Maps update will appear here...</span>}
+                  </p>
+                  {gmbTopicType === "OFFER" && gmbCouponCode && (
+                    <div className="px-2.5 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-[11px] font-mono font-semibold text-blue-800">
+                      Offer code: {gmbCouponCode}
+                    </div>
+                  )}
+                  {gmbCtaType && (
+                    <div className="pt-1">
+                      <span className="inline-flex items-center px-3 py-1.5 rounded-lg bg-blue-700 text-white text-[11px] font-semibold">
+                        {gmbCtaType.replace("_", " ")}
+                      </span>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
@@ -2525,7 +2685,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
           </div>
 
           {/* PLATFORM-SPECIFIC VIDEO & POST SETTINGS */}
-          {(hasYouTubeSelected || hasInstagramSelected || hasFacebookSelected) && (
+          {(hasYouTubeSelected || hasInstagramSelected || hasFacebookSelected || hasGmbSelected) && (
             <div className="space-y-3 pt-3.5 border-t border-slate-100 animate-in fade-in duration-200">
               <div 
                 onClick={() => setShowChannelOptimization(prev => !prev)}
@@ -2635,7 +2795,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                       {/* Category Dropdown */}
                       <div className="space-y-1 pt-1">
                         <span className="text-[11px] font-bold text-slate-800">Category</span>
-                        <select
+                        <select aria-label="YouTube category"
                           value={youtubeCategory}
                           onChange={e => setYoutubeCategory(e.target.value)}
                           className="w-full h-9 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none focus:border-red-500 focus:bg-white transition-all shadow-2xs"
@@ -2701,6 +2861,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                           <button
                             type="button"
                             role="switch"
+                            aria-label="Share Instagram post to feed"
                             aria-checked={instagramShareToFeed}
                             onClick={() => setInstagramShareToFeed(prev => !prev)}
                             className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
@@ -2757,6 +2918,123 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                       </div>
                     </div>
                   )}
+
+                  {/* GOOGLE BUSINESS PROFILE SETTINGS */}
+                  {hasGmbSelected && (
+                    <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-3 text-xs">
+                      <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                        <div className="flex items-center gap-2 font-bold text-slate-900">
+                          <div className="w-6 h-6 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
+                            <PlatformIcon platform="gmb" className="w-4 h-4" />
+                          </div>
+                          <span>Google Business Profile Post</span>
+                        </div>
+                        <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200/60">
+                          Local Post
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-semibold text-slate-700">Target Location</label>
+                          <select aria-label="Google Business target location"
+                            value={gmbLocationId}
+                            onChange={(e) => setGmbLocationId(e.target.value)}
+                            className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-blue-600 focus:outline-none"
+                          >
+                            {gmbLocations.length === 0 ? (
+                              <option value="">Default synced location</option>
+                            ) : (
+                              gmbLocations.map((loc) => (
+                                <option key={loc.locationId} value={loc.locationId}>
+                                  {loc.title}{loc.city ? ` (${loc.city})` : ""}
+                                </option>
+                              ))
+                            )}
+                          </select>
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-semibold text-slate-700">Post Type</label>
+                          <select aria-label="Google Business post type"
+                            value={gmbTopicType}
+                            onChange={(e) => setGmbTopicType(e.target.value)}
+                            className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-blue-600 focus:outline-none"
+                          >
+                            <option value="STANDARD">Update (Standard)</option>
+                            <option value="OFFER">Special Offer</option>
+                            <option value="EVENT">Local Event</option>
+                          </select>
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-semibold text-slate-700">Call to Action</label>
+                          <select aria-label="Google Business call to action"
+                            value={gmbCtaType}
+                            onChange={(e) => setGmbCtaType(e.target.value)}
+                            className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-blue-600 focus:outline-none"
+                          >
+                            <option value="">None</option>
+                            <option value="LEARN_MORE">Learn More</option>
+                            <option value="BOOK">Book</option>
+                            <option value="ORDER">Order Online</option>
+                            <option value="SHOP">Buy / Shop</option>
+                            <option value="SIGN_UP">Sign Up</option>
+                            <option value="CALL">Call Now</option>
+                          </select>
+                        </div>
+
+                        {gmbCtaType && gmbCtaType !== "CALL" && (
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-semibold text-slate-700">CTA Destination URL</label>
+                            <input aria-label="Call to action destination URL"
+                              type="url"
+                              value={gmbCtaUrl}
+                              onChange={(e) => setGmbCtaUrl(e.target.value)}
+                              placeholder="https://yourbusiness.com/offer"
+                              className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-800 focus:border-blue-600 focus:outline-none"
+                            />
+                          </div>
+                        )}
+
+                        {(gmbTopicType === "EVENT" || gmbTopicType === "OFFER") && (
+                          <>
+                            <div className="space-y-1">
+                              <label className="text-[11px] font-semibold text-slate-700">Start Date</label>
+                              <input aria-label="Event start date"
+                                type="date"
+                                value={gmbEventStartDate}
+                                onChange={(e) => setGmbEventStartDate(e.target.value)}
+                                className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-800 focus:border-blue-600 focus:outline-none"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <label className="text-[11px] font-semibold text-slate-700">End Date</label>
+                              <input aria-label="Event end date"
+                                type="date"
+                                value={gmbEventEndDate}
+                                onChange={(e) => setGmbEventEndDate(e.target.value)}
+                                className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-800 focus:border-blue-600 focus:outline-none"
+                              />
+                            </div>
+                          </>
+                        )}
+
+                        {gmbTopicType === "OFFER" && (
+                          <div className="space-y-1 sm:col-span-2">
+                            <label className="text-[11px] font-semibold text-slate-700">Coupon Code (optional)</label>
+                            <input aria-label="Coupon code"
+                              type="text"
+                              value={gmbCouponCode}
+                              onChange={(e) => setGmbCouponCode(e.target.value)}
+                              placeholder="SAVE20"
+                              className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-800 focus:border-blue-600 focus:outline-none"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -2792,7 +3070,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
             <div className="space-y-3 p-3.5 rounded-xl bg-blue-50/60 border border-blue-200/80 animate-in fade-in duration-200">
               <div className="space-y-1">
                 <label className="text-[11px] font-bold text-indigo-950">Schedule Date</label>
-                <input
+                <input aria-label="Schedule date"
                   type="date"
                   value={scheduleDate}
                   onChange={e => setScheduleDate(e.target.value)}
@@ -2803,11 +3081,8 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
                   <label className="text-[11px] font-bold text-indigo-950">Schedule Time</label>
-                  <span className="text-[10px] font-bold text-blue-700 bg-white px-1.5 py-0.5 rounded border border-blue-200">
-                    Peak: 6:30 PM
-                  </span>
                 </div>
-                <input
+                <input aria-label="Schedule time"
                   type="time"
                   value={scheduleTime}
                   onChange={e => setScheduleTime(e.target.value)}
@@ -2832,6 +3107,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
               <button
                 type="button"
                 role="switch"
+                aria-label="Disable comments"
                 aria-checked={disableComments}
                 onClick={() => setDisableComments(prev => !prev)}
                 className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
@@ -2859,24 +3135,20 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
               type="button"
               onClick={() => handlePost()}
               disabled={posting || uploadingMedia || (publishMode !== "draft" && selectedIds.length === 0)}
-              className={`w-full py-3.5 px-4 rounded-xl text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] disabled:opacity-50 ${
-                publishMode === "draft"
-                  ? "bg-amber-500 hover:bg-amber-600 active:bg-amber-700 shadow-amber-500/25"
-                  : "bg-blue-700 hover:bg-blue-800 active:bg-blue-800 shadow-blue-700/25"
-              }`}
+              className="w-full py-3 px-4 rounded-xl bg-blue-700 hover:bg-blue-800 active:bg-blue-900 text-white font-semibold text-xs shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {uploadingMedia ? (
                 <RefreshCw className="w-4 h-4 animate-spin text-white" />
               ) : posting ? (
                 <RefreshCw className="w-4 h-4 animate-spin text-white" />
               ) : publishMode === "draft" ? (
-                <Bookmark className="w-4 h-4 fill-white" />
+                <Bookmark className="w-4 h-4" />
               ) : (
                 <Send className="w-4 h-4" />
               )}
               <span>
                 {uploadingMedia
-                  ? "⚡ Uploading Media to ImageKit CDN..."
+                  ? "Uploading Media to CDN..."
                   : posting 
                   ? "Processing..." 
                   : editingPost
@@ -2889,17 +3161,17 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
               </span>
             </button>
 
-            {/* Quick Save as Draft Button with Solid Rich Amber BG Color */}
+            {/* Quick Save as Draft Secondary Button */}
             {publishMode !== "draft" && (
               <button
                 type="button"
                 onClick={() => handlePost("draft")}
                 disabled={posting || uploadingMedia}
-                className="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-black text-xs shadow-md shadow-amber-500/25 transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer active:scale-[0.98]"
+                className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-semibold text-xs transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
               >
-                <Bookmark className="w-4 h-4 fill-white text-white" />
+                <Bookmark className="w-3.5 h-3.5 text-slate-600" />
                 <span>
-                  {uploadingMedia ? "Uploading..." : editingPost ? "Update Saved Draft" : "Save as Draft (Don't Publish)"}
+                  {uploadingMedia ? "Uploading..." : editingPost ? "Update Saved Draft" : "Save as Draft"}
                 </span>
               </button>
             )}
@@ -3454,7 +3726,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                     {/* Business Name */}
                     <div className="space-y-1">
                       <label className="text-[11px] font-bold text-slate-700">Business / Brand Name</label>
-                      <input
+                      <input aria-label="Copyright owner business"
                         type="text"
                         value={ownerBusiness}
                         onChange={e => {
@@ -3469,14 +3741,14 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                     {/* WhatsApp Contact */}
                     <div className="space-y-1">
                       <label className="text-[11px] font-bold text-slate-700">📞 WhatsApp Contact</label>
-                      <input
+                      <input aria-label="Copyright owner phone"
                         type="text"
                         value={ownerWhatsapp}
                         onChange={e => {
                           setOwnerWhatsapp(e.target.value);
                           setIsDisclaimerTextCustomized(false);
                         }}
-                        placeholder="e.g. 63900 59995"
+                        placeholder="e.g. +91 XXXXX XXXXX"
                         className="w-full h-9 px-3 rounded-xl border border-slate-300 text-xs font-semibold text-slate-900 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 shadow-2xs"
                       />
                     </div>
@@ -3484,14 +3756,14 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                     {/* Email */}
                     <div className="space-y-1">
                       <label className="text-[11px] font-bold text-slate-700">📧 Official Email</label>
-                      <input
+                      <input aria-label="Copyright owner email"
                         type="email"
                         value={ownerEmail}
                         onChange={e => {
                           setOwnerEmail(e.target.value);
                           setIsDisclaimerTextCustomized(false);
                         }}
-                        placeholder="e.g. info@kisangroups.in"
+                        placeholder="e.g. contact@yourbrand.com"
                         className="w-full h-9 px-3 rounded-xl border border-slate-300 text-xs font-semibold text-slate-900 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 shadow-2xs"
                       />
                     </div>
@@ -3499,14 +3771,14 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                     {/* Website */}
                     <div className="space-y-1">
                       <label className="text-[11px] font-bold text-slate-700">🌐 Website Link</label>
-                      <input
+                      <input aria-label="Copyright owner website"
                         type="text"
                         value={ownerWebsite}
                         onChange={e => {
                           setOwnerWebsite(e.target.value);
                           setIsDisclaimerTextCustomized(false);
                         }}
-                        placeholder="e.g. www.kisangroups.in"
+                        placeholder="e.g. www.yourbrand.com"
                         className="w-full h-9 px-3 rounded-xl border border-slate-300 text-xs font-semibold text-slate-900 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 shadow-2xs"
                       />
                     </div>
@@ -3579,13 +3851,13 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
               <button
                 type="button"
                 onClick={() => {
-                  setOwnerBusiness("Kisan Groups");
-                  setOwnerWhatsapp("63900 59995");
-                  setOwnerEmail("info@kisangroups.in");
-                  setOwnerWebsite("www.kisangroups.in");
+                  setOwnerBusiness("");
+                  setOwnerWhatsapp("");
+                  setOwnerEmail("");
+                  setOwnerWebsite("");
                   setCustomDisclaimerText("");
                   setIsDisclaimerTextCustomized(false);
-                  toast.success("Reset to Kisan Groups default!");
+                  toast.success("Cleared owner details.");
                 }}
                 className="text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer"
               >
@@ -3642,6 +3914,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
               <button
                 type="button"
                 onClick={() => setShowAudioGuideModal(false)}
+                aria-label="Close audio rights guide"
                 className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-all cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
@@ -3771,6 +4044,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
               <button
                 type="button"
                 onClick={() => setShowDisputeModal(false)}
+                aria-label="Close dispute form"
                 className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-all cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -3844,7 +4118,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
                   </button>
                 </div>
 
-                <textarea
+                <textarea aria-label="Dispute text"
                   rows={13}
                   value={customDisputeText}
                   onChange={e => setCustomDisputeText(e.target.value)}

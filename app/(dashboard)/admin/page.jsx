@@ -49,10 +49,12 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { getStoredUser } from "@/lib/user";
+import { encodeSpreadsheetCsv } from "@/lib/secureCsv.mjs";
 
 export default function AdminPanelPage() {
   const [activeTab, setActiveTab] = useState("users");
-  const [isAdmin, setIsAdmin] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [authLoading, setAuthLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [users, setUsers] = useState([]);
   const [serverStats, setServerStats] = useState({ totalUsers: 0, totalPosts: 0, totalAccounts: 0, totalRules: 0 });
@@ -118,23 +120,30 @@ export default function AdminPanelPage() {
   }, []);
 
   useEffect(() => {
-    const userStr = localStorage.getItem("socialflow_user") || localStorage.getItem("yt_user");
-    if (userStr) {
-      const u = JSON.parse(userStr);
-      const isSaifAdmin = u.email && (
-        u.email.includes("ansari") || 
-        u.email.includes("admin") || 
-        u.email.includes("saif") ||
-        u.role === "admin"
-      );
-      setIsAdmin(Boolean(isSaifAdmin));
-      fetchAdminData(u.userId);
-      fetchTodayLogs(u.userId);
-      fetchCoupons(u.userId);
-      fetchSystemSettings();
-      fetchInvoices(u.userId);
-      fetchAiScanClicks();
-    }
+    let mounted = true;
+    (async () => {
+      try {
+        const response = await fetch("/api/auth/me", { cache: "no-store" });
+        const data = await response.json();
+        if (!mounted) return;
+        const allowed = response.ok && data.isPlatformAdmin === true && !data.mfaRequired;
+        setIsAdmin(allowed);
+        if (allowed) {
+          const userId = data.user?.userId;
+          fetchAdminData(userId);
+          fetchTodayLogs(userId);
+          fetchCoupons(userId);
+          fetchSystemSettings();
+          fetchInvoices(userId);
+          fetchAiScanClicks();
+        }
+      } catch {
+        if (mounted) setIsAdmin(false);
+      } finally {
+        if (mounted) setAuthLoading(false);
+      }
+    })();
+    return () => { mounted = false; };
   }, []);
 
   const fetchAiScanClicks = async () => {
@@ -156,7 +165,7 @@ export default function AdminPanelPage() {
     try {
       const activeUser = getStoredUser();
       const res = await fetch("/api/admin/subscriptions", {
-        headers: { "x-user-id": userId || activeUser?.userId || "eb994f0c8e6f7fb4c2629561" }
+        headers: { "x-user-id": userId || activeUser?.userId || "" }
       });
       const data = await res.json();
       if (data.success && data.invoices) setInvoices(data.invoices);
@@ -169,7 +178,7 @@ export default function AdminPanelPage() {
     try {
       setLoading(true);
       const res = await fetch("/api/admin/users", {
-        headers: { "x-user-id": userId || "eb994f0c8e6f7fb4c2629561" }
+        headers: { "x-user-id": userId || "" }
       });
       const data = await res.json();
       if (data.success && data.users) {
@@ -188,7 +197,7 @@ export default function AdminPanelPage() {
       setLogsLoading(true);
       const activeUser = getStoredUser();
       const res = await fetch("/api/admin/logs", {
-        headers: { "x-user-id": userId || activeUser.userId || "eb994f0c8e6f7fb4c2629561" }
+        headers: { "x-user-id": userId || activeUser?.userId || "" }
       });
       const data = await res.json();
       if (data.success) {
@@ -207,7 +216,7 @@ export default function AdminPanelPage() {
       setCouponsLoading(true);
       const activeUser = getStoredUser();
       const res = await fetch("/api/admin/coupons", {
-        headers: { "x-user-id": userId || activeUser.userId || "eb994f0c8e6f7fb4c2629561" }
+        headers: { "x-user-id": userId || activeUser?.userId || "" }
       });
       const data = await res.json();
       if (data.success && data.coupons) {
@@ -232,7 +241,7 @@ export default function AdminPanelPage() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-user-id": activeUser.userId || "eb994f0c8e6f7fb4c2629561"
+          "x-user-id": activeUser?.userId || ""
         },
         body: JSON.stringify(newCouponForm)
       });
@@ -266,7 +275,7 @@ export default function AdminPanelPage() {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          "x-user-id": activeUser.userId || "eb994f0c8e6f7fb4c2629561"
+          "x-user-id": activeUser?.userId || ""
         },
         body: JSON.stringify({
           couponId: coupon.couponId || coupon.code,
@@ -292,7 +301,7 @@ export default function AdminPanelPage() {
       const res = await fetch(`/api/admin/coupons?couponId=${encodeURIComponent(couponId)}`, {
         method: "DELETE",
         headers: {
-          "x-user-id": activeUser.userId || "eb994f0c8e6f7fb4c2629561"
+          "x-user-id": activeUser?.userId || ""
         }
       });
       const data = await res.json();
@@ -328,7 +337,7 @@ export default function AdminPanelPage() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-user-id": activeUser.userId || "eb994f0c8e6f7fb4c2629561"
+          "x-user-id": activeUser?.userId || ""
         },
         body: JSON.stringify(systemSettings)
       });
@@ -352,7 +361,7 @@ export default function AdminPanelPage() {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          "x-user-id": activeUser.userId || "eb994f0c8e6f7fb4c2629561"
+          "x-user-id": activeUser?.userId || ""
         },
         body: JSON.stringify({
           targetUserId: userId,
@@ -383,7 +392,7 @@ export default function AdminPanelPage() {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          "x-user-id": activeUser.userId || "eb994f0c8e6f7fb4c2629561"
+          "x-user-id": activeUser?.userId || ""
         },
         body: JSON.stringify({
           targetUserId: userId,
@@ -412,7 +421,7 @@ export default function AdminPanelPage() {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          "x-user-id": activeUser.userId || "eb994f0c8e6f7fb4c2629561"
+          "x-user-id": activeUser?.userId || ""
         },
         body: JSON.stringify({
           targetUserId: userId,
@@ -422,7 +431,7 @@ export default function AdminPanelPage() {
       const data = await res.json();
       if (data.success) {
         toast.success("5-Day trial successfully reset to full 5 days!");
-        fetchAdminData(activeUser.userId);
+        fetchAdminData(activeUser?.userId);
       } else {
         toast.error(data.error || "Failed to reset trial");
       }
@@ -440,7 +449,7 @@ export default function AdminPanelPage() {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          "x-user-id": activeUser.userId || "eb994f0c8e6f7fb4c2629561"
+          "x-user-id": activeUser?.userId || ""
         },
         body: JSON.stringify({
           targetUserId: userId,
@@ -450,7 +459,7 @@ export default function AdminPanelPage() {
       const data = await res.json();
       if (data.success) {
         toast.success(`Added +${days} days trial extension for this tenant!`);
-        fetchAdminData(activeUser.userId);
+        fetchAdminData(activeUser?.userId);
       } else {
         toast.error(data.error || "Failed to extend trial");
       }
@@ -467,7 +476,7 @@ export default function AdminPanelPage() {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          "x-user-id": activeUser.userId || "eb994f0c8e6f7fb4c2629561"
+          "x-user-id": activeUser?.userId || ""
         },
         body: JSON.stringify({
           targetUserId: userId,
@@ -501,7 +510,7 @@ export default function AdminPanelPage() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-user-id": activeUser.userId || "eb994f0c8e6f7fb4c2629561"
+          "x-user-id": activeUser?.userId || ""
         },
         body: JSON.stringify(newUserForm)
       });
@@ -510,7 +519,7 @@ export default function AdminPanelPage() {
         toast.success(`Tenant ${newUserForm.name || newUserForm.email} provisioned successfully!`);
         setIsAddUserOpen(false);
         setNewUserForm({ name: "", email: "", plan: "5-Day Trial", role: "user" });
-        fetchAdminData(activeUser.userId);
+        fetchAdminData(activeUser?.userId);
       } else {
         toast.error(data.error || "Failed to create user");
       }
@@ -529,7 +538,7 @@ export default function AdminPanelPage() {
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",
-          "x-user-id": activeUser.userId || "eb994f0c8e6f7fb4c2629561"
+          "x-user-id": activeUser?.userId || ""
         },
         body: JSON.stringify({ targetUserId: userId })
       });
@@ -548,35 +557,20 @@ export default function AdminPanelPage() {
     }
   };
 
-  const handleImpersonate = (targetUser) => {
-    if (!confirm(`Switch session to view workspace as "${targetUser.name || targetUser.email}"?`)) return;
-    localStorage.setItem("socialflow_user", JSON.stringify(targetUser));
-    localStorage.setItem("yt_user", JSON.stringify(targetUser));
-    localStorage.setItem("postfly_view_mode", "creator");
-    window.location.href = "/dashboard";
-  };
-
   const exportTenantsCSV = () => {
     const headers = ["User ID", "Name", "Email", "Role", "Plan", "Status", "Accounts", "Posts", "Joined Date"];
-    const rows = users.map(u => [
-      u.userId || u.id,
-      `"${u.name || 'User'}"`,
-      u.email,
-      u.role || 'user',
-      `"${u.plan || '5-Day Trial'}"`,
-      u.status || 'Active',
-      u.accountsCount || u.accounts || 0,
-      u.postsCount || u.posts || 0,
-      u.createdAt || u.joined || 'N/A'
-    ]);
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(e => e.join(","))].join("\n");
-    const encodedUri = encodeURI(csvContent);
+    const rows = users.map(u => [u.userId || u.id, u.name || "User", u.email, u.role || "user",
+      u.plan || "5-Day Trial", u.status || "Active", u.accountsCount || u.accounts || 0,
+      u.postsCount || u.posts || 0, u.createdAt || u.joined || "N/A"]);
+    const blob = new Blob([encodeSpreadsheetCsv([headers, ...rows])], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `postfly_tenants_export_${new Date().toISOString().split("T")[0]}.csv`);
+    link.href = url;
+    link.download = `postfly_tenants_export_${new Date().toISOString().split("T")[0]}.csv`;
     document.body.appendChild(link);
     link.click();
-    document.body.removeChild(link);
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     toast.success("Tenant CSV export downloaded!");
   };
 
@@ -591,6 +585,8 @@ export default function AdminPanelPage() {
     if (logFilter === "ERROR") return log.level === "ERROR";
     return log.type === logFilter;
   });
+
+  if (authLoading) return <div role="status" className="p-6 text-sm text-slate-600">Loading admin access…</div>;
 
   if (!isAdmin) {
     return (
@@ -1696,17 +1692,10 @@ export default function AdminPanelPage() {
                   </div>
                 </div>
 
-                {/* 4. Impersonate / Login as User */}
-                <div className="p-3.5 rounded-2xl border border-slate-200 bg-white space-y-2">
-                  <span className="font-bold text-slate-800 block">Impersonation & Workspace</span>
-                  <button
-                    onClick={() => handleImpersonate(inspectingUser)}
-                    className="w-full px-3 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-xs shadow-blue-700/20"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" /> Login & View Workspace As Tenant
-                  </button>
+                <div className="p-3.5 rounded-2xl border border-slate-200 bg-white">
+                  <span className="font-bold text-slate-800 block">Workspace access</span>
+                  <p className="mt-1 text-xs text-slate-600">Account details are available here. Workspace access requires an authorized membership.</p>
                 </div>
-
               </div>
             </div>
 

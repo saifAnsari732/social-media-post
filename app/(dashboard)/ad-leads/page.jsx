@@ -159,6 +159,7 @@ function LeadCard({ lead, onSave }) {
         <div className="sm:col-span-2 flex justify-end">
           <button
             type="submit"
+            aria-label="Save lead follow-up"
             disabled={saving}
             className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#1D4ED8] px-4 py-2 text-[13px] font-semibold text-white shadow-xs transition hover:bg-[#1E40AF] disabled:opacity-60 cursor-pointer"
           >
@@ -693,6 +694,7 @@ export default function AdLeadsPage() {
             <div>
               <label className="mb-1 block text-[12px] font-medium text-[#667085]">Campaign</label>
               <select
+                aria-label="Google Ads lead form campaign"
                 value={googleForm.campaign}
                 onChange={(e) => setGoogleForm((p) => ({ ...p, campaign: e.target.value }))}
                 className="w-full rounded-xl border border-[#DCE4F0] bg-white px-3 py-2 text-[13px] text-[#17172E] outline-none focus:border-[#1D4ED8]"
@@ -713,6 +715,7 @@ export default function AdLeadsPage() {
                 <label className="mb-1 block text-[12px] font-medium text-[#667085]">Business name</label>
                 <input
                   type="text"
+                  aria-label="Google lead form business name"
                   required
                   value={googleForm.businessName}
                   onChange={(e) => setGoogleForm((p) => ({ ...p, businessName: e.target.value }))}
@@ -724,6 +727,7 @@ export default function AdLeadsPage() {
                 <label className="mb-1 block text-[12px] font-medium text-[#667085]">Headline</label>
                 <input
                   type="text"
+                  aria-label="Google lead form headline"
                   required
                   value={googleForm.headline}
                   onChange={(e) => setGoogleForm((p) => ({ ...p, headline: e.target.value }))}
@@ -736,6 +740,7 @@ export default function AdLeadsPage() {
               <label className="mb-1 block text-[12px] font-medium text-[#667085]">Description</label>
               <input
                 type="text"
+                aria-label="Google lead form description"
                 required
                 value={googleForm.description}
                 onChange={(e) => setGoogleForm((p) => ({ ...p, description: e.target.value }))}
@@ -747,6 +752,7 @@ export default function AdLeadsPage() {
               <label className="mb-1 block text-[12px] font-medium text-[#667085]">Privacy Policy URL</label>
               <input
                 type="url"
+                aria-label="Google lead form privacy policy URL"
                 required
                 value={googleForm.privacyUrl}
                 onChange={(e) => setGoogleForm((p) => ({ ...p, privacyUrl: e.target.value }))}
@@ -756,6 +762,7 @@ export default function AdLeadsPage() {
             </div>
             <button
               type="submit"
+              aria-label="Create Google lead form"
               disabled={creatingGoogleForm}
               className="inline-flex items-center gap-2 rounded-xl bg-[#1D4ED8] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#1E40AF] disabled:opacity-60 cursor-pointer"
             >
@@ -773,6 +780,7 @@ export default function AdLeadsPage() {
             <div>
               <label className="mb-1 block text-[12px] font-medium text-[#667085]">Facebook Page</label>
               <select
+                aria-label="Meta lead form Facebook Page"
                 value={metaForm.page}
                 onChange={(e) => setMetaForm((p) => ({ ...p, page: e.target.value }))}
                 className="w-full rounded-xl border border-[#DCE4F0] bg-white px-3 py-2 text-[13px] text-[#17172E] outline-none focus:border-[#1D4ED8]"
@@ -792,6 +800,7 @@ export default function AdLeadsPage() {
               <label className="mb-1 block text-[12px] font-medium text-[#667085]">Form name</label>
               <input
                 type="text"
+                aria-label="Meta lead form name"
                 required
                 value={metaForm.name}
                 onChange={(e) => setMetaForm((p) => ({ ...p, name: e.target.value }))}
@@ -803,6 +812,7 @@ export default function AdLeadsPage() {
               <label className="mb-1 block text-[12px] font-medium text-[#667085]">Privacy Policy URL</label>
               <input
                 type="url"
+                aria-label="Meta lead form privacy policy URL"
                 required
                 value={metaForm.privacyUrl}
                 onChange={(e) => setMetaForm((p) => ({ ...p, privacyUrl: e.target.value }))}
@@ -812,6 +822,7 @@ export default function AdLeadsPage() {
             </div>
             <button
               type="submit"
+              aria-label="Create Meta lead form"
               disabled={creatingMetaForm}
               className="inline-flex items-center gap-2 rounded-xl bg-[#1D4ED8] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#1E40AF] disabled:opacity-60 cursor-pointer"
             >

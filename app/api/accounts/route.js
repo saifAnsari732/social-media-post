@@ -5,6 +5,8 @@ import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
 import { assertTenantOwnership } from "@/lib/security/tenant";
 import { isActiveSocialPlatform } from "@/lib/socialPlatforms.mjs";
+import clientPromise from "@/lib/mongodb";
+import { disconnectMetaDestination } from "@/lib/social/disconnect.mjs";
 import {
   auditSocialConnection,
   revokeProviderToken,
@@ -16,7 +18,7 @@ export const fetchCache = "force-no-store";
 export const revalidate = 0;
 
 export async function GET(req) {
-  const auth = await requireAuth(req, { permission: PERMISSIONS.READ });
+  const auth = await requireAuth(req, { permission: PERMISSIONS.READ, allowSecondaryWorkspace: true });
   if (auth.error) return auth.error;
 
   const userId = auth.userId;
@@ -70,7 +72,11 @@ export async function GET(req) {
       avatar: a.avatar || a.picture || null,
       biography: a.biography || null,
       website: a.website || null,
-      pageId: a.pageId || a.providerAccountId || null,
+      pageId: a.pageId || a.linkedPageId || (a.platform === "facebook" ? a.providerAccountId : null) || null,
+      igUserId: a.igUserId || null,
+      linkedPageId: a.linkedPageId || null,
+      linkedPageName: a.linkedPageName || null,
+      providerAccountId: a.providerAccountId || null,
       isVerified: a.isVerified === true,
       location: a.location || null,
       operatingHours: a.operatingHours || null,
@@ -79,6 +85,13 @@ export async function GET(req) {
       tokenStatus: a.tokenStatus,
       tokenEncryptedAtRest: a.tokenEncryptedAtRest,
       tokenExpiresAt: a.tokenExpiresAt || null,
+      tasks: Array.isArray(a.tasks) ? a.tasks : null,
+      grantedScopes: Array.isArray(a.grantedScopes) ? a.grantedScopes : null,
+      accountType: a.accountType || null,
+      isOrganization: Boolean(a.isOrganization),
+      isBoard: Boolean(a.isBoard),
+      boardName: a.boardName || null,
+      source: a.source || "oauth",
       connectedAt: a.connectedAt
     };
   });
@@ -94,15 +107,19 @@ export async function GET(req) {
 }
 
 export async function DELETE(req) {
-  const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_INTEGRATIONS });
+  const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_INTEGRATIONS, allowSecondaryWorkspace: true });
   if (auth.error) return auth.error;
 
   const { id } = await req.json();
-  if (!id) {
+  if (!id || typeof id !== "string") {
     return NextResponse.json({ error: "Account id is required." }, { status: 400 });
   }
+  const { ObjectId } = await import("mongodb");
+  if (!ObjectId.isValid(id)) {
+    return NextResponse.json({ error: "Account not found." }, { status: 404 });
+  }
 
-  const existing = await getAccountById(id);
+  const existing = await getAccountById(id, { organizationId: auth.organizationId, userId: auth.userId });
   if (existing) {
     try {
       await assertTenantOwnership(auth, existing, "social_account", { ip: auth.ip, userAgent: auth.userAgent });
@@ -110,8 +127,17 @@ export async function DELETE(req) {
       return NextResponse.json({ error: err.message }, { status: err.statusCode || 403 });
     }
 
-    // Revoke upstream OAuth token where supported by the provider
-    const revokeResult = await revokeProviderToken(existing);
+    // Avoid revoking a shared Google/Twitter/etc. token if another connected channel in this workspace still uses it.
+    const workspaceAccounts = await getAccounts(auth.userId, auth.organizationId);
+    const hasSharedToken = workspaceAccounts.some((other) => {
+      if (String(other._id) === String(existing._id)) return false;
+      const sameAccess = existing.accessToken && other.accessToken && other.accessToken === existing.accessToken;
+      const sameRefresh = existing.refreshToken && other.refreshToken && other.refreshToken === existing.refreshToken;
+      return Boolean(sameAccess || sameRefresh);
+    });
+
+    // Revoke upstream OAuth token where supported by the provider and unshared
+    const revokeResult = await revokeProviderToken(existing, { hasSharedToken });
     await auditSocialConnection({
       action: "disconnect",
       userId: auth.userId,
@@ -123,7 +149,17 @@ export async function DELETE(req) {
     });
   }
 
-  await removeAccount(id, auth.userId);
+  const removed = await removeAccount(id, auth.userId, auth.organizationId);
+  if (!removed?.deletedCount) {
+    return NextResponse.json({ error: "Account not found." }, { status: 404 });
+  }
+
+  if (existing?.source === "social_oauth" && ["facebook", "instagram"].includes(existing.platform) &&
+      typeof existing.providerAccountId === "string") {
+    await disconnectMetaDestination((await clientPromise).db("postfly"), {
+      organizationId: auth.organizationId, platform: existing.platform, providerAccountId: existing.providerAccountId
+    });
+  }
 
   serverCache.revalidateTag(`user:${auth.userId}`);
   serverCache.revalidateTag(`org:${auth.organizationId}`);

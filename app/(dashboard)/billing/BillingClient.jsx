@@ -15,7 +15,7 @@ import {
   Loader2
 } from "lucide-react";
 import toast from "react-hot-toast";
-import { BILLING_PLANS, CYCLE_MONTHS, getMonthlyRateForCycle } from "@/lib/billing/plans";
+import { BILLING_PLANS, CYCLE_MONTHS, USD_INR_RATE, getMonthlyRateForCycle } from "@/lib/billing/plans";
 import { getStoredUser, setStoredUser, getUserPlanLimits, getCsrfToken } from "@/lib/user";
 import { useWorkspaceUser } from "@/components/layout/DashboardShell";
 
@@ -125,6 +125,8 @@ export default function BillingClient({ initialBilling = null }) {
     }
     setCouponLoading(true);
     try {
+      const targetPlan = BILLING_PLANS.find((p) => p.popular) || BILLING_PLANS[0];
+      const previewPrice = getMonthlyRateForCycle(targetPlan, billingCycle) * (CYCLE_MONTHS[billingCycle] || 1);
       const res = await fetch("/api/coupons/validate", {
         method: "POST",
         headers: {
@@ -132,7 +134,7 @@ export default function BillingClient({ initialBilling = null }) {
           "X-CSRF-Token": getCsrfToken()
         },
         credentials: "include",
-        body: JSON.stringify({ code, planPrice: 2999 })
+        body: JSON.stringify({ code, planName: targetPlan.name, billingCycle, planPrice: previewPrice })
       });
       const data = await res.json();
       if (data.success && data.valid) {
@@ -163,7 +165,10 @@ export default function BillingClient({ initialBilling = null }) {
     const totalBaseInr = perMonthBaseInr * months;
 
     let discountedTotalInr = totalBaseInr;
-    if (appliedCoupon) {
+    const couponEligible = Boolean(
+      appliedCoupon && (!appliedCoupon.minAmount || totalBaseInr >= Number(appliedCoupon.minAmount))
+    );
+    if (couponEligible) {
       if (appliedCoupon.type === "percentage") {
         discountedTotalInr = Math.round(totalBaseInr * (1 - appliedCoupon.value / 100));
       } else {
@@ -173,18 +178,19 @@ export default function BillingClient({ initialBilling = null }) {
     }
 
     const discountedMonthlyInr = Math.max(1, Math.round(discountedTotalInr / months));
-    const displayInr = appliedCoupon ? discountedMonthlyInr : perMonthBaseInr;
+    const displayInr = couponEligible ? discountedMonthlyInr : perMonthBaseInr;
 
     const formatDisplay = (inrVal) => {
       if (currency === "USD") {
-        const usd = Math.max(1, Math.round(inrVal / 84));
-        return `$${usd.toLocaleString("en-US")}`;
+        const usd = Math.max(1, Math.round(inrVal / USD_INR_RATE));
+        return `~$${usd.toLocaleString("en-US")}`;
       }
       return `₹${inrVal.toLocaleString("en-IN")}`;
     };
 
     return {
-      originalMonthly: appliedCoupon ? formatDisplay(perMonthBaseInr) : null,
+      originalMonthly: couponEligible ? formatDisplay(perMonthBaseInr) : null,
+      couponEligible,
       currentMonthly: formatDisplay(displayInr),
       totalBilledDisplay: formatDisplay(discountedTotalInr),
       totalInr: discountedTotalInr,
@@ -220,7 +226,7 @@ export default function BillingClient({ initialBilling = null }) {
           planName: plan.name,
           billingCycle,
           currency: "INR",
-          couponCode: appliedCoupon ? appliedCoupon.code : undefined
+          couponCode: pricing.couponEligible && appliedCoupon ? appliedCoupon.code : undefined
         })
       });
 
@@ -255,7 +261,7 @@ export default function BillingClient({ initialBilling = null }) {
                 razorpay_payment_id: response.razorpay_payment_id,
                 razorpay_signature: response.razorpay_signature,
                 planName: plan.name,
-                couponCode: appliedCoupon ? appliedCoupon.code : undefined,
+                couponCode: pricing.couponEligible && appliedCoupon ? appliedCoupon.code : undefined,
                 originalAmount: data.originalAmount ?? pricing.originalTotalInr,
                 discountAmount: data.discountAmount ?? pricing.discountTotalInr,
                 amountPaid: data.finalAmount ?? pricing.totalInr,
@@ -274,6 +280,8 @@ export default function BillingClient({ initialBilling = null }) {
                 setUser(updated);
               }
               await refreshBillingStatus(user);
+            } else if (verifyRes.status === 202 || verifyData.pending) {
+              toast(verifyData.message || "Payment confirmation is still processing. Refresh shortly.", { id: "rzp-verify" });
             } else {
               toast.error(verifyData.message || verifyData.error || "Payment verification failed.", { id: "rzp-verify" });
             }
@@ -493,7 +501,7 @@ export default function BillingClient({ initialBilling = null }) {
               >
                 <input
                   type="text"
-                  placeholder="e.g. WELCOME50"
+                  aria-label="Coupon code" placeholder="e.g. WELCOME50"
                   value={couponInput}
                   onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
                   className="px-3.5 py-2 rounded-xl border border-[#DCE4F0] text-xs font-bold text-[#17172E] uppercase placeholder:normal-case placeholder:font-normal placeholder:text-[#98A2B3] focus:outline-none focus:border-[#1D4ED8] bg-[#F7F8FC] w-40"
@@ -645,7 +653,7 @@ export default function BillingClient({ initialBilling = null }) {
                   </div>
                   <p className="text-xs text-slate-400 mt-1.5 font-normal">
                     {billingSubtext} · {pricing.totalBilledDisplay} total
-                    {currency === "USD" ? ` (₹${pricing.totalInr.toLocaleString("en-IN")} INR)` : ""}
+                    {currency === "USD" ? ` (approx. · billed ₹${pricing.totalInr.toLocaleString("en-IN")} INR)` : ""}
                   </p>
                 </div>
 
@@ -665,7 +673,7 @@ export default function BillingClient({ initialBilling = null }) {
                     ? "Opening Razorpay..."
                     : isCurrentActive
                     ? "Current Active Plan ✓"
-                    : appliedCoupon
+                    : pricing.couponEligible && appliedCoupon
                     ? `Pay ${pricing.totalBilledDisplay} via Razorpay`
                     : plan.ctaLabel}
                 </button>

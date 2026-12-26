@@ -1,0 +1,229 @@
+# Workspace change inventory
+
+This inventory includes modified and untracked repository files, including changes that predate the latest verification pass. Review before committing.
+
+## (root)
+
+- `.env.example`
+- `.gitignore`
+- `dashboard-after-1440.png`
+- `dashboard-after-360.png`
+- `dashboard-after.png`
+- `middleware.js`
+- `next.config.mjs`
+- `phase13-review-1440.png`
+- `phase13-review-360.png`
+- `phase13-review.png`
+- `SAAScontext.md`
+
+## app
+
+- `app/(dashboard)/accounts/AccountsClient.jsx`
+- `app/(dashboard)/ad-leads/page.jsx`
+- `app/(dashboard)/admin/page.jsx`
+- `app/(dashboard)/ads/page.jsx`
+- `app/(dashboard)/analytics/AnalyticsClient.jsx`
+- `app/(dashboard)/billing/BillingClient.jsx`
+- `app/(dashboard)/calendar/page.jsx`
+- `app/(dashboard)/comments/page.jsx`
+- `app/(dashboard)/content-safety/page.jsx`
+- `app/(dashboard)/dashboard/page.jsx`
+- `app/(dashboard)/gmb/page.jsx`
+- `app/(dashboard)/google-ads/page.jsx`
+- `app/(dashboard)/inbox/page.jsx`
+- `app/(dashboard)/layout.jsx`
+- `app/(dashboard)/lead-automation/page.jsx`
+- `app/(dashboard)/media/page.jsx`
+- `app/(dashboard)/onboarding/page.jsx`
+- `app/(dashboard)/posts/PostsClient.jsx`
+- `app/(dashboard)/publisher/page.jsx`
+- `app/(dashboard)/revenue/page.jsx`
+- `app/(dashboard)/settings/page.jsx`
+- `app/(dashboard)/social/SocialWorkspace.jsx`
+- `app/(dashboard)/team/page.jsx`
+- `app/(dashboard)/templates/page.jsx`
+- `app/api/accounts/check/route.js`
+- `app/api/accounts/refresh-token/route.js`
+- `app/api/accounts/route.js`
+- `app/api/ad-leads/route.js`
+- `app/api/admin/logs/route.js`
+- `app/api/admin/scan-clicks/route.js`
+- `app/api/ads/accounts/route.js`
+- `app/api/ads/campaigns/route.js`
+- `app/api/ads/chat/route.js`
+- `app/api/ai-providers/route.js`
+- `app/api/ai-revise/route.js`
+- `app/api/ai-stream/route.js`
+- `app/api/analytics/route.js`
+- `app/api/auth/callback/[provider]/route.js`
+- `app/api/auth/connect/[provider]/route.js`
+- `app/api/auth/login/route.js`
+- `app/api/auth/me/route.js`
+- `app/api/auth/mfa/route.js`
+- `app/api/billing/status/route.js`
+- `app/api/comments/route.js`
+- `app/api/content-safety/route.js`
+- `app/api/conversations/route.js`
+- `app/api/copyright-scan/route.js`
+- `app/api/coupons/validate/route.js`
+- `app/api/cron/social/route.js`
+- `app/api/generate-content/route.js`
+- `app/api/gmb/accounts/route.js`
+- `app/api/gmb/route.js`
+- `app/api/google-ads/[action]/route.js`
+- `app/api/media/route.js`
+- `app/api/meta-lead-ads/route.js`
+- `app/api/meta-lead-forms/route.js`
+- `app/api/onboarding/route.js`
+- `app/api/post/route.js`
+- `app/api/razorpay/order/route.js`
+- `app/api/razorpay/verify/route.js`
+- `app/api/rules/[id]/route.js`
+- `app/api/rules/route.js`
+- `app/api/settings/route.js`
+- `app/api/social/[...path]/route.js`
+- `app/api/super-admin/ai-credits/route.js`
+- `app/api/super-admin/overview/route.js`
+- `app/api/tenant/delete/route.js`
+- `app/api/upload/route.js`
+- `app/api/webhook-logs/route.js`
+- `app/api/webhook/facebook/route.js`
+- `app/api/webhook/instagram/route.js`
+- `app/api/webhook/meta/route.js`
+- `app/api/workspace-team/[action]/route.js`
+- `app/globals.css`
+- `app/super-admin/ai-credits/page.jsx`
+
+## components
+
+- `components/dashboard/WorkspaceOverview.jsx`
+- `components/gmb/GmbCreateWizard.jsx`
+- `components/gmb/GmbGrowthSuite.jsx`
+- `components/gmb/GmbPerformanceAssistant.jsx`
+- `components/gmb/GmbPostsReviews.jsx`
+- `components/gmb/GmbProfileEditor.jsx`
+- `components/gmb/GmbStatusBadge.jsx`
+- `components/landing/TechminePricingBlock.jsx`
+- `components/layout/DashboardShell.jsx`
+- `components/layout/Sidebar.jsx`
+- `components/layout/WorkspaceBreadcrumbs.jsx`
+- `components/marketing/CaptionRevision.jsx`
+- `components/marketing/CreativeBrief.jsx`
+- `components/marketing/MarketingWorkspace.jsx`
+- `components/marketing/StreamingAssistant.jsx`
+- `components/modals/ConnectModal.jsx`
+- `components/modals/InvoiceModal.jsx`
+- `components/modals/MediaPreviewModal.jsx`
+- `components/onboarding/Onboarding.jsx`
+- `components/public/ChannelsExplorer.jsx`
+- `components/public/FaqExplorer.jsx`
+- `components/settings/AIProviders.jsx`
+- `components/ui/SocialIcons.jsx`
+- `components/ui/TrialPaywallModal.jsx`
+- `components/ui/useDialogFocus.js`
+
+## docs
+
+- `docs/encryption-rotation.md`
+- `docs/feature-action-audit.md`
+- `docs/phase-13-delivery.md`
+- `docs/phase-13-ui-qa.md`
+- `docs/phase13-control-inventory.json`
+- `docs/production-readiness.md`
+- `docs/provider-integration-matrix.md`
+- `docs/review-videos/postflyr-google-api-verification.mp4`
+- `docs/review-videos/postflyr-meta-ads-app-review.mp4`
+- `docs/workspace-change-inventory.md`
+
+## lib
+
+- `lib/ai/budget.mjs`
+- `lib/ai/concurrency.mjs`
+- `lib/ai/image.mjs`
+- `lib/ai/providers.mjs`
+- `lib/ai/stream.mjs`
+- `lib/ai/usage.mjs`
+- `lib/ai/workspace.js`
+- `lib/automation/reply-sender.js`
+- `lib/automation/rule-matcher.js`
+- `lib/billing/plans.js`
+- `lib/billing/razorpay.js`
+- `lib/billing/subscriptionStatus.mjs`
+- `lib/db.js`
+- `lib/gemini.js`
+- `lib/gmb-agent/agent.js`
+- `lib/gmb-agent/tools.js`
+- `lib/gmbSync.mjs`
+- `lib/googleAds.mjs`
+- `lib/googleBusiness.mjs`
+- `lib/leadAutomation.mjs`
+- `lib/marketingConstants.mjs`
+- `lib/marketingIntelligence.mjs`
+- `lib/marketingRuns.js`
+- `lib/mediaAsset.mjs`
+- `lib/mongodb.js`
+- `lib/platforms/deletePostFromPlatform.js`
+- `lib/platforms/facebook.js`
+- `lib/platforms/gmb.js`
+- `lib/platforms/instagram.js`
+- `lib/platforms/linkedin.js`
+- `lib/platforms/pinterest.js`
+- `lib/platforms/threads.js`
+- `lib/platforms/twitter.js`
+- `lib/platforms/youtube.js`
+- `lib/postingRecommendations.mjs`
+- `lib/secureCsv.mjs`
+- `lib/security/crypto.js`
+- `lib/security/organizationScope.mjs`
+- `lib/security/rotation.mjs`
+- `lib/security/session.js`
+- `lib/security/socialIntegration.js`
+- `lib/security/tenant.js`
+- `lib/security/workspacePosts.js`
+- `lib/security/workspaceRules.js`
+- `lib/social/disconnect.mjs`
+- `lib/social/jobs.mjs`
+- `lib/social/meta.mjs`
+- `lib/social/services.mjs`
+- `lib/social/store.mjs`
+- `lib/social/sync.mjs`
+- `lib/socialConnectionCheck.mjs`
+- `lib/ssr.js`
+
+## mcp
+
+- `mcp/meta-ads-server.js`
+
+## scripts
+
+- `scripts/rotate-encryption.mjs`
+
+## social
+
+- `social/migrate.mjs`
+- `social/README.md`
+- `social/tests/mongo.test.mjs`
+- `social/worker.mjs`
+
+## tests
+
+- `tests/ai-providers-http.test.mjs`
+- `tests/ai-providers.test.mjs`
+- `tests/audit-controls.mjs`
+- `tests/audit-regressions.test.mjs`
+- `tests/dashboard-browser-smoke.mjs`
+- `tests/deep-audit-mongo.mjs`
+- `tests/encryption-rotation-mongo.mjs`
+- `tests/encryption-rotation.test.mjs`
+- `tests/firebase-emulator.mjs`
+- `tests/gmb-enterprise.test.mjs`
+- `tests/gmb-mongo-e2e.mjs`
+- `tests/isolated-mongo.mjs`
+- `tests/marketing-firebase.test.mjs`
+- `tests/media-asset.test.mjs`
+- `tests/posting-recommendations.test.mjs`
+- `tests/razorpay.test.mjs`
+- `tests/secure-csv.test.mjs`
+- `tests/security.test.mjs`
+- `tests/workspace-http.test.mjs`
+

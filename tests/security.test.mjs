@@ -273,17 +273,17 @@ liveTest("Live Multi-Tenant IDOR isolation, single-use password reset, brute-for
   const ruleA = (await createRuleRes.json()).rule;
   const ruleId = String(ruleA._id);
 
-  // Company B attempts IDOR read & delete on Company A's rule -> MUST BE 403!
+  // Scoped lookups conceal whether a foreign rule exists.
   const idorGet = await fetch(`${BASE_URL}/api/rules/${ruleId}`, {
     headers: { Cookie: cookieHeader(cB) }
   });
-  assert.equal(idorGet.status, 403, "Cross-tenant IDOR GET must return 403");
+  assert.equal(idorGet.status, 404, "Cross-tenant IDOR GET must conceal the rule");
 
   const idorDel = await fetch(`${BASE_URL}/api/rules/${ruleId}`, {
     method: "DELETE",
     headers: { Cookie: cookieHeader(cB) }
   });
-  assert.equal(idorDel.status, 403, "Cross-tenant IDOR DELETE must return 403");
+  assert.equal(idorDel.status, 404, "Cross-tenant IDOR DELETE must conceal the rule");
 
   // Self-service tenant export works & never leaks secrets
   const expRes = await fetch(`${BASE_URL}/api/tenant/export`, {

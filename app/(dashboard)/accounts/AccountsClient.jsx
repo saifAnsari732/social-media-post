@@ -165,17 +165,20 @@ function AccountsContent({ initialAccounts = [] }) {
   };
 
   async function verifyAccount(accountId) {
-    setChecks(previous => ({ ...previous, [accountId]: "checking" }));
-    let status = "unavailable";
+    setChecks(previous => ({ ...previous, [accountId]: { status: "checking" } }));
+    let result = { status: "unavailable", reason: "Provider check could not complete." };
     try {
       const response = await fetch("/api/accounts/check", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ accountId: String(accountId) }),
       });
-      if (response.ok) status = (await response.json()).status;
+      if (response.ok) {
+        const data = await response.json();
+        result = typeof data === "object" && data !== null ? data : { status: "unavailable" };
+      }
     } catch {}
-    setChecks(previous => ({ ...previous, [accountId]: status }));
+    setChecks(previous => ({ ...previous, [accountId]: result }));
   }
 
   const handleOpenConnectModal = async () => {
@@ -217,9 +220,12 @@ function AccountsContent({ initialAccounts = [] }) {
         headers: { "Content-Type": "application/json", "x-user-id": user?.userId },
         body: JSON.stringify({ id })
       });
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         toast.success("Channel disconnected successfully");
         setAccounts(accounts.filter(a => a._id !== id));
+      } else {
+        toast.error(data.error || "Failed to disconnect account");
       }
     } catch (e) {
       toast.error("Failed to disconnect account");
@@ -288,7 +294,7 @@ function AccountsContent({ initialAccounts = [] }) {
               )}
               {(errorNotice.toLowerCase().includes("no facebook pages") || errorNotice.toLowerCase().includes("no pages found") || errorNotice.toLowerCase().includes("pages found")) && (
                 <p className="text-[11px] text-rose-800 bg-white/70 p-2.5 rounded-xl border border-rose-200/80 mt-2 font-normal leading-relaxed">
-                  💡 <strong>Dev Mode tip:</strong> During Meta App Review, the app can only access pages of the App Admin. Make sure you are logged in as <strong>Saifuddin Ansari</strong> (app owner) or added as a Tester in <a href="https://developers.facebook.com/apps/1401279338528045/roles/testers/" target="_blank" className="underline">Meta Developer Portal</a>.
+                  💡 <strong>Access tip:</strong> While a Meta app is in Development Mode, only App Admins, Developers, or Testers can connect Pages. Verify your role in the <a href="https://developers.facebook.com/apps/" target="_blank" rel="noreferrer" className="underline">Meta Developer Portal</a> and ensure your Page and linked Instagram Professional account are selected in the consent dialog.
                 </p>
               )}
               {(errorNotice.toLowerCase().includes("permission") || errorNotice.toLowerCase().includes("role") || errorNotice.toLowerCase().includes("tester")) && (
@@ -341,7 +347,7 @@ function AccountsContent({ initialAccounts = [] }) {
                 On demand
               </span>
             </div>
-            <span className="text-base font-bold text-[#17172E] block truncate mt-0.5">Meta &amp; YouTube</span>
+            <span className="text-base font-bold text-[#17172E] block truncate mt-0.5">All 7 Platforms</span>
           </div>
         </div>
 
@@ -423,9 +429,27 @@ function AccountsContent({ initialAccounts = [] }) {
                           </span>
                         </div>
                       </div>
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 shrink-0">
-                        <Check className="w-3 h-3 stroke-[2.5]" /> Connected
-                      </span>
+                      {(() => {
+                        const check = checks[acc._id];
+                        const status = (typeof check === "string" ? check : check?.status) || (acc.tokenStatus === "expired" || acc.tokenStatus === "reconnect" ? "reconnect" : "connected");
+                        const badgeMap = {
+                          reachable: { label: "Reachable", cls: "text-emerald-700 bg-emerald-50 border-emerald-200" },
+                          reconnect: { label: "Reconnect required", cls: "text-amber-800 bg-amber-50 border-amber-200" },
+                          permission: { label: "Permission denied", cls: "text-rose-700 bg-rose-50 border-rose-200" },
+                          mismatch: { label: "Destination mismatch", cls: "text-rose-700 bg-rose-50 border-rose-200" },
+                          unavailable: { label: "Temporarily unavailable", cls: "text-slate-700 bg-slate-100 border-slate-200" },
+                          unsupported: { label: "Unsupported check", cls: "text-slate-600 bg-slate-50 border-slate-200" },
+                          checking: { label: "Checking…", cls: "text-blue-700 bg-blue-50 border-blue-200" },
+                          connected: { label: "Connected", cls: "text-emerald-700 bg-emerald-50 border-emerald-200" }
+                        };
+                        const info = badgeMap[status] || badgeMap.connected;
+                        return (
+                          <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border shrink-0 ${info.cls}`}>
+                            {status === "connected" || status === "reachable" ? <Check className="w-3 h-3 stroke-[2.5]" /> : null}
+                            {info.label}
+                          </span>
+                        );
+                      })()}
                     </div>
 
                     {/* Account Name & Info */}
@@ -475,17 +499,28 @@ function AccountsContent({ initialAccounts = [] }) {
 
                   {/* Actions */}
                   <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                    {["facebook", "instagram", "youtube"].includes(platform.id) && (
-                      <div className="text-xs">
-                        <button type="button" className="font-semibold text-blue-700" disabled={checks[acc._id] === "checking"}
-                          onClick={() => verifyAccount(acc._id)}>Check connection</button>
-                        <p role="status" className="text-slate-600">{
-                          ({ checking:"Checking…", reachable:"Provider confirmed access", reconnect:"Reconnect this account",
-                            permission:"Provider denied permission", mismatch:"Provider returned a different destination",
-                            unavailable:"Provider check unavailable" })[checks[acc._id]] || ""
-                        }</p>
-                      </div>
-                    )}
+                    <div className="text-xs">
+                      {(() => {
+                        const check = checks[acc._id];
+                        const status = typeof check === "string" ? check : check?.status;
+                        const detail = typeof check === "object" && check ? check.reason : "";
+                        const missing = typeof check === "object" && Array.isArray(check?.missingPermissions) ? check.missingPermissions : [];
+                        return (
+                          <>
+                            <button type="button" className="font-semibold text-blue-700" disabled={status === "checking"}
+                              onClick={() => verifyAccount(acc._id)}>Check connection</button>
+                            <p role="status" className="text-slate-600">{
+                              detail || ({ checking:"Checking…", reachable:"Provider confirmed access", reconnect:"Reconnect this account",
+                                permission:"Provider denied permission", mismatch:"Provider returned a different destination",
+                                unavailable:"Temporarily unavailable", unsupported:"Check unsupported" })[status] || ""
+                            }</p>
+                            {missing.length > 0 && (
+                              <p className="text-[10.5px] text-rose-700 mt-0.5">Missing: {missing.join(", ")}</p>
+                            )}
+                          </>
+                        );
+                      })()}
+                    </div>
                     <button
                       onClick={() => handleDelete(acc._id, acc.accountName)}
                       className="text-xs font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2 py-1 rounded-lg transition-colors cursor-pointer flex items-center gap-1"

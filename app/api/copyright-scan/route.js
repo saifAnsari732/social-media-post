@@ -48,7 +48,7 @@ export async function POST(req) {
     if (!process.env.DATABASE_URL || !process.env.GEMINI_API_KEY) return json({ error:"Scan worker unavailable." },503);
     return processQueuedScan();
   }
-  const auth = await requireAuth(req,{ permission:PERMISSIONS.CREATE });
+  const auth = await requireAuth(req,{ permission:PERMISSIONS.CREATE,allowSecondaryWorkspace:true });
   if (auth.error) return auth.error;
   if (!auth.organizationId) return json({ error:"Organization required." },403);
   if (!checkRateLimit(`content-safety:${auth.organizationId}:${auth.userId}`,{ maxRequests:8 }).allowed)
@@ -95,7 +95,7 @@ export async function POST(req) {
 }
 
 export async function GET(req) {
-  const auth = await requireAuth(req,{ permission:PERMISSIONS.CREATE });
+  const auth = await requireAuth(req,{ permission:PERMISSIONS.CREATE,allowSecondaryWorkspace:true });
   if (auth.error) return auth.error;
   if (!auth.organizationId) return json({ error:"Organization required." },403);
   const params = new URL(req.url).searchParams;

@@ -39,6 +39,7 @@ import MediaPreviewModal from "@/components/modals/MediaPreviewModal";
 export default function PostsClient({ initialPosts = [] }) {
   const [posts, setPosts] = useState(initialPosts);
   const [loading, setLoading] = useState(initialPosts.length === 0);
+  const [loadError, setLoadError] = useState("");
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
@@ -62,17 +63,23 @@ export default function PostsClient({ initialPosts = [] }) {
   async function fetchPosts() {
     try {
       setIsRefreshing(true);
+      setLoadError("");
       const user = getStoredUser();
 
       const res = await fetch(`/api/post?t=${Date.now()}`, {
         headers: { "x-user-id": user.userId },
         cache: "no-store"
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || `Failed to load posts (HTTP ${res.status})`);
+      }
       setPosts(data.posts || []);
     } catch (err) {
       console.error(err);
-      toast.error("Failed to load posts");
+      const msg = err?.message || "Failed to load posts";
+      setLoadError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
       setIsRefreshing(false);
@@ -130,7 +137,7 @@ export default function PostsClient({ initialPosts = [] }) {
       }
 
       const user = getStoredUser();
-      const res = await fetch(`/api/post?id=${postId}&deleteFromChannels=${deleteFromChannels ? "true" : "false"}`, {
+      const res = await fetch(`/api/post?id=${encodeURIComponent(postId)}&deleteFromChannels=${deleteFromChannels ? "true" : "false"}`, {
         method: "DELETE",
         headers: { "x-user-id": user.userId }
       });
@@ -163,25 +170,22 @@ export default function PostsClient({ initialPosts = [] }) {
     }
   }
 
-  const publishedCount = posts.filter(p => !p.status || p.status === "Published").length;
-  const scheduledCount = posts.filter(p => p.status === "Scheduled").length;
-  const draftCount = posts.filter(p => p.status === "Draft").length;
+  const STATUS_TABS = ["All", "Published", "Scheduled", "Draft", "Partial", "Failed", "Publishing", "Awaiting confirmation", "Unconfirmed", "Review required", "Canceled"];
+  const publishedCount = posts.filter(p => p.status === "Published").length;
 
   const filteredPosts = posts.filter(post => {
     const matchesSearch = (post.title || "").toLowerCase().includes(searchQuery.toLowerCase()) || 
                           (post.description || "").toLowerCase().includes(searchQuery.toLowerCase());
     if (!matchesSearch) return false;
     if (activeTab === "All") return true;
-    const postStatus = post.status || "Published";
+    const postStatus = post.status || "Unknown";
     return postStatus.toLowerCase() === activeTab.toLowerCase();
   });
 
   const getTabCount = (tabName) => {
     if (tabName === "All") return posts.length;
     if (tabName === "Published") return publishedCount;
-    if (tabName === "Scheduled") return scheduledCount;
-    if (tabName === "Draft") return draftCount;
-    return 0;
+    return posts.filter(p => p.status === tabName).length;
   };
 
   return (
@@ -217,7 +221,7 @@ export default function PostsClient({ initialPosts = [] }) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         {/* Status Filter Tabs */}
         <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/80 overflow-x-auto">
-          {["All", "Published", "Scheduled", "Draft"].map((tab) => {
+          {STATUS_TABS.filter((tab) => ["All", "Published", "Scheduled", "Draft", "Partial", "Failed"].includes(tab) || getTabCount(tab) > 0).map((tab) => {
             const count = getTabCount(tab);
             const isActive = activeTab === tab;
             return (
@@ -246,13 +250,27 @@ export default function PostsClient({ initialPosts = [] }) {
           <Search className="w-4 h-4 text-slate-400 shrink-0" />
           <input
             type="text"
-            placeholder="Search posts title or caption..."
+            aria-label="Search posts by title or caption" placeholder="Search posts title or caption..."
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
             className="w-full border-none bg-transparent outline-none text-slate-900 placeholder:text-slate-400 font-medium text-xs"
           />
         </div>
       </div>
+
+      {/* Load Error Banner */}
+      {loadError && (
+        <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 flex items-center justify-between gap-3 text-xs text-rose-800">
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={fetchPosts}
+            className="px-3 py-1 rounded-lg bg-white border border-rose-200 font-bold text-rose-700 hover:bg-rose-100 cursor-pointer shrink-0"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Posts Table Card */}
       {loading ? (
@@ -422,10 +440,14 @@ export default function PostsClient({ initialPosts = [] }) {
                               <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
                               Partial ({post.successCount}/{post.totalChannels || (post.successCount + post.failedCount)})
                             </span>
-                          ) : (
+                          ) : post.status === "Published" ? (
                             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[11px] border border-emerald-200 shadow-2xs hover:bg-emerald-100 transition-colors">
                               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
                               Published {post.successCount ? `(${post.successCount})` : ""}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold text-[11px] border border-slate-200 shadow-2xs">
+                              {post.status || "Unknown"}
                             </span>
                           )}
                         </button>
@@ -510,13 +532,17 @@ export default function PostsClient({ initialPosts = [] }) {
                   <h3 className="text-base font-black text-slate-950 tracking-tight flex items-center gap-2">
                     <span>Channel Delivery Report</span>
                     <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${
-                      selectedPostForReport.failedCount > 0 && selectedPostForReport.successCount === 0
+                      selectedPostForReport.status === "Failed" || (selectedPostForReport.failedCount > 0 && selectedPostForReport.successCount === 0)
                         ? "bg-rose-100 text-rose-800 border border-rose-200"
-                        : selectedPostForReport.failedCount > 0
+                        : selectedPostForReport.status === "Partial" || selectedPostForReport.failedCount > 0 || ["Publishing","Review required","Unconfirmed","Awaiting confirmation","Draft"].includes(selectedPostForReport.status)
                         ? "bg-amber-100 text-amber-900 border border-amber-200"
-                        : "bg-emerald-100 text-emerald-800 border border-emerald-200"
+                        : selectedPostForReport.status === "Scheduled"
+                        ? "bg-blue-100 text-blue-800 border border-blue-200"
+                        : selectedPostForReport.status === "Published"
+                        ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
+                        : "bg-slate-100 text-slate-700 border border-slate-200"
                     }`}>
-                      {selectedPostForReport.status}
+                      {selectedPostForReport.status || "Unknown"}
                     </span>
                   </h3>
                   <p className="text-xs text-slate-500 font-medium truncate max-w-sm mt-0.5">

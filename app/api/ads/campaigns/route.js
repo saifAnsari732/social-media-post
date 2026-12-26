@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req) {
   try {
-    const auth = await requireAuth(req, { permission: PERMISSIONS.READ });
+    const auth = await requireAuth(req, { permission: PERMISSIONS.READ, allowSecondaryWorkspace: true });
     if (auth.error) return auth.error;
     if (!auth.organizationId) return NextResponse.json({error:"Workspace required."},{status:403});
     const { searchParams } = new URL(req.url);
@@ -84,6 +84,10 @@ export async function GET(req) {
       }
     }
 
+    // Persist verified provider IDs so subsequent edits can resolve the same workspace resource.
+    await Promise.all(liveMetaCampaigns.map(c => upsertAdCampaign({ ...c,
+      accountId: formattedAccountId, organizationId: auth.organizationId, userId
+    })));
     // Only provider-returned campaigns are shown as live.
     const dbCampaigns = [];
 
@@ -126,7 +130,7 @@ export async function GET(req) {
 
 export async function POST(req) {
   try {
-    const auth = await requireAuth(req, { permission: PERMISSIONS.CREATE });
+    const auth = await requireAuth(req, { permission: PERMISSIONS.CREATE, allowSecondaryWorkspace: true });
     if (auth.error) return auth.error;
     if (!isTrustedAppOrigin(req)) {
       return NextResponse.json({error:"Invalid request origin."},{status:403});
@@ -211,7 +215,7 @@ export async function PATCH(req) {
 
 async function handleUpdate(req) {
   try {
-    const auth = await requireAuth(req, { permission: PERMISSIONS.UPDATE });
+    const auth = await requireAuth(req, { permission: PERMISSIONS.UPDATE, allowSecondaryWorkspace: true });
     if (auth.error) return auth.error;
     if (!isTrustedAppOrigin(req)) return NextResponse.json({error:"Invalid request origin."},{status:403});
     const userId = auth.userId;
@@ -270,7 +274,7 @@ async function handleUpdate(req) {
 
 export async function DELETE(req) {
   try {
-    const auth = await requireAuth(req, { permission: PERMISSIONS.DELETE });
+    const auth = await requireAuth(req, { permission: PERMISSIONS.DELETE, allowSecondaryWorkspace: true });
     if (auth.error) return auth.error;
     if (!isTrustedAppOrigin(req)) return NextResponse.json({error:"Invalid request origin."},{status:403});
     const userId = auth.userId;

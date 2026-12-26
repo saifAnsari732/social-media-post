@@ -21,7 +21,7 @@ async function connectedPages(auth) {
 }
 
 export async function GET(req) {
-  const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_INTEGRATIONS });
+  const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_INTEGRATIONS, allowSecondaryWorkspace: true });
   if (auth.error) return auth.error;
   if (!auth.organizationId) return json({ error: "Workspace required." }, 403);
   try {
@@ -41,7 +41,7 @@ export async function GET(req) {
 }
 
 export async function POST(req) {
-  const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_INTEGRATIONS });
+  const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_INTEGRATIONS, allowSecondaryWorkspace: true });
   if (auth.error) return auth.error;
   if (!auth.organizationId) return json({ error: "Workspace required." }, 403);
   const origin = req.headers.get("origin");

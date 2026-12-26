@@ -111,6 +111,16 @@ export function PinterestIcon({ className = "w-5 h-5" }) {
   );
 }
 
+export function GoogleBusinessIcon({ className = "w-5 h-5" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none">
+      <rect width="24" height="24" rx="6" fill="#1D4ED8" />
+      <path d="M5 9.5L6.5 5.5H17.5L19 9.5C19 10.6 18.1 11.5 17 11.5C15.9 11.5 15 10.6 15 9.5C15 10.6 14.1 11.5 13 11.5C11.9 11.5 11 10.6 11 9.5C11 10.6 10.1 11.5 9 11.5C7.9 11.5 7 10.6 7 9.5C7 10.6 6.1 11.5 5 11.5V9.5Z" fill="#93C5FD" />
+      <path d="M6.5 12V18.5H17.5V12H6.5ZM10.5 17H8.5V14H10.5V17ZM15.5 17H12.5V14H15.5V17Z" fill="#FFFFFF" />
+    </svg>
+  );
+}
+
 export function PlatformIcon({ platform, className = "w-5 h-5" }) {
   const p = (platform || "").toLowerCase();
   if (p === "instagram") return <InstagramIcon className={className} />;
@@ -121,5 +131,6 @@ export function PlatformIcon({ platform, className = "w-5 h-5" }) {
   if (p === "tiktok") return <TikTokIcon className={className} />;
   if (p === "linkedin") return <LinkedInIcon className={className} />;
   if (p === "pinterest") return <PinterestIcon className={className} />;
+  if (p === "gmb" || p === "google" || p === "google_business") return <GoogleBusinessIcon className={className} />;
   return <div className={`${className} rounded-md bg-blue-700 flex items-center justify-center text-white font-bold text-[10px]`}>{(platform || "S")[0].toUpperCase()}</div>;
 }

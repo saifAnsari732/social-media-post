@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, Eye, FileCode, Plus, Search, Sparkles, X } from "lucide-react";
 import toast from "react-hot-toast";
+import { useDialogFocus } from "@/components/ui/useDialogFocus";
+import { getCsrfToken } from "@/lib/user";
 
 const DEFAULT_TEMPLATES = [
   {
@@ -51,7 +53,7 @@ const DEFAULT_TEMPLATES = [
     category: "Business",
     platform: "LinkedIn",
     previewText:
-      "How modern teams cut manual scheduling time by 68% using unified campaign calendars and automated comment routing.",
+      "How our team improved its scheduling workflow. Share the challenge, the changes made, and the results you can substantiate.",
     image:
       "https://images.unsplash.com/photo-1552664730-d307ca884978?w=600&auto=format&fit=crop&q=80"
   },
@@ -75,6 +77,12 @@ export default function TemplatesPage() {
   const [customTemplates, setCustomTemplates] = useState([]);
   const [previewItem, setPreviewItem] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [nextOffset, setNextOffset] = useState(null);
+  const [legacy, setLegacy] = useState([]);
+  const previewRef = useDialogFocus(Boolean(previewItem), () => setPreviewItem(null));
+  const createRef = useDialogFocus(createOpen, () => { if (!saving) setCreateOpen(false); });
   const [newTpl, setNewTpl] = useState({
     name: "",
     category: "Marketing",
@@ -82,10 +90,20 @@ export default function TemplatesPage() {
     previewText: ""
   });
 
-  useEffect(() => {
+  async function loadTemplates(offset = 0) {
     try {
-      const saved = localStorage.getItem("postflyr_custom_templates");
-      if (saved) setCustomTemplates(JSON.parse(saved));
+      const res = await fetch("/api/templates?offset=" + offset, { cache: "no-store" });
+      const data = await res.json();
+      if (!res.ok || !Array.isArray(data.items)) throw new Error(data.error || "Could not load templates.");
+      setCustomTemplates(current => offset ? [...current, ...data.items] : data.items);
+      setNextOffset(data.nextOffset); setLoadError("");
+    } catch (error) { setLoadError(error.message); }
+  }
+  useEffect(() => {
+    loadTemplates();
+    try {
+      const saved = JSON.parse(localStorage.getItem("postflyr_custom_templates") || "[]");
+      if (Array.isArray(saved)) setLegacy(saved.filter(t => t && typeof t.id === "string"));
     } catch {}
   }, []);
 
@@ -102,27 +120,57 @@ export default function TemplatesPage() {
   });
 
   const handleUseTemplate = (t) => {
-    localStorage.setItem("selected_template", JSON.stringify(t));
+    try {
+      sessionStorage.setItem("postflyr_template_handoff", JSON.stringify({ title: t.name, description: t.previewText }));
+      localStorage.removeItem("edit_post");
+    } catch { toast.error("Browser storage is unavailable."); return; }
     toast.success(`Template "${t.name}" loaded into Composer!`);
     window.location.href = "/publisher";
   };
 
-  const handleCreateTemplate = (e) => {
+  async function saveTemplate(item) {
+    const res = await fetch("/api/templates", { method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": getCsrfToken() }, body: JSON.stringify(item) });
+    const data = await res.json();
+    if (!res.ok || !data.item) throw new Error(data.error || "Could not save template.");
+    return data.item;
+  }
+
+  const handleCreateTemplate = async (e) => {
     e.preventDefault();
-    if (!newTpl.name.trim() || !newTpl.previewText.trim()) return;
-    const item = {
-      id: `custom-${Date.now()}`,
-      ...newTpl,
-      image:
-        "https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=600&auto=format&fit=crop&q=80"
-    };
-    const updated = [item, ...customTemplates];
-    setCustomTemplates(updated);
-    localStorage.setItem("postflyr_custom_templates", JSON.stringify(updated));
-    setNewTpl({ name: "", category: "Marketing", platform: "Instagram", previewText: "" });
-    setCreateOpen(false);
-    toast.success("Custom template saved!");
+    if (saving || !newTpl.name.trim() || !newTpl.previewText.trim()) return;
+    setSaving(true);
+    try {
+      await saveTemplate(newTpl);
+      await loadTemplates();
+      setNewTpl({ name: "", category: "Marketing", platform: "Instagram", previewText: "" });
+      setCreateOpen(false); toast.success("Workspace template saved.");
+    } catch (error) { toast.error(error.message); }
+    finally { setSaving(false); }
   };
+
+  async function importLegacy() {
+    if (saving || !window.confirm("Import the templates stored in this browser into the current workspace?")) return;
+    setSaving(true);
+    try {
+      for (const t of legacy) await saveTemplate(t);
+      localStorage.removeItem("postflyr_custom_templates");
+      setLegacy([]); await loadTemplates(); toast.success("Templates imported.");
+    } catch (error) { toast.error(error.message); }
+    finally { setSaving(false); }
+  }
+
+  async function deleteTemplate(id) {
+    if (!window.confirm("Delete this workspace template?")) return;
+    try {
+      const res = await fetch("/api/templates?id=" + encodeURIComponent(id), { method: "DELETE",
+        headers: { "X-CSRF-Token": getCsrfToken() } });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not delete template.");
+      setCustomTemplates(current => current.filter(t => t.id !== id));
+      toast.success("Template deleted.");
+    } catch (error) { toast.error(error.message); }
+  }
 
   return (
     <div className="space-y-5 max-w-6xl mx-auto font-sans pb-8">
@@ -151,6 +199,13 @@ export default function TemplatesPage() {
           Save New Template
         </button>
       </section>
+      {loadError && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+        {loadError} <button type="button" onClick={() => loadTemplates()} className="font-semibold underline">Retry</button>
+      </div>}
+      {legacy.length > 0 && <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
+        Templates from this browser are available to import into the current workspace.
+        <button type="button" disabled={saving} onClick={importLegacy} className="ml-2 font-semibold underline">Import templates</button>
+      </div>}
 
       {/* Search & Category Pills */}
       <div className="rounded-2xl border border-[#E9EAF3] bg-white p-4 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -175,7 +230,7 @@ export default function TemplatesPage() {
           <Search className="w-4 h-4 text-[#98A2B3] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Search templates..."
+            aria-label="Search templates" placeholder="Search templates..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#DCE4F0] bg-[#F7F8FC] text-xs text-[#17172E] focus:border-[#1D4ED8] focus:bg-white focus:outline-none"
@@ -198,7 +253,8 @@ export default function TemplatesPage() {
               className="bg-white rounded-2xl border border-[#E9EAF3] overflow-hidden shadow-2xs hover:shadow-md transition-all flex flex-col justify-between"
             >
               <div className="h-44 bg-[#F7F8FC] relative overflow-hidden">
-                <img src={t.image} alt={t.name} className="w-full h-full object-cover" />
+                {t.image ? <img src={t.image} alt="" className="w-full h-full object-cover" /> :
+                  <div className="flex h-full items-center justify-center text-blue-700"><FileCode size={36}/></div>}
                 <span className="absolute top-3 left-3 text-[10px] font-bold uppercase tracking-wider bg-[#1D4ED8] text-white px-2.5 py-1 rounded-full shadow-xs">
                   {t.category}
                 </span>
@@ -229,6 +285,8 @@ export default function TemplatesPage() {
                   >
                     Use Template <ArrowRight className="w-3.5 h-3.5" />
                   </button>
+                  {!t.image && <button type="button" onClick={() => deleteTemplate(t.id)}
+                    className="rounded-xl px-3 py-2 text-xs font-semibold text-rose-700">Delete</button>}
                 </div>
               </div>
             </div>
@@ -243,6 +301,7 @@ export default function TemplatesPage() {
           onClick={() => setPreviewItem(null)}
         >
           <div
+            ref={previewRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Template preview"
             className="w-full max-w-lg rounded-2xl border border-[#E9EAF3] bg-white p-6 space-y-4 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
@@ -261,7 +320,7 @@ export default function TemplatesPage() {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <img src={previewItem.image} alt={previewItem.name} className="w-full h-52 object-cover rounded-xl" />
+            {previewItem.image && <img src={previewItem.image} alt="" className="w-full h-52 object-cover rounded-xl" />}
             <p className="rounded-xl bg-[#F7F8FC] border border-[#E9EAF3] p-4 text-xs text-[#17172E] leading-relaxed">
               {previewItem.previewText}
             </p>
@@ -283,6 +342,7 @@ export default function TemplatesPage() {
           onClick={() => setCreateOpen(false)}
         >
           <form
+            ref={createRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Save custom template"
             onSubmit={handleCreateTemplate}
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-md rounded-2xl border border-[#E9EAF3] bg-white p-6 space-y-4 shadow-xl"
@@ -347,13 +407,16 @@ export default function TemplatesPage() {
             </div>
             <button
               type="submit"
+              disabled={saving}
               className="w-full py-2.5 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold text-xs cursor-pointer"
             >
-              Save Template
+              {saving ? "Saving…" : "Save Template"}
             </button>
           </form>
         </div>
       )}
+      {nextOffset !== null && <button type="button" onClick={() => loadTemplates(nextOffset)}
+        className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold">Load more templates</button>}
     </div>
   );
 }

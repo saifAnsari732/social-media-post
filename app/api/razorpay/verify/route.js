@@ -13,8 +13,10 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req) {
   try {
-    const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_BILLING });
+    const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_BILLING, allowSecondaryWorkspace: true });
     if (auth.error) return auth.error;
+    if (auth.organization?.ownerUserId !== auth.userId)
+      return NextResponse.json({ error: "Only the workspace owner can manage payments." }, { status: 403 });
 
     const { keySecret } = getRazorpayCredentials();
     if (!keySecret) {
@@ -67,9 +69,16 @@ export async function POST(req) {
       );
     }
 
-    // Prevent cross-tenant order replay if order record exists
+    // Require server-created order record so client cannot tamper planName/amount/billingCycle.
     const orderDoc = await getRazorpayOrderRecord(razorpay_order_id);
-    if (orderDoc && orderDoc.userId && orderDoc.userId !== auth.userId) {
+    if (!orderDoc) {
+      return NextResponse.json(
+        { success: false, message: "Order record not found. Contact support if payment was charged." },
+        { status: 404 }
+      );
+    }
+    if (!orderDoc.userId || orderDoc.userId !== auth.userId ||
+        (orderDoc.organizationId && auth.organizationId && orderDoc.organizationId !== auth.organizationId)) {
       await logSecurityEvent({
         type: "RAZORPAY_ORDER_IDOR_ATTEMPT",
         severity: "CRITICAL",
@@ -91,16 +100,23 @@ export async function POST(req) {
       paymentId: razorpay_payment_id,
       signature: razorpay_signature,
       userId: auth.userId,
-      organizationId: auth.organizationId,
-      planName: orderDoc?.planName || planName,
-      billingCycle: orderDoc?.billingCycle || billingCycle || "monthly",
-      originalAmount: orderDoc?.originalAmount ?? originalAmount,
-      discountAmount: orderDoc?.discountAmount ?? discountAmount,
-      amountPaid: orderDoc?.finalAmount ?? amountPaid,
-      couponCode: orderDoc?.couponCode || couponCode || null,
+      organizationId: orderDoc.organizationId || auth.organizationId,
+      planName: orderDoc.planName,
+      billingCycle: orderDoc.billingCycle || "monthly",
+      originalAmount: orderDoc.originalAmount,
+      discountAmount: orderDoc.discountAmount,
+      amountPaid: orderDoc.finalAmount,
+      couponCode: orderDoc.couponCode || null,
       paymentMethod: "Razorpay (Online Payment)",
       source: "verify"
     });
+
+    if (result.inProgress) {
+      return NextResponse.json(
+        { success: false, pending: true, message: "Payment confirmation is still processing. Refresh billing status shortly." },
+        { status: 202 }
+      );
+    }
 
     return NextResponse.json({
       success: true,

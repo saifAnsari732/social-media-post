@@ -1,0 +1,3515 @@
+[
+  {
+    "path": "/accounts",
+    "items": [
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Workspace",
+        "href": "/dashboard",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Sync accounts status",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Connect Channel",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Connect Channel",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Connect Channel",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Connect Channel",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Connect Channel",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Connect Channel",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Connect Channel",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Connect Channel",
+        "href": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "path": "/social",
+    "items": [
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Workspace",
+        "href": "/dashboard",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Connect Meta account",
+        "href": "/api/social/oauth/start",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Accounts",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Posts",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Comments",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Inbox",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Team",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Sync logs",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Settings",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Activity",
+        "href": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "path": "/inbox",
+    "items": [
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Workspace",
+        "href": "/dashboard",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Refresh",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "text",
+        "name": "Search conversations",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "All",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Unread",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Instagram",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Facebook",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Resolved",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Connect Social Channels →",
+        "href": "/accounts",
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "path": "/comments",
+    "items": [
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Workspace",
+        "href": "/dashboard",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Sync Meta",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Create Rule",
+        "href": "/rules/new",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Live Comments Feed (0)",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Auto-Reply Rules (0)",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "All Platforms",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Instagram",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Facebook",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "All",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Unread",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Pending",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Replied",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Resolved",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Hidden",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "text",
+        "name": "Search comments",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Connect Social Channels →",
+        "href": "/accounts",
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "path": "/posts",
+    "items": [
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Workspace",
+        "href": "/dashboard",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Refresh post list",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Create Post",
+        "href": "/publisher",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "All\n1",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Published\n0",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Scheduled\n0",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Draft\n1",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Partial\n0",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Failed\n0",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "text",
+        "name": "Search posts by title or caption",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Click to view channel-by-channel delivery results & error reasons",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "View channel delivery report & error details",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Edit post in composer",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Publish draft now",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Copy content",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Delete post",
+        "href": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "path": "/publisher",
+    "items": [
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Workspace",
+        "href": "/dashboard",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Clear Form",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "text",
+        "name": "Raw content idea",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Prompt Enhancer: Click to turn keywords into a viral creative prompt. Add new words and click again to re-enhance!",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Generate Content",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Professional",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Engaging",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Casual / Story",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Promotional",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Educational",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Short (50w)",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Medium (100w)",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Detailed (300w)",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "5",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "15",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "25",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "30",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Browse Files",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "History and brand settings",
+        "href": "/content-safety",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Quick Scan",
+        "href": null,
+        "disabled": true
+      },
+      {
+        "tag": "input",
+        "type": "text",
+        "name": "Post title or video headline",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Campaign name",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Insert 🔥",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Insert 🚀",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Insert 💡",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Insert 👇",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Insert 💼",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Insert 📈",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Insert 🎯",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Insert ❤️",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Insert 💬",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Insert 📌",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Edit & insert Copyright & Fair Use declaration",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Convert First Line / Headline to Unicode Bold",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Convert First Line to Unicode Italic",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Copy caption to clipboard",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Clear caption text",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "textarea",
+        "type": null,
+        "name": "Post caption",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "text",
+        "name": "Post hashtags",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Create a new hashtag group",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Instagram",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Facebook",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "YouTube",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "LinkedIn",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "X",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Pinterest",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Google Business",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "+ Connect Social Channels",
+        "href": "/accounts",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Publish Now",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Schedule",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Save / Draft",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Disable comments",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Save as Draft",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "View Full Library",
+        "href": "/posts",
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "path": "/calendar",
+    "items": [
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Workspace",
+        "href": "/dashboard",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Create Post",
+        "href": "/publisher",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Month",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Week",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Day",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "List",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "select",
+        "type": null,
+        "name": "Filter by platform",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "select",
+        "type": null,
+        "name": "Filter by status",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "select",
+        "type": null,
+        "name": "Filter by campaign",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Today",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Previous Month",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Next Month",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "29 Sun",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "30 Mon",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "1 Tue",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "2 Wed",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "3 Thu",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "4 Fri",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "5 Sat",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "6 Sun",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "7 Mon",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "8 Tue",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "9 Wed",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "10 Thu",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "11 Fri",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "12 Sat",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "13 Sun",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "14 Mon",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "15 Tue",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "16 Wed",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "17 Thu",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "18 Fri",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "19 Sat",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "20 Sun",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "21 Mon",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "22 Tue",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "23 Wed",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "24 Thu",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "25 Fri",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "26 Sat",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Create post on 2026-12-26",
+        "href": "/publisher?date=2026-12-26",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Calendar test",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "27 Sun",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Create post on 2026-12-27",
+        "href": "/publisher?date=2026-12-27",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "28 Mon",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Create post on 2026-12-28",
+        "href": "/publisher?date=2026-12-28",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "29 Tue",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Create post on 2026-12-29",
+        "href": "/publisher?date=2026-12-29",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "30 Wed",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Create post on 2026-12-30",
+        "href": "/publisher?date=2026-12-30",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "31 Thu",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Create post on 2026-12-31",
+        "href": "/publisher?date=2026-12-31",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "1 Fri",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Create post on 2027-01-01",
+        "href": "/publisher?date=2027-01-01",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "2 Sat",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Create post on 2027-01-02",
+        "href": "/publisher?date=2027-01-02",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "3 Sun",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Create post on 2027-01-03",
+        "href": "/publisher?date=2027-01-03",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "4 Mon",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Create post on 2027-01-04",
+        "href": "/publisher?date=2027-01-04",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "5 Tue",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Create post on 2027-01-05",
+        "href": "/publisher?date=2027-01-05",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "6 Wed",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Create post on 2027-01-06",
+        "href": "/publisher?date=2027-01-06",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "7 Thu",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Create post on 2027-01-07",
+        "href": "/publisher?date=2027-01-07",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "8 Fri",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Create post on 2027-01-08",
+        "href": "/publisher?date=2027-01-08",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "9 Sat",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Create post on 2027-01-09",
+        "href": "/publisher?date=2027-01-09",
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "path": "/media",
+    "items": [
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Workspace",
+        "href": "/dashboard",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Grid view",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "List view",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "file",
+        "name": "Upload Media to ImageKit",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "All Media",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Images",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Videos",
+        "href": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "path": "/analytics",
+    "items": [
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Workspace",
+        "href": "/dashboard",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "7 Days",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "30 Days",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Quarter",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Export CSV",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Share Report",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Reach",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Engagement",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Link Clicks",
+        "href": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "path": "/rules",
+    "items": [
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Workspace",
+        "href": "/dashboard",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Create Automation Rule",
+        "href": "/rules/new",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "All Automations",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Direct Messages (DM)",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Post Comments",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Gemini AI Driven",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Create First Rule",
+        "href": "/rules/new",
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "path": "/ai-marketing",
+    "items": [
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Workspace",
+        "href": "/dashboard",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Business profile",
+        "href": "/business-profile",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "AI hub",
+        "href": "/ai-marketing",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Research",
+        "href": "/ai-marketing/daily-research",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Competitors",
+        "href": "/ai-marketing/competitors",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Audience",
+        "href": "/ai-marketing/audience",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Events",
+        "href": "/ai-marketing/festivals",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Campaign planner",
+        "href": "/ai-marketing/campaign-planner",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Assistant",
+        "href": "/ai-marketing/assistant",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Lead CRM",
+        "href": "/crm",
+        "disabled": false
+      },
+      {
+        "tag": "select",
+        "type": null,
+        "name": "Agent",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "textarea",
+        "type": null,
+        "name": "Request",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "submit",
+        "name": "Run agent",
+        "href": null,
+        "disabled": true
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Business intelligence",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Market research",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Competitor research",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Audience research",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Festivals and events",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Trends and opportunities",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Content strategy",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Campaign planner",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Creative content",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Performance coach",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Lead intelligence",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Marketing assistant",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Run research on the first scheduler check after 10 AM local time",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Save controls",
+        "href": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "path": "/ai-marketing/assistant",
+    "items": [
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Workspace",
+        "href": "/dashboard",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Business profile",
+        "href": "/business-profile",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "AI hub",
+        "href": "/ai-marketing",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Research",
+        "href": "/ai-marketing/daily-research",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Competitors",
+        "href": "/ai-marketing/competitors",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Audience",
+        "href": "/ai-marketing/audience",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Events",
+        "href": "/ai-marketing/festivals",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Campaign planner",
+        "href": "/ai-marketing/campaign-planner",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Assistant",
+        "href": "/ai-marketing/assistant",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Lead CRM",
+        "href": "/crm",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "AI settings",
+        "href": "/settings",
+        "disabled": false
+      },
+      {
+        "tag": "textarea",
+        "type": null,
+        "name": "Ask the assistant",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "submit",
+        "name": "Generate",
+        "href": null,
+        "disabled": true
+      },
+      {
+        "tag": "select",
+        "type": null,
+        "name": "Agent",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "textarea",
+        "type": null,
+        "name": "Request",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "submit",
+        "name": "Run agent",
+        "href": null,
+        "disabled": true
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Business intelligence",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Market research",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Competitor research",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Audience research",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Festivals and events",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Trends and opportunities",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Content strategy",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Campaign planner",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Creative content",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Performance coach",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Lead intelligence",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Marketing assistant",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Run research on the first scheduler check after 10 AM local time",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Save controls",
+        "href": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "path": "/ads",
+    "items": [
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Workspace",
+        "href": "/dashboard",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Ad Leads",
+        "href": "/ad-leads",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Connect Meta Ads",
+        "href": "/api/auth/connect/meta_ads?returnTo=/ads",
+        "disabled": false
+      },
+      {
+        "tag": "select",
+        "type": null,
+        "name": "Ad account",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Connect Meta Ad Account",
+        "href": "/api/auth/connect/meta_ads?returnTo=/ads",
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "path": "/google-ads",
+    "items": [
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Workspace",
+        "href": "/dashboard",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Manage ad lead forms & submissions",
+        "href": "/ad-leads",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Connect Google Ads",
+        "href": "/api/google-ads/connect",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Connect Google Ads",
+        "href": "/api/google-ads/connect",
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "path": "/ad-leads",
+    "items": [
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Workspace",
+        "href": "/dashboard",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Meta Ads",
+        "href": "/ads",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Google Ads",
+        "href": "/google-ads",
+        "disabled": false
+      },
+      {
+        "tag": "select",
+        "type": null,
+        "name": "Google Ads customer",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "select",
+        "type": null,
+        "name": "Filter by source",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "select",
+        "type": null,
+        "name": "Filter by status",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Sync Meta leads",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Sync Google leads",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Enable daily sync",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Enable daily sync",
+        "href": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "path": "/crm",
+    "items": [
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Workspace",
+        "href": "/dashboard",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Business profile",
+        "href": "/business-profile",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "AI hub",
+        "href": "/ai-marketing",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Research",
+        "href": "/ai-marketing/daily-research",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Competitors",
+        "href": "/ai-marketing/competitors",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Audience",
+        "href": "/ai-marketing/audience",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Events",
+        "href": "/ai-marketing/festivals",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Campaign planner",
+        "href": "/ai-marketing/campaign-planner",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Assistant",
+        "href": "/ai-marketing/assistant",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Lead CRM",
+        "href": "/crm",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Due follow-ups",
+        "href": "/crm/follow-ups",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "New · 0",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Contacted · 0",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Interested · 0",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Not interested · 0",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Follow-up required · 0",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Converted · 1",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Lost · 0",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": null,
+        "name": "Import synced Meta and Google leads",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Lead automation and notifications",
+        "href": "/lead-automation",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Export CSV",
+        "href": "/api/marketing/export",
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "file",
+        "name": "Import CSV",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Lead name",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "email",
+        "name": "Lead email",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Lead phone",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "submit",
+        "name": "Add lead",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Search leads or campaigns",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "select",
+        "type": null,
+        "name": "Filter by employee",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "select",
+        "type": null,
+        "name": "Filter by source",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Select Browser Lead",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "select",
+        "type": null,
+        "name": "Lead status",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "select",
+        "type": null,
+        "name": "Lead assignee",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "datetime-local",
+        "name": "Follow-up (UTC)",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "textarea",
+        "type": null,
+        "name": "Lead notes",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "submit",
+        "name": "Save lead",
+        "href": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "path": "/gmb",
+    "items": [
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Workspace",
+        "href": "/dashboard",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Sync Now",
+        "href": null,
+        "disabled": true
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Create Profile",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Connect Google Business",
+        "href": "/api/auth/connect/gmb?returnTo=/gmb",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Overview",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Google Accounts",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Locations",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Create Business Profile",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Verification",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Profile Editor",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Posts",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Reviews",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Growth & Q&A",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Performance",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "AI Assistant",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Sync Logs",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Settings",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Connect Google Business Account",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Create New Listing on Google",
+        "href": "https://business.google.com/create",
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "path": "/business-profile",
+    "items": [
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Workspace",
+        "href": "/dashboard",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Business profile",
+        "href": "/business-profile",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "AI hub",
+        "href": "/ai-marketing",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Research",
+        "href": "/ai-marketing/daily-research",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Competitors",
+        "href": "/ai-marketing/competitors",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Audience",
+        "href": "/ai-marketing/audience",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Events",
+        "href": "/ai-marketing/festivals",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Campaign planner",
+        "href": "/ai-marketing/campaign-planner",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Assistant",
+        "href": "/ai-marketing/assistant",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Lead CRM",
+        "href": "/crm",
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Business name",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Business description",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Industry",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Business category",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Website",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Location",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Target markets",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Preferred language",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Contact information",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Products, prices, benefits and target customers",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Brand logo HTTPS URL",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Primary color, hex",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Secondary color, hex",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Typography",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Content preferences",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Brand voice and tone",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Visual guidelines",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Words and claims to avoid",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Marketing goals",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Known competitors",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Audience personas",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Preferred phrases",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Approved factual claims",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Default call to action",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "textarea",
+        "type": null,
+        "name": "Approved reference image HTTPS URLs, one per line",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "IANA timezone",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Add product",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Approve this profile for AI agents",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "submit",
+        "name": "Save profile",
+        "href": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "path": "/content-safety",
+    "items": [
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Workspace",
+        "href": "/dashboard",
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "file",
+        "name": "Select WAV audio to scan",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Brand name",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "textarea",
+        "type": null,
+        "name": "Additional guidelines",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Brand colors",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Typography",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Brand voice",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Claims to avoid",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Require content safety review before publishing or scheduling media",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Allow configured specialist providers to analyze uploaded media",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "number",
+        "name": "Monthly limit (0 for no limit)",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "number",
+        "name": "Quick Scan cost",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "number",
+        "name": "Full Scan cost",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "submit",
+        "name": "Save guidelines",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "file",
+        "name": "Upload image",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "file",
+        "name": "Upload image",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "file",
+        "name": "Upload image",
+        "href": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "path": "/team",
+    "items": [
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Workspace",
+        "href": "/dashboard",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Refresh Team",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "select",
+        "type": null,
+        "name": "Current workspace",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "New workspace name",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "submit",
+        "name": "Create workspace",
+        "href": null,
+        "disabled": true
+      },
+      {
+        "tag": "input",
+        "type": "email",
+        "name": "Member email address",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "select",
+        "type": null,
+        "name": "org_admin\nmanager\neditor\nviewer",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "submit",
+        "name": "Send invitation",
+        "href": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "path": "/billing",
+    "items": [
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Workspace",
+        "href": "/dashboard",
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "text",
+        "name": "Coupon code",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "submit",
+        "name": "Apply",
+        "href": null,
+        "disabled": true
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Monthly",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Quarterly\nSAVE 5%",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Yearly\nSAVE 10%",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "₹ INR",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "$ USD",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Upgrade to Starter",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Upgrade to Growth",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Upgrade to Pro Unlimited",
+        "href": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "path": "/settings",
+    "items": [
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Workspace",
+        "href": "/dashboard",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "View Profile",
+        "href": "/profile",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Plan & Billing",
+        "href": "/billing",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "API & AI\n\nAI providers and keys",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Account Profile\n\nIdentity & subscription",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Workspace\n\nTenant limits & export",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Notifications\n\nAlerts & digests",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Security & Keys\n\nActive sessions & MFA",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Integrations\n\nConnected channels",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "OpenAI\n\nNot set",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Google Gemini\n\nNot set",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Anthropic Claude\n\nNot set",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Groq\n\nNot set",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "OpenRouter\n\nNot set",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Mistral AI\n\nNot set",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Custom OpenAI-Compatible\n\nNot set",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "select",
+        "type": null,
+        "name": "Billing Mode",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "select",
+        "type": null,
+        "name": "AI Provider",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "select",
+        "type": null,
+        "name": "AI Model",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "password",
+        "name": "API Key",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "Enable Google Gemini for this workspace",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Save Settings",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Test Connection",
+        "href": null,
+        "disabled": true
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Remove Key",
+        "href": null,
+        "disabled": true
+      },
+      {
+        "tag": "select",
+        "type": null,
+        "name": "AI Task",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "select",
+        "type": null,
+        "name": "Routing Mode",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Save Task Routing",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "name": "I consent to sending content to the provider and model selected above as a backup.",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Save backup provider",
+        "href": null,
+        "disabled": true
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Disable fallback",
+        "href": null,
+        "disabled": true
+      },
+      {
+        "tag": "input",
+        "type": "number",
+        "name": "Maximum Managed Requests (blank = unlimited)",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Save Limit",
+        "href": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "path": "/profile",
+    "items": [
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Workspace",
+        "href": "/dashboard",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Workspace Settings",
+        "href": "/settings",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Sign out",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Upgrade →",
+        "href": "/billing",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Manage Team →",
+        "href": "/team",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Manage",
+        "href": "/accounts",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Connect Channel",
+        "href": "/accounts",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Security Tab",
+        "href": "/settings",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Sign out",
+        "href": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "path": "/templates",
+    "items": [
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Workspace",
+        "href": "/dashboard",
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Save New Template",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "All",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Promotion",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Business",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Marketing",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Announcement",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Festival",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Product",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Quotes",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "text",
+        "name": "Search templates",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Preview",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Use Template",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Preview",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Use Template",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Preview",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Use Template",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Preview",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Use Template",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Preview",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Use Template",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Preview",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "button",
+        "name": "Use Template",
+        "href": null,
+        "disabled": false
+      }
+    ]
+  },
+  {
+    "path": "/lead-automation",
+    "items": [
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Workspace",
+        "href": "/dashboard",
+        "disabled": false
+      },
+      {
+        "tag": "a",
+        "type": null,
+        "name": "Lead CRM",
+        "href": "/crm",
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": null,
+        "name": "Rule name",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "select",
+        "type": null,
+        "name": "Trigger",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "select",
+        "type": null,
+        "name": "Only when status is",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "select",
+        "type": null,
+        "name": "Action",
+        "href": null,
+        "disabled": false
+      },
+      {
+        "tag": "button",
+        "type": "submit",
+        "name": "Create rule",
+        "href": null,
+        "disabled": false
+      }
+    ]
+  }
+]

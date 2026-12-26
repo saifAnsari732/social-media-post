@@ -211,10 +211,10 @@ Located in `app/api/upload/auth/route.js` and `app/(dashboard)/publisher/page.js
 | `META_APP_SECRET` | Meta OAuth Client Secret | *(Configured in Vercel)* |
 | `META_REDIRECT_URI` | Custom OAuth Callback URL | `https://postflyr.kisandigital.org/api/auth/callback/facebook` |
 | `IMAGEKIT_PUBLIC_KEY` | ImageKit Public Token | `public_zA/OEOHQn+iEQFNIGyzHV7g3e+s=` |
-| `IMAGEKIT_PRIVATE_KEY` | ImageKit Secret Token | `private_P/VswEdAMxmdciTFQVqqOCn8qMk=` |
+| `IMAGEKIT_PRIVATE_KEY` | ImageKit Secret Token | *(Configured in Vercel — rotate exposed key)* |
 | `IMAGEKIT_URL_ENDPOINT` | ImageKit CDN Endpoint | `https://ik.imagekit.io/saifdeveloper` |
-| `GEMINI_API_KEY` | Google Gemini AI Key | `AQ.Ab8RN6KFTw7ukg95...` |
-| `RAZORPAY_KEY_ID` | Razorpay Gateway Key ID | `rzp_live_TNdSmDOKSX2g6I` |
+| `GEMINI_API_KEY` | Google Gemini AI Key | *(Configured in Vercel)* |
+| `RAZORPAY_KEY_ID` | Razorpay Gateway Key ID | *(Configured in Vercel)* |
 | `MONGODB_URI` | MongoDB Connection URI | *(Configured in Vercel)* |
 
 ---

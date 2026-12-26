@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
+import WorkspaceBreadcrumbs from "@/components/layout/WorkspaceBreadcrumbs";
 import { workspaceAccess } from "@/lib/billing/accessPolicy.mjs";
 import Sidebar from "@/components/layout/Sidebar";
 import TopNavbar from "@/components/layout/TopNavbar";
@@ -53,7 +54,8 @@ export default function DashboardShell({ initialUser = null, children }) {
                   planExpiresAt: retryData.user.planExpiresAt,
                   organizationId: retryData.organization?.organizationId || null,
                   createdAt: retryData.user.createdAt,
-                  trialStartDate: retryData.user.trialStartDate
+                  trialStartDate: retryData.user.trialStartDate,
+                  workspaceBilling: retryData.workspaceBilling
                 };
                 setStoredUser(profile);
                 setSessionUser(profile);
@@ -85,7 +87,8 @@ export default function DashboardShell({ initialUser = null, children }) {
             planExpiresAt: data.user.planExpiresAt,
             organizationId: data.organization?.organizationId || null,
             createdAt: data.user.createdAt,
-            trialStartDate: data.user.trialStartDate
+            trialStartDate: data.user.trialStartDate,
+            workspaceBilling: data.workspaceBilling
           };
           setStoredUser(profile);
           setSessionUser(profile);
@@ -107,8 +110,8 @@ export default function DashboardShell({ initialUser = null, children }) {
   }, [initialUser, router]);
 
   const admin = ["admin", "super_admin", "super admin", "platform_security_admin", "support_admin", "billing_admin"].includes(String(sessionUser?.role || "").toLowerCase());
-  const access = workspaceAccess(sessionUser, Date.now(), admin);
-  const accountPage = ["/billing", "/profile", "/settings"].some(p => pathname === p || pathname.startsWith(p + "/"));
+  const access = workspaceAccess(sessionUser?.workspaceBilling || sessionUser, Date.now(), admin);
+  const accountPage = ["/billing", "/profile"].some(p => pathname === p || pathname.startsWith(p + "/"));
   const locked = authorized && !access.allowed && !accountPage;
   useEffect(() => {
     if (!authorized) return;
@@ -180,6 +183,7 @@ export default function DashboardShell({ initialUser = null, children }) {
             onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
           />
           <main className="workspace-main flex-1 p-4 sm:p-6 lg:p-7 w-full">
+            <WorkspaceBreadcrumbs/>
             {children}
           </main>
         </div>

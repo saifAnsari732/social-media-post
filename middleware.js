@@ -109,9 +109,11 @@ export function middleware(req) {
     const isUploadRoute = pathname === "/api/copyright-scan" || UPLOAD_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix));
     if (!isUploadRoute && ["POST", "PUT", "PATCH"].includes(req.method)) {
       const contentLength = Number(req.headers.get("content-length") || 0);
-      if (contentLength > MAX_JSON_API_BYTES) {
+      const limit = ["/api/generate-content", "/api/ai-revise", "/api/ai-stream"].includes(pathname)
+        ? 4300000 : MAX_JSON_API_BYTES;
+      if (contentLength > limit) {
         return applySecurityHeaders(
-          NextResponse.json({ error: "Payload too large. Request exceeds 2MB API limit." }, { status: 413 }),
+          NextResponse.json({ error: "Request exceeds the API payload limit." }, { status: 413 }),
           true
         );
       }

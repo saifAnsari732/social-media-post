@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { X, Printer, Send, CheckCircle2, ShieldCheck, CreditCard, Sparkles, Building, Mail, User, Calendar, Tag } from "lucide-react";
 import toast from "react-hot-toast";
+import { useDialogFocus } from "@/components/ui/useDialogFocus";
 
 export default function InvoiceModal({ invoice, isOpen, onClose }) {
   const [isSendingEmail, setIsSendingEmail] = useState(false);
+  const dialogRef = useDialogFocus(Boolean(isOpen && invoice), onClose);
 
   if (!isOpen || !invoice) return null;
 
@@ -37,7 +39,7 @@ export default function InvoiceModal({ invoice, isOpen, onClose }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm font-sans animate-in fade-in duration-200">
-      <div className="bg-white rounded-3xl border border-slate-200 max-w-2xl w-full p-6 sm:p-7 shadow-2xl space-y-6 overflow-hidden max-h-[90vh] overflow-y-auto">
+      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Invoice details" className="bg-white rounded-3xl border border-slate-200 max-w-2xl w-full p-6 sm:p-7 shadow-2xl space-y-6 overflow-hidden max-h-[90vh] overflow-y-auto">
         
         {/* Header Banner with Brand & Status */}
         <div className="flex items-start justify-between border-b border-slate-200 pb-5">

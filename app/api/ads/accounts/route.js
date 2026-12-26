@@ -3,13 +3,13 @@ import { NextResponse } from "next/server";
 import { getAdAccounts, upsertAdAccount, removeAdAccount, getUserById, getAccounts } from "@/lib/db";
 import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
-import { graphList } from "@/lib/social/meta.mjs";
+import { graphList, version } from "@/lib/social/meta.mjs";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req) {
   try {
-    const auth = await requireAuth(req, { permission: PERMISSIONS.READ });
+    const auth = await requireAuth(req, { permission: PERMISSIONS.READ, allowSecondaryWorkspace: true });
     if (auth.error) return auth.error;
     if (!auth.organizationId) return NextResponse.json({error:"Workspace required."},{status:403});
     const userId = auth.userId;
@@ -24,7 +24,7 @@ export async function GET(req) {
       }
     }
 
-    const userName = userDoc?.name || "Kisan Kumar";
+    const userName = userDoc?.name || "Workspace";
 
     // 2. Fetch connected ad accounts from MongoDB
     const dbAccounts = await getAdAccounts(userId, auth.organizationId);
@@ -66,7 +66,7 @@ export async function GET(req) {
                 status: adAcc.account_status === 1 ? "Active" : "Inactive",
                 spent: adAcc.amount_spent ? Number(adAcc.amount_spent) / 100 : 0,
                 accessToken: token,
-                userId: userId || "current_user",
+                userId,
                 organizationId: auth.organizationId,
                 isMetaLive: true,
                 updatedAt: new Date().toISOString()
@@ -99,7 +99,7 @@ export async function GET(req) {
 
 export async function POST(req) {
   try {
-    const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_INTEGRATIONS });
+    const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_INTEGRATIONS, allowSecondaryWorkspace: true });
     if (auth.error) return auth.error;
     if (!auth.organizationId) return NextResponse.json({error:"Workspace required."},{status:403});
     if (!isTrustedAppOrigin(req)) return NextResponse.json({error:"Invalid request origin."},{status:403});
@@ -118,7 +118,8 @@ export async function POST(req) {
 
     if (!/^act_\d+$/.test(formattedId) || typeof accessToken !== "string" || !accessToken.trim())
       return NextResponse.json({ error:"Provide a valid Meta account ID and access token." },{ status:400 });
-    const metaRes = await fetch("https://graph.facebook.com/v20.0/"+formattedId+"?fields=id,name,account_status,currency,amount_spent",{
+    const graphVersion = version();
+    const metaRes = await fetch(`https://graph.facebook.com/${graphVersion}/${formattedId}?fields=id,name,account_status,currency,amount_spent`,{
       headers:{ Authorization:"Bearer "+accessToken },cache:"no-store",signal:AbortSignal.timeout(12000)
     });
     const metaData = await metaRes.json();
@@ -136,7 +137,7 @@ export async function POST(req) {
       status: metaData.account_status === 1 ? "Active" : "Inactive",
       spent: liveSpent,
       accessToken: accessToken || null,
-      userId: userId || "current_user",
+      userId,
       organizationId: auth.organizationId,
       connectedAt: new Date().toISOString()
     };
@@ -147,7 +148,7 @@ export async function POST(req) {
     return NextResponse.json({
       success: true,
       account: safeAdAccount,
-      message: `Meta Ad Account "${cleanName}" (${formattedId}) connected directly via Meta Graph API v20.0!`
+      message: `Meta Ad Account "${cleanName}" (${formattedId}) connected directly via Meta Graph API ${graphVersion}!`
     });
   } catch (err) {
     console.error("[Ads Accounts POST] Error:", err?.message);
@@ -157,7 +158,7 @@ export async function POST(req) {
 
 export async function DELETE(req) {
   try {
-    const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_INTEGRATIONS });
+    const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_INTEGRATIONS, allowSecondaryWorkspace: true });
     if (auth.error) return auth.error;
     if (!auth.organizationId) return NextResponse.json({error:"Workspace required."},{status:403});
     if (!isTrustedAppOrigin(req)) return NextResponse.json({error:"Invalid request origin."},{status:403});

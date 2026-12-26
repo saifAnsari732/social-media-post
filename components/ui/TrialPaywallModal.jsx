@@ -5,11 +5,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Lock, Sparkles, Check, ArrowRight, ShieldAlert, Zap, Globe, Layers } from "lucide-react";
 import { getStoredUser, getUserPlanLimits } from "@/lib/user";
+import { useDialogFocus } from "@/components/ui/useDialogFocus";
 
 export default function TrialPaywallModal() {
   const pathname = usePathname();
   const [isExpired, setIsExpired] = useState(false);
   const [user, setUser] = useState(null);
+  const dialogRef = useDialogFocus(isExpired, null);
 
   useEffect(() => {
     // Exclude billing, login, landing, and signup pages from paywall modal
@@ -34,7 +36,7 @@ export default function TrialPaywallModal() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md font-sans animate-in fade-in duration-200">
-      <div className="bg-white rounded-3xl border border-slate-200 max-w-2xl w-full p-6 sm:p-8 shadow-2xl space-y-6 text-center relative overflow-hidden">
+      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Trial ended" className="bg-white rounded-3xl border border-slate-200 max-w-2xl w-full p-6 sm:p-8 shadow-2xl space-y-6 text-center relative overflow-hidden">
         
         {/* Top Decorative Gradient */}
         <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-rose-500 via-amber-500 to-blue-700" />

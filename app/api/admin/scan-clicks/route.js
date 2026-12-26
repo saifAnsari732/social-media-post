@@ -12,7 +12,7 @@ export async function POST(req) {
 
     const body = await req.json().catch(() => ({}));
     const client = await clientPromise;
-    const db = client.db();
+    const db = client.db("postfly");
 
     const now = new Date();
     const dateStr = now.toISOString().split("T")[0]; // YYYY-MM-DD
@@ -45,7 +45,7 @@ export async function GET(req) {
     if (auth.error) return auth.error;
 
     const client = await clientPromise;
-    const db = client.db();
+    const db = client.db("postfly");
 
     const now = new Date();
     const todayStr = now.toISOString().split("T")[0];

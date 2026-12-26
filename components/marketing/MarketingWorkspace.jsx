@@ -3,8 +3,9 @@ import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ListSkeleton } from "@/components/ui/Skeletons";
-import { AGENTS, LEAD_STATUSES } from "@/lib/marketingIntelligence.mjs";
+import { AGENTS, LEAD_STATUSES } from "@/lib/marketingConstants.mjs";
 import { parseLeadCsv } from "@/lib/leadCsv.mjs";
+import StreamingAssistant from "@/components/marketing/StreamingAssistant";
 
 const fields = [
   ["name","Business name"],["description","Business description"],["industry","Industry"],
@@ -14,6 +15,9 @@ const fields = [
   ["typography","Typography"],["contentPreferences","Content preferences"],
   ["brandVoice","Brand voice and tone"],["visualGuidelines","Visual guidelines"],
   ["avoidClaims","Words and claims to avoid"],["goals","Marketing goals"],["competitors","Known competitors"],
+  ["audiencePersonas","Audience personas"],["preferredPhrases","Preferred phrases"],
+  ["approvedClaims","Approved factual claims"],["defaultCta","Default call to action"],
+  ["referenceImages","Approved reference image HTTPS URLs, one per line"],
   ["timezone","IANA timezone"]
 ];
 const panel = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm";
@@ -44,8 +48,9 @@ function Profile() {
   }
   return <form onSubmit={save} className={panel + " space-y-4"}>
     <div className="grid gap-4 md:grid-cols-2">{fields.map(([key,label])=><label key={key} className="space-y-1 text-sm font-medium">
-      <span>{label}</span><input className={input} value={profile[key] || ""} required={key==="name" || key==="timezone"}
-        onChange={e=>change(key,e.target.value)} maxLength={4000}/>
+      <span>{label}</span>{key === "referenceImages" ? <textarea className={input} rows={3} value={profile[key] || ""}
+        onChange={e=>change(key,e.target.value)} maxLength={4000}/> : <input className={input} value={profile[key] || ""} required={key==="name" || key==="timezone"}
+        onChange={e=>change(key,e.target.value)} maxLength={4000}/>}
     </label>)}</div>
     <section className="space-y-3">
       <h2 className="font-semibold">Products and services</h2>
@@ -61,7 +66,7 @@ function Profile() {
     </section>
     <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(profile.approved)}
       onChange={e=>setProfile(p=>({...p,approved:e.target.checked}))}/> Approve this profile for AI agents</label>
-    <button className={button} disabled={busy}>Save profile</button><Notice message={message}/>
+    <button type="submit" className={button} disabled={busy}>Save profile</button><Notice message={message}/>
   </form>;
 }
 const planFields=[["title","Title"],["description","Description"],["objective","Objective"],["audience","Audience"],
@@ -142,7 +147,7 @@ function AIWorkspace() {
         </select></label>
         <label className="block text-sm">Request<textarea className={input} value={question} maxLength={4000}
           onChange={e=>setQuestion(e.target.value)} placeholder="Describe the market or campaign question"/></label>
-        <button className={button} disabled={busy || !data?.profileReady || !enabled.includes(agent)}>{busy?"Working…":"Run agent"}</button>
+        <button type="submit" className={button} disabled={busy || !data?.profileReady || !enabled.includes(agent)}>{busy?"Working…":"Run agent"}</button>
       </form>
       <Notice message={message}/>
     </div>
@@ -241,16 +246,16 @@ function CRM() {
         <button className={secondary} onClick={()=>setCsvRows([])}>Cancel</button>
       </div>}
       <form className="grid gap-2 sm:grid-cols-3" onSubmit={e=>{e.preventDefault(); const f=e.currentTarget; const d=Object.fromEntries(new FormData(f)); action("lead",d).then(ok=>{if(ok) f.reset();});}}>
-        <input className={input} name="name" required placeholder="Lead name"/>
-        <input className={input} name="email" type="email" placeholder="Email"/>
-        <input className={input} name="phone" placeholder="Phone"/>
-        <button className={button} disabled={busy}>Add lead</button>
+        <input className={input} name="name" aria-label="Lead name" required placeholder="Lead name"/>
+        <input className={input} name="email" aria-label="Lead email" type="email" placeholder="Email"/>
+        <input className={input} name="phone" aria-label="Lead phone" placeholder="Phone"/>
+        <button type="submit" className={button} disabled={busy}>Add lead</button>
       </form>
       <Notice message={message}/>
     </div>
     <div className={panel + " space-y-3"}>
       <div className="grid gap-3 md:grid-cols-3">
-        <input className={input} placeholder="Search leads or campaigns" value={q} onChange={e=>{setPage(0);setQ(e.target.value);}}/>
+        <input className={input} aria-label="Search leads or campaigns" placeholder="Search leads or campaigns" value={q} onChange={e=>{setPage(0);setQ(e.target.value);}}/>
         <select aria-label="Filter by employee" className={input} value={owner} onChange={e=>{setPage(0);setOwner(e.target.value);}}>
           <option value="">All employees</option><option value="unassigned">Unassigned</option>
           {members.map(m=><option key={m.userId} value={m.userId}>{m.name}</option>)}
@@ -297,13 +302,13 @@ function LeadEditor({lead,members,save,busy}) {
   return <form className="space-y-2 border-b py-3" onSubmit={e=>{e.preventDefault();save({id:lead.id,status,notes,assignee,followUpAt:followUpAt?followUpAt+"Z":null});}}>
     <h3 className="font-semibold">{lead.name} · {lead.source}</h3><p className="text-sm text-slate-600">{lead.email} {lead.phone}</p>
     <div className="grid gap-2 sm:grid-cols-3">
-      <select className={input} value={status} onChange={e=>setStatus(e.target.value)}>{LEAD_STATUSES.map(s=><option key={s}>{s}</option>)}</select>
-      <select className={input} value={assignee} onChange={e=>setAssignee(e.target.value)}><option value="">Unassigned</option>
+      <select aria-label="Lead status" className={input} value={status} onChange={e=>setStatus(e.target.value)}>{LEAD_STATUSES.map(s=><option key={s}>{s}</option>)}</select>
+      <select aria-label="Lead assignee" className={input} value={assignee} onChange={e=>setAssignee(e.target.value)}><option value="">Unassigned</option>
         {members.map(m=><option key={m.userId} value={m.userId}>{m.name}</option>)}</select>
       <label className="text-xs">Follow-up (UTC)<input className={input} type="datetime-local" value={followUpAt} onChange={e=>setFollowUp(e.target.value)}/></label>
     </div>
-    <textarea className={input} placeholder="Notes" maxLength={4000} value={notes} onChange={e=>setNotes(e.target.value)}/>
-    <button className={secondary} disabled={busy}>Save lead</button>
+    <textarea aria-label="Lead notes" className={input} placeholder="Notes" maxLength={4000} value={notes} onChange={e=>setNotes(e.target.value)}/>
+    <button type="submit" className={secondary} disabled={busy}>Save lead</button>
     <details className="text-xs text-slate-500"><summary>Activity history</summary>{lead.activity?.map((a,i)=><p key={i}>{a.type} · {new Date(a.at).toLocaleString()} {a.status}</p>)}</details>
   </form>;
 }
@@ -318,6 +323,7 @@ export default function MarketingWorkspace({area}) {
         ["Campaign planner","/ai-marketing/campaign-planner"],["Assistant","/ai-marketing/assistant"],["Lead CRM","/crm"]]
         .map(([label,href])=><Link aria-current={pathname===href?"page":undefined} className={"shrink-0 rounded-xl px-3 py-2.5 text-sm font-semibold "+(pathname===href?"bg-blue-50 text-blue-800":"text-slate-600 hover:bg-slate-50")} key={href} href={href}>{label}</Link>)}
     </nav>
+    {area==="ai" && pathname==="/ai-marketing/assistant" && <StreamingAssistant/>}
     {area==="profile"?<Profile/>:area==="ai"?<AIWorkspace/>:<CRM/>}
   </div>;
 }

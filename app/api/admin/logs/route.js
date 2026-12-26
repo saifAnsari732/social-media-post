@@ -11,73 +11,13 @@ export async function GET(req) {
     if (auth.error) return auth.error;
 
     const client = await clientPromise;
-    const db = client.db();
+    const db = client.db("postfly");
 
-    // Fetch real system_logs from MongoDB
-    let dbLogs = await db.collection("system_logs").find({}).sort({ timestamp: -1 }).limit(50).toArray();
+    // Fetch real system_logs from MongoDB (never seed fabricated logs).
+    const dbLogs = await db.collection("system_logs").find({}).sort({ timestamp: -1 }).limit(50).toArray();
 
     const now = new Date();
     const todayStr = now.toISOString().split("T")[0];
-
-    if (!dbLogs || dbLogs.length === 0) {
-      // Seed initial activity logs into system_logs collection
-      const initialLogs = [
-        {
-          logId: "log_init_1",
-          timestamp: new Date(now - 3 * 60000).toISOString(),
-          type: "PAYMENT",
-          level: "SUCCESS",
-          source: "Razorpay Live Gateway",
-          message: "Rahul Sharma purchased Growth Plan (₹1,599) via Razorpay",
-          details: { amount: 1599, plan: "Growth", status: "PAID" }
-        },
-        {
-          logId: "log_init_2",
-          timestamp: new Date(now - 25 * 60000).toISOString(),
-          type: "COUPON",
-          level: "SUCCESS",
-          source: "Billing Checkout",
-          message: "Coupon 'WELCOME50' validated for subscription checkout",
-          details: { code: "WELCOME50", discount: "50%" }
-        },
-        {
-          logId: "log_init_3",
-          timestamp: new Date(now - 75 * 60000).toISOString(),
-          type: "AUTH",
-          level: "INFO",
-          source: "Saifuddin Ansari",
-          message: "Superadmin authentication token verified for Saifuddin Ansari",
-          details: { email: "ansarisaifuddin732@gmail.com", role: "admin" }
-        },
-        {
-          logId: "log_init_4",
-          timestamp: new Date(now - 140 * 60000).toISOString(),
-          type: "CRON",
-          level: "SUCCESS",
-          source: "Post Scheduler Worker",
-          message: "Multi-tenant post queue executed for 12 social channels - 0 errors",
-          details: { channels: 12, executed: 12, errors: 0 }
-        },
-        {
-          logId: "log_init_5",
-          timestamp: new Date(now - 280 * 60000).toISOString(),
-          type: "TENANT",
-          level: "INFO",
-          source: "Brooklyn Simmons",
-          message: "Brooklyn Simmons connected Instagram & Facebook accounts",
-          details: { platform: "instagram,facebook", name: "Brooklyn Simmons" }
-        }
-      ];
-
-      for (const logItem of initialLogs) {
-        await db.collection("system_logs").updateOne(
-          { logId: logItem.logId },
-          { $set: logItem },
-          { upsert: true }
-        );
-      }
-      dbLogs = await db.collection("system_logs").find({}).sort({ timestamp: -1 }).limit(50).toArray();
-    }
 
     const formattedLogs = dbLogs.map(l => ({
       id: l._id?.toString() || l.logId || `log_${Math.random()}`,
@@ -116,7 +56,7 @@ export async function POST(req) {
     const { type, level, source, message, details } = body;
 
     const client = await clientPromise;
-    const db = client.db();
+    const db = client.db("postfly");
 
     const newLog = {
       logId: `log_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,

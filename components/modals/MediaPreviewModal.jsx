@@ -3,8 +3,10 @@
 import React from "react";
 import { X, Play, FileVideo, Image as ImageIcon, Download, ExternalLink } from "lucide-react";
 import { formatImageKitUrl } from "@/lib/imagekitUrl";
+import { useDialogFocus } from "@/components/ui/useDialogFocus";
 
 export default function MediaPreviewModal({ isOpen, onClose, mediaUrl, mediaType, title, description }) {
+  const dialogRef = useDialogFocus(Boolean(isOpen && mediaUrl), onClose);
   if (!isOpen || !mediaUrl) return null;
 
   const isVideo = 
@@ -15,6 +17,7 @@ export default function MediaPreviewModal({ isOpen, onClose, mediaUrl, mediaType
   return (
     <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200">
       <div 
+        ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title || "Media preview"}
         className="relative w-full max-w-3xl bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl overflow-hidden text-white space-y-0"
         onClick={(e) => e.stopPropagation()}
       >
@@ -37,6 +40,7 @@ export default function MediaPreviewModal({ isOpen, onClose, mediaUrl, mediaType
 
           <button
             onClick={onClose}
+            aria-label="Close preview"
             className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-all cursor-pointer"
             title="Close Preview"
           >

@@ -121,8 +121,7 @@ export default function GoogleAdsPage() {
     <div className="mx-auto max-w-[1400px] space-y-6 font-sans">
       {/* 1. Hero Header Banner */}
       <header
-        className="relative overflow-hidden rounded-2xl p-6 sm:p-7 text-white shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5"
-        style={{ background: "linear-gradient(110deg, #1E40AF, #1D4ED8, #2563EB)" }}
+        className="pf-page-header flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5"
       >
         <div className="space-y-2 max-w-2xl">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-xs font-semibold text-white">

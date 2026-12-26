@@ -277,3 +277,36 @@ button, input, select, textarea {
   }
 }
 
+/* Shared workspace controls and overview surfaces */
+.workspace-shell { --pf-line: #dce4ee; --pf-blue: #1d4ed8; background: #f5f7fb; }
+.workspace-main { color: #18233b; }
+.pf-panel { min-width: 0; border: 1px solid var(--pf-line); border-radius: 16px; background: #fff; padding: 20px; box-shadow: 0 2px 5px #18233b08; }
+.pf-page-header { padding: clamp(18px, 2vw, 28px); border: 1px solid var(--pf-line); border-radius: 16px; background: white; box-shadow: 0 2px 5px #18233b08; }
+.pf-page-header :is(h1,p,span) { color: #18233b; }
+.pf-page-header a.text-white, .pf-page-header span.text-white { color: #1d4ed8; }
+.pf-page-header :is(.bg-white\/15,.bg-white\/20) { background: #eff6ff; border-color: #bfdbfe; }
+.pf-page-header a.bg-white, .pf-page-header span.bg-white { border: 1px solid #cbd5e1; }
+.pf-eyebrow { color: #475569; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.pf-section-title { color: #17233a; font-size: 18px; font-weight: 700; letter-spacing: -.025em; }
+.pf-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 15px; border-radius: 10px; font-size: 14px; font-weight: 600; text-decoration: none; }
+.pf-primary { background: var(--pf-blue); color: white; border: 1px solid var(--pf-blue); }
+.pf-primary:hover { background: #1e40af; }
+.pf-secondary { background: white; color: #334155; border: 1px solid #cbd5e1; }
+.pf-secondary:hover { background: #eff6ff; border-color: #93c5fd; }
+.pf-button:active { transform: translateY(1px); }
+.pf-metric { display: flex; align-items: center; gap: 12px; }
+.pf-metric:hover { border-color: #93c5fd; }
+.pf-icon { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 11px; background: #eff6ff; color: #1d4ed8; }
+.pf-badge { border-radius: 999px; padding: 3px 9px; background: #f1f5f9; color: #475569; font-size: 11px; font-weight: 600; }
+.pf-empty { display: grid; justify-items: center; gap: 8px; padding: 28px 12px; text-align: center; border: 1px dashed #cbd5e1; border-radius: 12px; color: #475569; background: #f8fafc; }
+.pf-text-link { display: inline-flex; align-items: center; gap: 4px; color: #1d4ed8; font-size: 13px; font-weight: 600; }
+.pf-text-link:hover { text-decoration: underline; }
+.workspace-sidebar nav a { border-radius: 10px; }
+.workspace-sidebar .workspace-nav-label { letter-spacing: .09em; }
+.workspace-main :where(h1) { font-weight: 700; }
+.workspace-main :where(table) { font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .pf-panel { padding: 15px; border-radius: 13px; }
+  .overview-page h1 { font-size: 1.75rem; }
+}
+

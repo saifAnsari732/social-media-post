@@ -4,7 +4,17 @@ import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
 import { createOAuthState,consumeOAuthState } from "@/lib/security/socialIntegration";
 import { encryptSecret } from "@/lib/security/crypto";
-import { adsRequest,googleAdsClient,googleAdsToken,googleAdsScope,pausedSearchCampaign,leadFormAsset } from "@/lib/googleAds.mjs";
+import {
+  adsRequest,
+  businessProfileLocationLinkMutation,
+  googleAdsClient,
+  googleAdsToken,
+  googleAdsScope,
+  pausedSearchCampaign,
+  leadFormAsset
+} from "@/lib/googleAds.mjs";
+import { getTenantGmbAccounts, recordGmbAuditLog, refreshGoogleAccountToken } from "@/lib/gmbSync.mjs";
+import { authorizedBusinessCall } from "@/lib/googleBusiness.mjs";
 import { getGoogleAdsConnection } from "@/lib/googleAdsConnection";
 import { googleAdsFederationFor } from "@/lib/googleAdsFederation.mjs";
 import { syncGoogleLeads } from "@/lib/adLeadSync";
@@ -14,12 +24,12 @@ const json = (body,status=200)=>NextResponse.json(body,{ status,headers:{"Cache-
 const redirect = (origin,message)=>NextResponse.redirect(new URL(`/google-ads?message=${encodeURIComponent(message)}`,origin));
 
 export async function GET(req,{params}) {
-  if (!["connect","callback","accounts","campaigns","form-campaigns"].includes(params.action)) return json({error:"Not found"},404);
+  if (!["connect","callback","accounts","campaigns","form-campaigns","gbp-links"].includes(params.action)) return json({error:"Not found"},404);
   return handle(req,params.action);
 }
 
 export async function POST(req,{params}) {
-  if (!["create-campaign","create-lead-form","sync-leads"].includes(params.action)) return json({error:"Not found"},404);
+  if (!["create-campaign","create-lead-form","sync-leads","link-gbp"].includes(params.action)) return json({error:"Not found"},404);
   return handle(req,params.action);
 }
 
@@ -27,7 +37,7 @@ async function handle(req,action) {
   const linking = ["connect","callback"].includes(action);
   const writing = req.method === "POST";
   try {
-    const auth = await requireAuth(req,{ permission:linking || writing ? PERMISSIONS.MANAGE_INTEGRATIONS : PERMISSIONS.READ });
+    const auth = await requireAuth(req,{ permission:linking || writing ? PERMISSIONS.MANAGE_INTEGRATIONS : PERMISSIONS.READ, allowSecondaryWorkspace:true });
     if (auth.error) return auth.error;
     if (!auth.organizationId) return json({error:"Workspace required."},403);
     const filter = { organizationId:auth.organizationId,userId:auth.userId };
@@ -134,6 +144,89 @@ async function handle(req,action) {
     if (action === "sync-leads") {
       const imported = await syncGoogleLeads(db, auth.organizationId, id, accessToken, customer.loginCustomerId);
       return json({imported});
+    }
+    if (action === "gbp-links") {
+      const data = await adsRequest(`customers/${id}/googleAds:search`, accessToken, {
+        query: "SELECT asset_set.resource_name, asset_set.id, asset_set.name, asset_set.type, asset_set.status, asset_set.location_set.business_profile_location_set.email_address, asset_set.location_set.business_profile_location_set.business_account_id FROM asset_set WHERE asset_set.type = 'LOCATION_SYNC' AND asset_set.status != 'REMOVED' LIMIT 50"
+      }, customer.loginCustomerId);
+      return json({
+        connected: true,
+        customer: { id: customer.id, name: customer.name },
+        links: (data.results || []).map((row) => ({
+          resourceName: row.assetSet?.resourceName || "",
+          id: row.assetSet?.id || "",
+          name: row.assetSet?.name || "",
+          status: row.assetSet?.status || "ENABLED",
+          emailAddress: row.assetSet?.locationSet?.businessProfileLocationSet?.emailAddress || "",
+          businessAccountId: row.assetSet?.locationSet?.businessProfileLocationSet?.businessAccountId || ""
+        }))
+      });
+    }
+    if (action === "link-gbp") {
+      const gmbAccounts = await getTenantGmbAccounts(db, auth);
+      const targetGmb = gmbAccounts.find(
+        (a) =>
+          (input.gmbAccountDbId && String(a._id) === String(input.gmbAccountDbId)) ||
+          (input.emailAddress && (a.googleProfile?.email || a.providerAccountId) === input.emailAddress)
+      ) || gmbAccounts[0];
+      if (!targetGmb) {
+        return json({ error: "Connect a Google Business Profile account first before linking to Google Ads." }, 409);
+      }
+
+      const emailAddress = targetGmb.googleProfile?.email || targetGmb.providerAccountId || "";
+      const preview = {
+        customerId: customer.id,
+        customerName: customer.name,
+        businessProfileEmail: emailAddress,
+        businessAccountId: input.businessAccountId || targetGmb.googleBusinessAccounts?.[0]?.name || "",
+        businessNameFilter: input.businessNameFilter || "",
+        labelFilters: Array.isArray(input.labelFilters) ? input.labelFilters : [],
+        listingIdFilters: Array.isArray(input.listingIdFilters) ? input.listingIdFilters : [],
+        requiredPermissions: [
+          "Google Ads account admin/standard access (adwords scope)",
+          "Google Business Profile Owner/Manager access (business.manage scope)",
+          "Explicit user approval (no ad spend or campaign activation is triggered by linking locations)"
+        ]
+      };
+
+      if (input.previewOnly === true) {
+        return json({ preview, requiresApproval: true });
+      }
+      if (input.approved !== true) {
+        return json({ error: "Explicit approval (approved: true) is required before linking Google Business locations to Google Ads.", preview }, 400);
+      }
+
+      const { token: gbpToken } = await authorizedBusinessCall(
+        targetGmb,
+        (acc) => refreshGoogleAccountToken(acc, { db }),
+        async (tk) => tk
+      );
+
+      let mutation;
+      try {
+        mutation = businessProfileLocationLinkMutation(id, {
+          emailAddress,
+          accessToken: gbpToken,
+          businessAccountId: preview.businessAccountId,
+          businessNameFilter: preview.businessNameFilter,
+          labelFilters: preview.labelFilters,
+          listingIdFilters: preview.listingIdFilters,
+          assetSetName: input.assetSetName
+        });
+      } catch (err) {
+        return json({ error: err.message }, 400);
+      }
+
+      const result = await adsRequest(`customers/${id}/googleAds:mutate`, accessToken, mutation, customer.loginCustomerId);
+      const assetSetResource = result.mutateOperationResponses?.[0]?.assetSetResult?.resourceName || null;
+      await recordGmbAuditLog(db, {
+        organizationId: auth.organizationId,
+        userId: auth.userId,
+        action: "google_ads_gbp_linked",
+        status: "success",
+        after: { customerId: id, emailAddress, assetSetResource }
+      });
+      return json({ success: true, assetSetResource, preview }, 201);
     }
     const data = await adsRequest(`customers/${id}/googleAds:search`,accessToken,{
       query:"SELECT campaign.id, campaign.name, campaign.status, campaign.advertising_channel_type, metrics.impressions, metrics.clicks, metrics.cost_micros, customer.currency_code FROM campaign WHERE segments.date DURING LAST_30_DAYS LIMIT 100"

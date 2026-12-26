@@ -1,15 +1,34 @@
 import { NextResponse } from "next/server";
 import { upsertAccount, upsertAdAccount } from "@/lib/db";
+import { getOrganizationContext } from "@/lib/security/tenant";
+import { hasPermission, PERMISSIONS } from "@/lib/security/rbac";
+import clientPromise from "@/lib/mongodb";
 import { serverCache } from "@/lib/cache";
 import { consumeOAuthState, auditSocialConnection } from "@/lib/security/socialIntegration";
-import { graphList } from "@/lib/social/meta.mjs";
-import { businessLocations } from "@/lib/googleBusiness.mjs";
+import { graphList, discoverMetaPages, version } from "@/lib/social/meta.mjs";
+import { businessLocations, GBP_OAUTH_SCOPE } from "@/lib/googleBusiness.mjs";
+import { enqueueGmbSyncJob, recordGmbAuditLog } from "@/lib/gmbSync.mjs";
 
 function getPublicOrigin(req) {
+  const configured = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_BASE_URL;
+  const fallback = req?.nextUrl?.origin || "https://postflyr.kisandigital.org";
   const proto = req?.headers?.get("x-forwarded-proto") || (req?.nextUrl?.protocol ? req.nextUrl.protocol.replace(":", "") : "https");
-  const host = req?.headers?.get("x-forwarded-host") || req?.headers?.get("host");
-  if (host) return `${proto}://${host}`;
-  return req?.nextUrl?.origin || "https://postflyr.kisandigital.org";
+  const fwdHost = req?.headers?.get("x-forwarded-host") || req?.headers?.get("host");
+  if (fwdHost) {
+    const candidate = `${proto}://${fwdHost}`;
+    const allowed = new Set(
+      (process.env.CORS_ALLOWED_ORIGINS || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+    );
+    allowed.add(fallback);
+    if (configured) { try { allowed.add(new URL(configured).origin); } catch {} }
+    if (process.env.VERCEL_URL) allowed.add(`https://${process.env.VERCEL_URL}`);
+    if (allowed.has(candidate)) return candidate;
+  }
+  if (configured) { try { return new URL(configured).origin; } catch {} }
+  return fallback;
 }
 
 function resolveRedirectUri(envUri, origin, fallbackPath) {
@@ -29,7 +48,7 @@ async function exchangeToken(provider, code, req, codeVerifier = null) {
     case "google": {
       const clientId = process.env.GOOGLE_CLIENT_ID || process.env.YOUTUBE_CLIENT_ID;
       const clientSecret = process.env.GOOGLE_CLIENT_SECRET || process.env.YOUTUBE_CLIENT_SECRET;
-      const redirectUri = resolveRedirectUri(process.env.GMB_REDIRECT_URI, requestOrigin, "/api/auth/callback/youtube");
+      const redirectUri = resolveRedirectUri(process.env.GMB_REDIRECT_URI, requestOrigin, "/api/auth/callback/gmb");
       const params = {
         code,
         client_id: clientId,
@@ -78,8 +97,9 @@ async function exchangeToken(provider, code, req, codeVerifier = null) {
       );
 
       // Step 1: Get short-lived user access token
+      const graphVersion = version();
       const shortTokenRes = await fetch(
-        `https://graph.facebook.com/v20.0/oauth/access_token?client_id=${appId}&redirect_uri=${encodeURIComponent(redirectUri)}&client_secret=${appSecret}&code=${code}`
+        `https://graph.facebook.com/${graphVersion}/oauth/access_token?client_id=${encodeURIComponent(appId)}&redirect_uri=${encodeURIComponent(redirectUri)}&client_secret=${encodeURIComponent(appSecret)}&code=${encodeURIComponent(code)}`
       );
       const shortToken = await shortTokenRes.json();
       if (shortToken.error) return shortToken;
@@ -87,7 +107,7 @@ async function exchangeToken(provider, code, req, codeVerifier = null) {
       // Step 2: Exchange for long-lived user access token (60 days)
       // This is CRITICAL - long-lived tokens return ALL pages, not just test pages
       const longTokenRes = await fetch(
-        `https://graph.facebook.com/v20.0/oauth/access_token?grant_type=fb_exchange_token&client_id=${appId}&client_secret=${appSecret}&fb_exchange_token=${shortToken.access_token}`
+        `https://graph.facebook.com/${graphVersion}/oauth/access_token?grant_type=fb_exchange_token&client_id=${encodeURIComponent(appId)}&client_secret=${encodeURIComponent(appSecret)}&fb_exchange_token=${encodeURIComponent(shortToken.access_token)}`
       );
       const longToken = await longTokenRes.json();
 
@@ -104,7 +124,7 @@ async function exchangeToken(provider, code, req, codeVerifier = null) {
       if (!clientId || !clientSecret) {
         return { error: "Twitter OAuth credentials are not configured in environment variables." };
       }
-      const redirectUri = process.env.TWITTER_REDIRECT_URI || `${requestOrigin}/api/auth/callback/twitter`;
+      const redirectUri = resolveRedirectUri(process.env.TWITTER_REDIRECT_URI, requestOrigin, "/api/auth/callback/twitter");
       const basicAuth = Buffer.from(
         `${clientId}:${clientSecret}`
       ).toString("base64");
@@ -125,9 +145,12 @@ async function exchangeToken(provider, code, req, codeVerifier = null) {
       return res.json();
     }
     case "linkedin": {
-      const clientId = process.env.LINKEDIN_CLIENT_ID || "773tr63mzh5qpv";
+      const clientId = process.env.LINKEDIN_CLIENT_ID;
       const clientSecret = process.env.LINKEDIN_CLIENT_SECRET;
-      const redirectUri = process.env.LINKEDIN_REDIRECT_URI || `${requestOrigin}/api/auth/callback/linkedin`;
+      if (!clientId || !clientSecret) {
+        return { error: "LinkedIn OAuth credentials are not configured in environment variables." };
+      }
+      const redirectUri = resolveRedirectUri(process.env.LINKEDIN_REDIRECT_URI, requestOrigin, "/api/auth/callback/linkedin");
       const res = await fetch("https://www.linkedin.com/oauth/v2/accessToken", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -142,11 +165,12 @@ async function exchangeToken(provider, code, req, codeVerifier = null) {
       return res.json();
     }
     case "threads": {
-      const appId = process.env.THREADS_APP_ID || process.env.NEXT_PUBLIC_THREADS_APP_ID || process.env.META_APP_ID || "1401279338528045";
+      const appId = process.env.THREADS_APP_ID || process.env.NEXT_PUBLIC_THREADS_APP_ID || process.env.META_APP_ID;
       const appSecret = process.env.THREADS_APP_SECRET || process.env.META_APP_SECRET;
-      const redirectUri =
-        process.env.THREADS_REDIRECT_URI ||
-        `${requestOrigin}/api/auth/callback/threads`;
+      if (!appId || !appSecret) {
+        return { error: "Threads OAuth credentials are not configured in environment variables." };
+      }
+      const redirectUri = resolveRedirectUri(process.env.THREADS_REDIRECT_URI, requestOrigin, "/api/auth/callback/threads");
 
       // Step 1: Exchange code for short-lived token
       const res = await fetch("https://graph.threads.net/oauth/access_token", {
@@ -166,7 +190,7 @@ async function exchangeToken(provider, code, req, codeVerifier = null) {
       // Step 2: Exchange for long-lived access token (60 days)
       try {
         const longRes = await fetch(
-          `https://graph.threads.net/access_token?grant_type=th_exchange_token&client_secret=${appSecret}&access_token=${shortToken.access_token}`
+          `https://graph.threads.net/access_token?grant_type=th_exchange_token&client_secret=${encodeURIComponent(appSecret)}&access_token=${encodeURIComponent(shortToken.access_token)}`
         );
         const longToken = await longRes.json();
         console.log("[Threads] Long-lived token response:", JSON.stringify({ expires_in: longToken.expires_in, hasToken: !!longToken.access_token }));
@@ -192,7 +216,7 @@ async function exchangeToken(provider, code, req, codeVerifier = null) {
         body: new URLSearchParams({
           grant_type: "authorization_code",
           code,
-          redirect_uri: process.env.PINTEREST_REDIRECT_URI || requestOrigin + "/api/auth/callback/pinterest"
+          redirect_uri: resolveRedirectUri(process.env.PINTEREST_REDIRECT_URI, requestOrigin, "/api/auth/callback/pinterest")
         })
       });
       return res.json();
@@ -202,232 +226,70 @@ async function exchangeToken(provider, code, req, codeVerifier = null) {
   }
 }
 
-// ─── Fetch ALL Facebook pages via multiple strategies ────────────────────────
+// ─── Fetch ALL Facebook pages via shared multi-strategy discovery ───────────
 async function fetchAllMetaPages(userAccessToken) {
   const IG_FIELDS =
     "instagram_business_account{id,username,name,profile_picture_url,followers_count,biography,website}";
-  const PAGE_FIELDS = `id,name,fan_count,access_token,category,picture,${IG_FIELDS}`;
-
-  let pages = [];
-
-  // ── Strategy 1: /me/accounts (primary) ───────────────────────────────────
-  try {
-    let url = `https://graph.facebook.com/v20.0/me/accounts?fields=${encodeURIComponent(
-      PAGE_FIELDS
-    )}&limit=200&access_token=${userAccessToken}`;
-
-    let pageCount = 0;
-    while (url && pageCount < 10) {
-      const res = await fetch(url);
-      const data = await res.json();
-
-      console.log(`[Meta Strategy 1] Page ${pageCount + 1} response:`, JSON.stringify({
-        count: data.data?.length ?? "no data key",
-        error: data.error || null,
-        hasNext: !!data.paging?.next
-      }));
-
-      if (data.error) {
-        console.warn("[Meta Strategy 1] Error:", data.error);
-        break;
-      }
-
-      if (data.data && data.data.length > 0) {
-        pages.push(...data.data);
-      }
-
-      url = data.paging?.next || null;
-      pageCount++;
-    }
-
-    console.log(`[Meta Strategy 1] Total pages fetched: ${pages.length}`);
-  } catch (err) {
-    console.error("[Meta Strategy 1] Exception:", err);
-  }
-
-  // ── Strategy 2: debug_token granular_scopes fallback ─────────────────────
-  if (pages.length === 0) {
-    console.log("[Meta Strategy 2] Trying debug_token granular_scopes...");
-    try {
-      const appId = process.env.META_APP_ID || "1401279338528045";
-      const appSecret = process.env.META_APP_SECRET;
-      const appToken = `${appId}|${appSecret}`;
-
-      const debugRes = await fetch(
-        `https://graph.facebook.com/debug_token?input_token=${userAccessToken}&access_token=${appToken}`
-      );
-      const debugData = await debugRes.json();
-
-      console.log("[Meta Strategy 2] debug_token:", JSON.stringify({
-        scopes: debugData.data?.scopes,
-        granular_scopes: debugData.data?.granular_scopes?.map(g => ({
-          scope: g.scope,
-          count: g.target_ids?.length
-        }))
-      }));
-
-      if (debugData.data?.granular_scopes) {
-        const relevantScope = debugData.data.granular_scopes.find(
-          s =>
-            s.scope === "pages_show_list" ||
-            s.scope === "pages_manage_posts" ||
-            s.scope === "pages_manage_metadata" ||
-            s.scope === "pages_read_engagement"
-        );
-
-        if (relevantScope?.target_ids?.length > 0) {
-          console.log(
-            `[Meta Strategy 2] Found ${relevantScope.target_ids.length} page IDs from granular_scopes`
-          );
-
-          const fetchPromises = relevantScope.target_ids.map(pageId =>
-            fetch(
-              `https://graph.facebook.com/v20.0/${pageId}?fields=${encodeURIComponent(
-                PAGE_FIELDS
-              )}&access_token=${userAccessToken}`
-            )
-              .then(r => r.json())
-              .catch(e => {
-                console.error(`[Meta Strategy 2] Failed to fetch page ${pageId}:`, e);
-                return null;
-              })
-          );
-
-          const fetched = await Promise.all(fetchPromises);
-          const valid = fetched.filter(p => p && p.id && !p.error);
-          pages.push(...valid);
-          console.log(`[Meta Strategy 2] Fetched ${valid.length} pages via granular_scopes`);
-        }
-      }
-    } catch (err) {
-      console.error("[Meta Strategy 2] Exception:", err);
-    }
-  }
-
-  // ── Strategy 3: Business Manager pages ───────────────────────────────────
-  if (pages.length === 0) {
-    console.log("[Meta Strategy 3] Trying Business Manager API...");
-    try {
-      // Get all businesses the user belongs to
-      const bizRes = await fetch(
-        `https://graph.facebook.com/v20.0/me/businesses?fields=id,name&access_token=${userAccessToken}`
-      );
-      const bizData = await bizRes.json();
-
-      if (bizData.data && bizData.data.length > 0) {
-        for (const biz of bizData.data) {
-          const pagesRes = await fetch(
-            `https://graph.facebook.com/v20.0/${biz.id}/owned_pages?fields=${encodeURIComponent(
-              PAGE_FIELDS
-            )}&limit=100&access_token=${userAccessToken}`
-          );
-          const pagesData = await pagesRes.json();
-
-          if (pagesData.data && pagesData.data.length > 0) {
-            pages.push(...pagesData.data);
-            console.log(
-              `[Meta Strategy 3] Found ${pagesData.data.length} pages in business ${biz.name}`
-            );
-          }
-        }
-      }
-    } catch (err) {
-      console.error("[Meta Strategy 3] Exception:", err);
-    }
-  }
-
-  // ── Deduplicate by page ID ────────────────────────────────────────────────
-  const seen = new Set();
-  const uniquePages = pages.filter(p => {
-    if (!p.id || seen.has(p.id)) return false;
-    seen.add(p.id);
-    return true;
-  });
-
-  console.log(
-    `[Meta] Final unique pages: ${uniquePages.length} (from ${pages.length} total fetched)`
-  );
-
-  return uniquePages;
+  const PAGE_FIELDS = `id,name,fan_count,access_token,category,picture,tasks,${IG_FIELDS}`;
+  const result = await discoverMetaPages(userAccessToken, { fields: PAGE_FIELDS });
+  console.log("[Meta] Multi-strategy discovery summary:", JSON.stringify({
+    totalUnique: result.pages.length,
+    truncated: result.truncated,
+    strategyCounts: result.strategyCounts,
+    warningCount: result.warnings.length
+  }));
+  return result.pages;
 }
 
-// ─── Fetch ALL LinkedIn Organization / Company Pages ────────────────────────
+// ─── Fetch ALL LinkedIn Organization / Company Pages (paginated ACLs) ──────
 async function fetchAllLinkedInOrganizations(accessToken, personalSub = null) {
   const organizations = [];
+  const fetchPagedAcls = async (baseUrl) => {
+    const collected = [];
+    let start = 0;
+    const count = 100;
+    for (let page = 0; page < 10; page++) {
+      const sep = baseUrl.includes("?") ? "&" : "?";
+      const res = await fetch(`${baseUrl}${sep}count=${count}&start=${start}`, {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "X-Restli-Protocol-Version": "2.0.0"
+        }
+      });
+      if (!res.ok) break;
+      const data = await res.json().catch(() => ({}));
+      const els = Array.isArray(data.elements) ? data.elements : [];
+      collected.push(...els);
+      const total = Number(data.paging?.total);
+      if (els.length < count) break;
+      if (Number.isFinite(total) && collected.length >= total) break;
+      start += count;
+    }
+    return collected;
+  };
   try {
     console.log("[LinkedIn] Fetching organization ACLs...");
-    // 1. Fetch organizational entity ACLs (approved role assignments)
-    let aclsUrl = "https://api.linkedin.com/v2/organizationalEntityAcls?q=roleAssignee&state=APPROVED";
-    let aclsRes = await fetch(aclsUrl, {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "X-Restli-Protocol-Version": "2.0.0"
-      }
-    });
-    let aclsData = await aclsRes.json();
-    console.log("[LinkedIn] organizationalEntityAcls (state=APPROVED):", JSON.stringify(aclsData));
+    let elements = await fetchPagedAcls("https://api.linkedin.com/v2/organizationalEntityAcls?q=roleAssignee&state=APPROVED");
 
-    let elements = aclsData.elements || [];
-
-    // Check with explicit roleAssignee if personalSub provided
-    if ((!elements || elements.length === 0) && personalSub) {
+    if (elements.length === 0 && personalSub) {
       try {
-        console.log(`[LinkedIn] Trying ACLs query with explicit roleAssignee urn:li:person:${personalSub}...`);
-        const explicitRes = await fetch(
-          `https://api.linkedin.com/v2/organizationalEntityAcls?q=roleAssignee&roleAssignee=urn:li:person:${personalSub}&state=APPROVED`,
-          {
-            headers: {
-              Authorization: `Bearer ${accessToken}`,
-              "X-Restli-Protocol-Version": "2.0.0"
-            }
-          }
+        elements = await fetchPagedAcls(
+          `https://api.linkedin.com/v2/organizationalEntityAcls?q=roleAssignee&roleAssignee=urn:li:person:${encodeURIComponent(personalSub)}&state=APPROVED`
         );
-        const explicitData = await explicitRes.json();
-        console.log("[LinkedIn] organizationalEntityAcls (explicit roleAssignee):", JSON.stringify(explicitData));
-        if (explicitData.elements && explicitData.elements.length > 0) {
-          elements = explicitData.elements;
-        }
       } catch (errExplicit) {
-        console.error("[LinkedIn] Explicit roleAssignee error:", errExplicit);
+        console.error("[LinkedIn] Explicit roleAssignee error:", errExplicit?.message);
       }
     }
 
-    // Fallback: If no elements with state=APPROVED, try without state parameter
-    if (!elements || elements.length === 0) {
-      console.log("[LinkedIn] Trying ACLs query without state filter...");
-      const fallbackRes = await fetch(
-        "https://api.linkedin.com/v2/organizationalEntityAcls?q=roleAssignee",
-        {
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            "X-Restli-Protocol-Version": "2.0.0"
-          }
-        }
-      );
-      const fallbackData = await fallbackRes.json();
-      console.log("[LinkedIn] organizationalEntityAcls (fallback):", JSON.stringify(fallbackData));
-      if (fallbackData.elements && fallbackData.elements.length > 0) {
-        elements = fallbackData.elements;
-      } else {
-        console.log("[LinkedIn] Trying modern organizationAcls endpoint...");
-        try {
-          const modernRes = await fetch(
-            "https://api.linkedin.com/v2/organizationAcls?q=roleAssignee",
-            {
-              headers: {
-                Authorization: `Bearer ${accessToken}`,
-                "X-Restli-Protocol-Version": "2.0.0"
-              }
-            }
-          );
-          const modernData = await modernRes.json();
-          console.log("[LinkedIn] organizationAcls (modern):", JSON.stringify(modernData));
-          if (modernData.elements && modernData.elements.length > 0) {
-            elements = modernData.elements;
-          }
-        } catch (e) {
-          console.error("[LinkedIn] Modern organizationAcls error:", e);
-        }
+    if (elements.length === 0) {
+      elements = await fetchPagedAcls("https://api.linkedin.com/v2/organizationalEntityAcls?q=roleAssignee");
+    }
+
+    if (elements.length === 0) {
+      try {
+        elements = await fetchPagedAcls("https://api.linkedin.com/v2/organizationAcls?q=roleAssignee");
+      } catch (e) {
+        console.error("[LinkedIn] Modern organizationAcls error:", e?.message);
       }
     }
 
@@ -532,6 +394,7 @@ export async function GET(req, { params }) {
   let returnTo = null;
   let codeVerifier = null;
 
+  const requestOrigin = getPublicOrigin(req);
   try {
     const verifiedState = await consumeOAuthState(stateParam, provider);
     userId = verifiedState.userId;
@@ -541,7 +404,7 @@ export async function GET(req, { params }) {
     codeVerifier = verifiedState.codeVerifier;
   } catch (stateErr) {
     return NextResponse.redirect(
-      new URL(`/accounts?error=${encodeURIComponent(`OAuth security check failed: ${stateErr.message}`)}`, req.url)
+      new URL(`/accounts?error=${encodeURIComponent(`OAuth security check failed: ${stateErr.message}`)}`, requestOrigin)
     );
   }
 
@@ -550,13 +413,20 @@ export async function GET(req, { params }) {
     const msg = oauthErrorDesc || oauthError;
     const dest = returnTo || (originalProvider === "meta_ads" ? "/ads" : "/accounts");
     return NextResponse.redirect(
-      new URL(`${dest}?error=` + encodeURIComponent(`OAuth denied: ${msg}`), req.url)
+      new URL(`${dest}?error=` + encodeURIComponent(`OAuth denied: ${msg}`), requestOrigin)
     );
   }
 
   if (!code) {
     const dest = returnTo || (originalProvider === "meta_ads" ? "/ads" : "/accounts");
-    return NextResponse.redirect(new URL(`${dest}?error=missing_code`, req.url));
+    return NextResponse.redirect(new URL(`${dest}?error=missing_code`, requestOrigin));
+  }
+
+  const membership = await getOrganizationContext(userId, organizationId);
+  const user = await (await clientPromise).db("postfly").collection("users").findOne({ userId });
+  if (!membership || !user || ["suspended", "blocked"].includes(String(user.status).toLowerCase()) ||
+      membership.organization.status === "Suspended" || !await hasPermission({ user, userId, organizationId, orgRole: membership.membership.role }, PERMISSIONS.MANAGE_INTEGRATIONS)) {
+    return NextResponse.redirect(new URL("/accounts?error=Workspace%20access%20expired", requestOrigin));
   }
 
   try {
@@ -613,12 +483,12 @@ export async function GET(req, { params }) {
         }
 
         return NextResponse.redirect(
-          new URL(`/ads?connected=meta_ads&count=${savedCount}`, req.url)
+          new URL(`/ads?connected=meta_ads&count=${savedCount}`, requestOrigin)
         );
       } catch (adErr) {
         console.error("[Meta Ads] Account sync failed", adErr.name);
         return NextResponse.redirect(
-          new URL("/ads?error=" + encodeURIComponent("Meta ad account sync failed. Check permissions and account access."), req.url)
+          new URL("/ads?error=" + encodeURIComponent("Meta ad account sync failed. Check permissions and account access."), requestOrigin)
         );
       }
     }
@@ -627,58 +497,163 @@ export async function GET(req, { params }) {
     if ((provider === "gmb" || provider === "google" || originalProvider === "gmb") && tokenData.access_token) {
       try {
         const headers = { Authorization: `Bearer ${tokenData.access_token}` };
-        const userRes = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", { headers });
+        const userRes = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
+          headers,
+          redirect: "error",
+          signal: AbortSignal.timeout(10000)
+        });
         if (!userRes.ok) throw new Error("Google Business Profile could not verify the Google identity.");
-        const { email: accountEmail } = await userRes.json();
+        const profileData = await userRes.json();
+        const accountEmail = profileData?.email;
         if (!accountEmail) throw new Error("Google did not return an email for this connection.");
 
-        const { accounts, locations } = await businessLocations(tokenData.access_token);
-        if (!accounts.length) throw new Error("Google returned no accessible Business Profile accounts.");
+        const gmbScopes = typeof tokenData.scope === "string"
+          ? tokenData.scope.split(/[\s,]+/).filter(Boolean)
+          : [];
+        const hasBusinessScope = !gmbScopes.length || gmbScopes.some((s) => s === GBP_OAUTH_SCOPE || s.includes("business.manage"));
+        if (!hasBusinessScope) {
+          throw new Error("Google Business Profile permission (business.manage) was not granted. Please approve Business Profile access during consent.");
+        }
+
+        let accounts = [];
+        let locations = [];
+        let connectionStatus = "active";
+        let syncError = null;
+        try {
+          const discovered = await businessLocations(tokenData.access_token);
+          accounts = discovered.accounts || [];
+          locations = discovered.locations || [];
+          if (!accounts.length) {
+            connectionStatus = "no_profiles";
+          } else if (discovered.partialErrors?.length) {
+            syncError = discovered.partialErrors[0]?.message || null;
+          }
+        } catch (discErr) {
+          if (discErr?.code === "approval_required" || discErr?.code === "permission_denied") {
+            connectionStatus = discErr.code;
+            syncError = discErr.message;
+          } else {
+            connectionStatus = "sync_pending";
+            syncError = discErr?.message || "Initial profile discovery pending.";
+          }
+        }
+
+        const nowIso = new Date().toISOString();
+        const db = (await clientPromise).db("postfly");
+        const existingGmb = await db.collection("accounts").findOne({
+          platform: "gmb",
+          providerAccountId: accountEmail,
+          ...(organizationId ? { organizationId } : { userId })
+        });
+
         const fetchedLocationsCount = locations.length;
         await upsertAccount({
           platform: "gmb",
           providerAccountId: accountEmail,
           userId,
+          organizationId,
           accessToken: tokenData.access_token,
           ...(tokenData.refresh_token ? { refreshToken: tokenData.refresh_token } : {}),
+          ...(gmbScopes.length ? { grantedScopes: gmbScopes } : {}),
           tokenExpiresAt: new Date(Date.now() + (Number(tokenData.expires_in) || 3600) * 1000).toISOString(),
-          name: accountEmail,
-          connectedAt: new Date().toISOString(),
-          raw: { locationsCount: fetchedLocationsCount }
+          name: profileData.name || accountEmail,
+          googleProfile: {
+            email: accountEmail,
+            name: profileData.name || accountEmail,
+            picture: profileData.picture || ""
+          },
+          googleBusinessAccounts: accounts,
+          connectionStatus,
+          syncError,
+          ...(existingGmb ? { reconnectedAt: nowIso } : { connectedAt: nowIso }),
+          ...(connectionStatus === "active" && !syncError ? { lastSyncedAt: nowIso } : {}),
+          raw: { locationsCount: fetchedLocationsCount, accountsCount: accounts.length }
         });
 
-        return NextResponse.redirect(new URL(`/gmb?connected=true&email=${encodeURIComponent(accountEmail)}&count=${fetchedLocationsCount}`, req.url));
+        const savedGmb = await db.collection("accounts").findOne({
+          platform: "gmb",
+          providerAccountId: accountEmail,
+          ...(organizationId ? { organizationId } : { userId })
+        });
+        if (savedGmb?._id && accounts.length > 0) {
+          await enqueueGmbSyncJob(db, {
+            organizationId: organizationId || userId,
+            accountDbId: String(savedGmb._id),
+            kind: "full_sync",
+            dedupeKey: `oauth:${savedGmb._id}`
+          }).catch(() => {});
+        }
+        await auditSocialConnection({
+          action: existingGmb ? "reconnect" : "connect",
+          userId,
+          organizationId,
+          platform: "gmb",
+          accountName: accountEmail,
+          providerAccountId: accountEmail,
+          details: { connectionStatus, accountsCount: accounts.length, locationsCount: fetchedLocationsCount }
+        });
+        await recordGmbAuditLog(db, {
+          organizationId: organizationId || userId,
+          userId,
+          action: existingGmb ? "google_account_reconnected" : "google_account_connected",
+          status: connectionStatus === "active" || connectionStatus === "no_profiles" ? "success" : "warning",
+          error: syncError,
+          metadata: { email: accountEmail, connectionStatus, accountsCount: accounts.length, locationsCount: fetchedLocationsCount }
+        });
+
+        return NextResponse.redirect(new URL(`/gmb?connected=true&email=${encodeURIComponent(accountEmail)}&count=${fetchedLocationsCount}`, requestOrigin));
       } catch (gmbErr) {
-        return NextResponse.redirect(new URL("/gmb?error=" + encodeURIComponent(gmbErr.message || "Failed to link Google account"), req.url));
+        return NextResponse.redirect(new URL("/gmb?error=" + encodeURIComponent(gmbErr.message || "Failed to link Google account"), requestOrigin));
       }
     }
 
-    // ── YouTube ─────────────────────────────────────────────────────────────
+    // ── YouTube (discover ALL accessible channels, paginated) ───────────────
     if (provider === "youtube" && tokenData.access_token) {
-      const channelRes = await fetch(
-        "https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true",
-        { headers: { Authorization: `Bearer ${tokenData.access_token}` }, redirect: "error", signal: AbortSignal.timeout(10000) }
-      );
-      if (!channelRes.ok) throw new Error("YouTube channel lookup failed (HTTP " + channelRes.status + ").");
-      const channelData = await channelRes.json();
-      const channel = channelData.items?.[0];
-      if (!/^UC[A-Za-z0-9_-]{22}$/.test(channel?.id || "")) {
+      const channels = [];
+      let pageToken = "";
+      for (let page = 0; page < 5; page++) {
+        const suffix = pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : "";
+        const channelRes = await fetch(
+          `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true&maxResults=50${suffix}`,
+          { headers: { Authorization: `Bearer ${tokenData.access_token}` }, redirect: "error", signal: AbortSignal.timeout(10000) }
+        );
+        if (!channelRes.ok) throw new Error("YouTube channel lookup failed (HTTP " + channelRes.status + ").");
+        const channelData = await channelRes.json();
+        for (const ch of channelData.items || []) {
+          if (/^UC[A-Za-z0-9_-]{22}$/.test(ch?.id || "")) channels.push(ch);
+        }
+        if (!channelData.nextPageToken || channelData.nextPageToken === pageToken) break;
+        pageToken = channelData.nextPageToken;
+      }
+      if (!channels.length) {
         throw new Error("YouTube returned no channel for this account. Choose a Google account with an accessible YouTube channel.");
       }
-      const followers = Number(channel.statistics?.subscriberCount);
-
-      await upsertAccount({
-        platform: provider,
-        providerAccountId: channel.id,
-        userId,
-        accessToken: tokenData.access_token,
-        ...(tokenData.refresh_token ? { refreshToken: tokenData.refresh_token } : {}),
-        tokenExpiresAt: new Date(Date.now() + (Number(tokenData.expires_in) || 3600) * 1000).toISOString(),
-        name: channel.snippet?.title || "YouTube channel",
-        ...(Number.isFinite(followers) ? { followers, followersFormatted: followers > 1000 ? `${(followers / 1000).toFixed(1)}K` : String(followers) } : {}),
-        connectedAt: new Date().toISOString(),
-        raw: {}
-      });
+      const ytScopes = typeof tokenData.scope === "string" ? tokenData.scope.split(/\s+/).filter(Boolean) : null;
+      const seenYt = new Set();
+      await Promise.all(
+        channels.filter(ch => {
+          if (seenYt.has(ch.id)) return false;
+          seenYt.add(ch.id);
+          return true;
+        }).map((channel) => {
+          const followers = Number(channel.statistics?.subscriberCount);
+          return upsertAccount({
+            platform: provider,
+            providerAccountId: channel.id,
+            userId,
+            organizationId,
+            accessToken: tokenData.access_token,
+            ...(tokenData.refresh_token ? { refreshToken: tokenData.refresh_token } : {}),
+            tokenExpiresAt: new Date(Date.now() + (Number(tokenData.expires_in) || 3600) * 1000).toISOString(),
+            name: channel.snippet?.title || "YouTube channel",
+            avatar: channel.snippet?.thumbnails?.default?.url || null,
+            ...(ytScopes ? { grantedScopes: ytScopes } : {}),
+            ...(Number.isFinite(followers) ? { followers, followersFormatted: followers > 1000 ? `${(followers / 1000).toFixed(1)}K` : String(followers) } : {}),
+            connectedAt: new Date().toISOString(),
+            raw: {}
+          });
+        })
+      );
 
     // ── Facebook + Instagram (via Meta Graph) ────────────────────────────────
     } else if (
@@ -686,8 +661,13 @@ export async function GET(req, { params }) {
       tokenData.access_token
     ) {
       try {
-        // Fetch ALL pages using multi-strategy approach
-        const pages = await fetchAllMetaPages(tokenData.access_token);
+        // Fetch ALL pages using multi-strategy approach + granted permissions
+        const [pages, grantedScopes] = await Promise.all([
+          fetchAllMetaPages(tokenData.access_token),
+          graphList("me/permissions", tokenData.access_token)
+            .then((r) => r.items.filter((x) => x.status === "granted").map((x) => x.permission))
+            .catch(() => null)
+        ]);
 
         if (originalProvider === "instagram" && !pages.some(page=>page.access_token && page.instagram_business_account)) {
           throw new Error("No eligible Instagram Professional account was returned.");
@@ -709,6 +689,7 @@ export async function GET(req, { params }) {
                 providerAccountId: page.id,
                 pageId: page.id,
                 userId,
+                organizationId,
                 accessToken: page.access_token,
                 refreshToken: null,
                 name: page.name,
@@ -721,6 +702,8 @@ export async function GET(req, { params }) {
                     : fanCount > 1000
                     ? `${(fanCount / 1000).toFixed(1)}K`
                     : `${fanCount}`,
+                ...(Array.isArray(page.tasks) ? { tasks: page.tasks } : {}),
+                ...(Array.isArray(grantedScopes) ? { grantedScopes } : {}),
                 connectedAt: new Date().toISOString(),
                 raw: { expires_in: tokenData.expires_in, token_type: tokenData.token_type, page_id: page.id }
               };
@@ -739,6 +722,7 @@ export async function GET(req, { params }) {
                 linkedPageId: page.id,
                 linkedPageName: page.name,
                 userId,
+                organizationId,
                 accessToken: page.access_token, // Use PAGE token for IG API calls
                 name: igAcc.name || igAcc.username || "Instagram Account",
                 username: igAcc.username || null,
@@ -752,6 +736,8 @@ export async function GET(req, { params }) {
                     : igFollowers > 1000
                     ? `${(igFollowers / 1000).toFixed(1)}K`
                     : `${igFollowers}`,
+                ...(Array.isArray(page.tasks) ? { tasks: page.tasks } : {}),
+                ...(Array.isArray(grantedScopes) ? { grantedScopes } : {}),
                 connectedAt: new Date().toISOString(),
                 raw: { page_id: page.id }
               };
@@ -798,74 +784,104 @@ export async function GET(req, { params }) {
 
       try {
         const userRes = await fetch(
-          `https://graph.threads.net/v1.0/me?fields=id,username,name,threads_profile_picture_url,threads_biography&access_token=${tokenData.access_token}`
+          "https://graph.threads.net/v1.0/me?fields=id,username,name,threads_profile_picture_url,threads_biography",
+          { headers: { Authorization: `Bearer ${tokenData.access_token}` } }
         );
-        const userData = await userRes.json();
-        console.log("[Threads] /v1.0/me response:", JSON.stringify(userData));
-        if (userData.username || userData.id) {
-          name = userData.name || userData.username || "Threads User";
-          username = userData.username || null;
-          providerAccountId = userData.id || providerAccountId;
-          avatar = userData.threads_profile_picture_url || null;
+        if (userRes.status === 401) {
+          throw new Error("Threads access token was rejected. Please reconnect.");
+        }
+        if (userRes.ok) {
+          const userData = await userRes.json();
+          if (userData.username || userData.id) {
+            name = userData.name || userData.username || "Threads User";
+            username = userData.username || null;
+            providerAccountId = userData.id || providerAccountId;
+            avatar = userData.threads_profile_picture_url || null;
+          }
         }
       } catch (err) {
+        if (/Threads access token was rejected/i.test(err?.message || "")) throw err;
         console.error("Failed to fetch Threads user info", err);
       }
 
+      if (!providerAccountId) {
+        throw new Error("Could not verify Threads user identity.");
+      }
+
+      const threadsScopes = typeof tokenData.scope === "string" ? tokenData.scope.split(/[\s,]+/).filter(Boolean) : null;
       await upsertAccount({
         platform: "threads",
-        providerAccountId: providerAccountId || `threads_${Date.now()}`,
-        threadsUserId: providerAccountId,
+        providerAccountId: String(providerAccountId),
+        threadsUserId: String(providerAccountId),
         userId,
+        organizationId,
         accessToken: tokenData.access_token,
-        refreshToken: tokenData.refresh_token || null,
+        ...(tokenData.refresh_token ? { refreshToken: tokenData.refresh_token } : {}),
+        ...(threadsScopes?.length ? { grantedScopes: threadsScopes } : {}),
+        tokenExpiresAt,
         name: name,
         username: username ? `@${username.replace(/^@/, "")}` : name,
         avatar: avatar,
         accountType: "Threads Profile",
         connectedAt: new Date().toISOString(),
-        raw: tokenData
+        raw: {}
       });
 
     // ── Pinterest (User Profile + All Boards Discovery) ───────────────────────
     } else if (provider === "pinterest" && tokenData.access_token) {
-      let username = "Pinterest User";
+      let username = null;
       let businessName = null;
       let profileImage = null;
       let accountType = "Creator";
 
-      try {
-        const userRes = await fetch("https://api.pinterest.com/v5/user_account", {
-          headers: { Authorization: `Bearer ${tokenData.access_token}` }
-        });
-        const userData = await userRes.json();
-        console.log("[Pinterest] /v5/user_account response:", JSON.stringify(userData));
-        if (userData.username) {
-          username = userData.username;
-          businessName = userData.business_name || null;
-          profileImage = userData.profile_image || null;
-          accountType = userData.account_type || "Creator";
-        }
-      } catch (err) {
-        console.error("Failed to fetch Pinterest user info", err);
+      const userRes = await fetch("https://api.pinterest.com/v5/user_account", {
+        headers: { Authorization: `Bearer ${tokenData.access_token}` }
+      });
+      if (!userRes.ok) {
+        throw new Error("Pinterest profile lookup failed.");
       }
+      const userData = await userRes.json();
+      if (!userData.username) {
+        throw new Error("Pinterest did not return a valid username.");
+      }
+      username = userData.username;
+      businessName = userData.business_name || null;
+      profileImage = userData.profile_image || null;
+      accountType = userData.account_type || "Creator";
 
+      const pinterestScopes = typeof tokenData.scope === "string" ? tokenData.scope.split(/[\s,]+/).filter(Boolean) : null;
       const upsertPromises = [];
       const savedBoards = [];
       let defaultBoardId = null;
 
-      // Fetch all Boards created by this user
+      // Fetch ALL Boards created by this user (cursor-paginated via bookmark)
       try {
-        const boardsRes = await fetch("https://api.pinterest.com/v5/boards", {
-          headers: { Authorization: `Bearer ${tokenData.access_token}` }
-        });
-        const boardsData = await boardsRes.json();
-        console.log("[Pinterest] /v5/boards response:", JSON.stringify(boardsData));
+        let bookmark = null;
+        const allBoards = [];
+        for (let page = 0; page < 20; page++) {
+          const qs = new URLSearchParams({ page_size: "100", ...(bookmark ? { bookmark } : {}) });
+          const boardsRes = await fetch(`https://api.pinterest.com/v5/boards?${qs.toString()}`, {
+            headers: { Authorization: `Bearer ${tokenData.access_token}` }
+          });
+          if (!boardsRes.ok) {
+            console.warn("[Pinterest] Boards fetch returned HTTP", boardsRes.status);
+            break;
+          }
+          const boardsData = await boardsRes.json();
+          if (Array.isArray(boardsData.items) && boardsData.items.length > 0) {
+            allBoards.push(...boardsData.items);
+          }
+          if (!boardsData.bookmark || boardsData.bookmark === bookmark) break;
+          bookmark = boardsData.bookmark;
+        }
 
-        if (boardsData.items && boardsData.items.length > 0) {
-          defaultBoardId = boardsData.items[0].id;
+        if (allBoards.length > 0) {
+          defaultBoardId = allBoards[0].id;
+          const seenBoards = new Set();
 
-          for (const board of boardsData.items) {
+          for (const board of allBoards) {
+            if (!board?.id || seenBoards.has(board.id)) continue;
+            seenBoards.add(board.id);
             const boardAccount = {
               platform: "pinterest",
               providerAccountId: `board_${board.id}`,
@@ -873,14 +889,17 @@ export async function GET(req, { params }) {
               boardName: board.name,
               isBoard: true,
               userId,
+              organizationId,
               accessToken: tokenData.access_token,
-              refreshToken: tokenData.refresh_token || null,
+              ...(tokenData.refresh_token ? { refreshToken: tokenData.refresh_token } : {}),
+              ...(pinterestScopes?.length ? { grantedScopes: pinterestScopes } : {}),
+              tokenExpiresAt,
               name: `${businessName || username} • ${board.name}`,
               username: `@${username}/${board.name}`,
               avatar: board.media?.image_cover_url || profileImage || null,
               accountType: `Board: ${board.name}`,
               connectedAt: new Date().toISOString(),
-              raw: { ...tokenData, boardId: board.id, boardName: board.name }
+              raw: { boardId: board.id, boardName: board.name }
             };
             upsertPromises.push(upsertAccount(boardAccount));
             savedBoards.push(board.name);
@@ -897,45 +916,54 @@ export async function GET(req, { params }) {
         boardId: defaultBoardId,
         isPrimary: true,
         userId,
+        organizationId,
         accessToken: tokenData.access_token,
-        refreshToken: tokenData.refresh_token || null,
+        ...(tokenData.refresh_token ? { refreshToken: tokenData.refresh_token } : {}),
+        ...(pinterestScopes?.length ? { grantedScopes: pinterestScopes } : {}),
+        tokenExpiresAt,
         name: businessName || username || "Pinterest Account",
         username: `@${username}`,
         avatar: profileImage,
         accountType: "Pinterest Account",
         connectedAt: new Date().toISOString(),
-        raw: tokenData
+        raw: {}
       };
       upsertPromises.push(upsertAccount(primaryAccount));
 
       await Promise.all(upsertPromises);
-      console.log(`[Pinterest] Saved primary account + ${savedBoards.length} boards: [${savedBoards.join(", ")}]`);
 
     // ── Twitter ───────────────────────────────────────────────────────────────
     } else if (provider === "twitter" && tokenData.access_token) {
       let name = null;
+      let username = null;
       let providerAccountId = null;
-      try {
-        const userRes = await fetch("https://api.twitter.com/2/users/me", {
-          headers: { Authorization: `Bearer ${tokenData.access_token}` }
-        });
-        const userData = await userRes.json();
-        if (userData.data) {
-          name = userData.data.name || userData.data.username;
-          providerAccountId = userData.data.id;
-        }
-      } catch (err) {
-        console.error("Failed to fetch Twitter user name", err);
+      const userRes = await fetch("https://api.twitter.com/2/users/me", {
+        headers: { Authorization: `Bearer ${tokenData.access_token}` }
+      });
+      if (!userRes.ok) {
+        throw new Error("Twitter/X profile lookup failed.");
       }
+      const userData = await userRes.json();
+      if (!userData?.data?.id) {
+        throw new Error("Twitter/X did not return a user ID.");
+      }
+      name = userData.data.name || userData.data.username;
+      username = userData.data.username || null;
+      providerAccountId = userData.data.id;
+      const twitterScopes = typeof tokenData.scope === "string" ? tokenData.scope.split(/[\s,]+/).filter(Boolean) : null;
       await upsertAccount({
         platform: "twitter",
-        providerAccountId,
+        providerAccountId: String(providerAccountId),
         userId,
+        organizationId,
         accessToken: tokenData.access_token,
-        refreshToken: tokenData.refresh_token || null,
+        ...(tokenData.refresh_token ? { refreshToken: tokenData.refresh_token } : {}),
+        ...(twitterScopes?.length ? { grantedScopes: twitterScopes } : {}),
+        tokenExpiresAt,
         name,
+        ...(username ? { username } : {}),
         connectedAt: new Date().toISOString(),
-        raw: tokenData
+        raw: {}
       });
 
     // ── LinkedIn (Personal Profile + All Company Pages / Organizations) ──────
@@ -981,6 +1009,7 @@ export async function GET(req, { params }) {
         console.error("Failed to fetch LinkedIn personal user info", err);
       }
 
+      const linkedinScopes = typeof tokenData.scope === "string" ? tokenData.scope.split(/[\s,]+/).filter(Boolean) : null;
       const upsertPromises = [];
       const savedAccounts = [];
 
@@ -993,14 +1022,17 @@ export async function GET(req, { params }) {
           authorUrn: `urn:li:person:${personalSub}`,
           isOrganization: false,
           userId,
+          organizationId,
           accessToken: tokenData.access_token,
-          refreshToken: tokenData.refresh_token || null,
+          ...(tokenData.refresh_token ? { refreshToken: tokenData.refresh_token } : {}),
+          ...(linkedinScopes?.length ? { grantedScopes: linkedinScopes } : {}),
+          tokenExpiresAt,
           name: personalName,
           username: personalEmail || personalName,
           avatar: personalPicture,
           accountType: "Personal Profile",
           connectedAt: new Date().toISOString(),
-          raw: tokenData
+          raw: {}
         };
         upsertPromises.push(upsertAccount(personalAccount));
         savedAccounts.push(`Personal: ${personalName}`);
@@ -1015,20 +1047,23 @@ export async function GET(req, { params }) {
           const orgAccount = {
             platform: "linkedin",
             providerAccountId: `org_${org.id}`,
-            organizationId: org.id,
+            linkedinOrgId: org.id,
             isOrganization: true,
             orgUrn: org.urn,
             authorUrn: org.urn,
             personUrn: org.urn,
             userId,
+            organizationId,
             accessToken: tokenData.access_token,
-            refreshToken: tokenData.refresh_token || null,
+            ...(tokenData.refresh_token ? { refreshToken: tokenData.refresh_token } : {}),
+            ...(linkedinScopes?.length ? { grantedScopes: linkedinScopes } : {}),
+            tokenExpiresAt,
             name: org.name,
             username: org.vanityName ? `linkedin.com/company/${org.vanityName}` : org.name,
             avatar: org.avatar || null,
             accountType: "Company Page",
             connectedAt: new Date().toISOString(),
-            raw: { ...tokenData, orgId: org.id, isOrganization: true }
+            raw: { orgId: org.id, isOrganization: true }
           };
           upsertPromises.push(upsertAccount(orgAccount));
           savedAccounts.push(`Company Page: ${org.name} (${org.id})`);
@@ -1041,50 +1076,33 @@ export async function GET(req, { params }) {
         await Promise.all(upsertPromises);
         console.log(`[LinkedIn] Saved ${savedAccounts.length} LinkedIn accounts: [${savedAccounts.join(", ")}]`);
       } else {
-        // Fallback if neither personalSub nor orgs found
-        await upsertAccount({
-          platform: "linkedin",
-          providerAccountId: `linkedin_${Date.now()}`,
-          userId,
-          accessToken: tokenData.access_token,
-          refreshToken: tokenData.refresh_token || null,
-          name: "LinkedIn Account",
-          connectedAt: new Date().toISOString(),
-          raw: tokenData
-        });
+        throw new Error("Could not discover a LinkedIn profile or Company Page for this account.");
       }
 
     // ── Generic fallback ──────────────────────────────────────
     } else if (tokenData.access_token) {
-      await upsertAccount({
-        platform: provider,
-        providerAccountId: `${provider}_${Date.now()}`,
-        userId,
-        accessToken: tokenData.access_token,
-        refreshToken: tokenData.refresh_token || null,
-        name: `${provider} Account`,
-        connectedAt: new Date().toISOString(),
-        raw: tokenData
-      });
+      throw new Error(`Unsupported provider callback: ${provider}`);
     }
 
     // Invalidate account cache so new channels appear instantly
     try {
-      serverCache.delete(`accounts:${userId || 'all'}`);
+      serverCache.delete(`accounts:${organizationId}:${userId}`);
+      serverCache.delete(`accounts:${userId || "all"}`);
       serverCache.delete("accounts:all");
-      serverCache.invalidateTag("accounts");
-      serverCache.invalidateTag(`user:${userId}`);
+      serverCache.revalidateTag("accounts");
+      if (organizationId) serverCache.revalidateTag(`org:${organizationId}`);
+      if (userId) serverCache.revalidateTag(`user:${userId}`);
     } catch (e) {}
 
     // Use originalProvider in success redirect so the UI shows the right platform toast
     return NextResponse.redirect(
-      new URL("/accounts?connected=" + originalProvider, req.url)
+      new URL("/accounts?connected=" + encodeURIComponent(originalProvider), requestOrigin)
     );
   } catch (err) {
     console.error("[Callback] Error:", err);
     const dest = returnTo || (originalProvider === "meta_ads" ? "/ads" : "/accounts");
     return NextResponse.redirect(
-      new URL(`${dest}?error=` + encodeURIComponent("Connection could not be completed. Check the account permissions and try again."), req.url)
+      new URL(`${dest}?error=` + encodeURIComponent("Connection could not be completed. Check the account permissions and try again."), requestOrigin)
     );
   }
 }

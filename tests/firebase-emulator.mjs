@@ -170,6 +170,24 @@ test("Firebase verification, Postflyr session binding, disablement and refresh r
     assert.equal((await read("/api/marketing/leads")).items[0].notes,"Confirmed");
     assert.equal((await read("/api/marketing/overview")).converted,1);
     assert.equal((await post("/api/auth/signup",{email,password,name:"Test User"})).status,409);
+    // Test POST /api/tenant/delete fresh Firebase re-authentication path (missing token 401, wrong user token 401, fresh matching token 200)
+    const delFailNoTok = await post("/api/tenant/delete",{confirmationPhrase:"DELETE MY ORGANIZATION"},cookie);
+    assert.equal(delFailNoTok.status,401);
+    const email2 = randomUUID() + "@example.test";
+    await post("/api/auth/firebase",{action:"signup",email:email2,password,name:"Other User"});
+    const verify2=(await codes()).find(c=>c.email===email2 && c.requestType==="VERIFY_EMAIL");
+    assert.ok(verify2);
+    await fetch("http://127.0.0.1:19099/identitytoolkit.googleapis.com/v1/accounts:update?key=demo-key",
+      {method:"POST",headers,body:JSON.stringify({oobCode:verify2.oobCode})});
+    const otherSignIn=await fetch("http://127.0.0.1:19099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-key",
+      {method:"POST",headers,body:JSON.stringify({email:email2,password,returnSecureToken:true})});
+    const otherIdToken=(await otherSignIn.json()).idToken;
+    const delFailWrongUser = await post("/api/tenant/delete",{confirmationPhrase:"DELETE MY ORGANIZATION",firebaseIdToken:otherIdToken},cookie);
+    assert.equal(delFailWrongUser.status,401);
+    const freshDelTok = await signIn();
+    const delOrg = await post("/api/tenant/delete",{confirmationPhrase:"DELETE MY ORGANIZATION",firebaseIdToken:freshDelTok},cookie);
+    assert.equal(delOrg.status,200);
+    assert.equal((await me()).status,401);
     await admin.updateUser(user.uid,{disabled:true});
     assert.equal((await me()).status,401);
     assert.equal((await post("/api/auth/refresh",{},cookie)).status,401);

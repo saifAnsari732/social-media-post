@@ -119,10 +119,13 @@ export async function POST(req) {
           });
           return NextResponse.json({ error: "Invalid recovery backup code.", mfaRequired: true }, { status: 401 });
         }
-        await db.collection("users").updateOne(
-          { userId: user.userId },
+        const consumed = await db.collection("users").updateOne(
+          { userId: user.userId, totpBackupCodes: fullUser.totpBackupCodes },
           { $set: { totpBackupCodes: resBackup.remainingHashes, updatedAt: new Date().toISOString() } }
         );
+        if (!consumed.modifiedCount) {
+          return NextResponse.json({ error: "Recovery backup code already used.", mfaRequired: true }, { status: 401 });
+        }
         mfaVerified = true;
       }
     }

@@ -4,6 +4,7 @@ import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
 import { getEncryptionKeyStatus } from "@/lib/security/crypto";
 import { getIntegrationHealthSummary } from "@/lib/security/socialIntegration";
+import { hasActivePaidPlan } from "@/lib/billing/subscriptionStatus.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -56,11 +57,10 @@ export async function GET(req) {
   let activeSubscriptions = 0;
   let mrr = 0;
   for (const u of users) {
+    if (!hasActivePaidPlan(u) || String(u.plan || "").toLowerCase().includes("super admin")) continue;
     const planMrr = estimatePlanMrr(u.plan);
-    if (planMrr > 0 || (u.isPaid && !String(u.plan || "").toLowerCase().includes("super admin"))) {
-      activeSubscriptions++;
-      mrr += planMrr || 2999;
-    }
+    activeSubscriptions++;
+    mrr += planMrr || 2999;
   }
 
   const publishedPosts = posts.filter((p) => String(p.status || "").toLowerCase() === "published").length;

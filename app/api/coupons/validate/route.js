@@ -1,17 +1,37 @@
 import { NextResponse } from "next/server";
 import { validateCoupon } from "@/lib/db";
+import { checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
+import { CYCLE_MONTHS, findPlanByName, getMonthlyRateForCycle, normalizeBillingCycle } from "@/lib/billing/plans";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req) {
   try {
-    const { code, planPrice } = await req.json();
+    const ip = getClientIp(req);
+    const rl = checkRateLimit(`coupon:${ip}`, { maxRequests: 20, windowMs: 15 * 60 * 1000 });
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { success: false, error: "Too many coupon attempts. Please try again shortly." },
+        { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+      );
+    }
+
+    const { code, planPrice, planName, billingCycle } = await req.json();
 
     if (!code) {
       return NextResponse.json({ success: false, error: "Please provide a coupon code" }, { status: 400 });
     }
 
-    const result = await validateCoupon(code, planPrice);
+    let effectivePrice = Number(planPrice) || 0;
+    if (planName) {
+      const plan = findPlanByName(planName);
+      if (plan) {
+        const cycle = normalizeBillingCycle(billingCycle || "monthly");
+        effectivePrice = getMonthlyRateForCycle(plan, cycle) * (CYCLE_MONTHS[cycle] || 1);
+      }
+    }
+
+    const result = await validateCoupon(code, effectivePrice);
 
     if (!result.valid) {
       return NextResponse.json({ success: false, error: result.error }, { status: 400 });
@@ -24,6 +44,7 @@ export async function POST(req) {
         code: result.code,
         type: result.type,
         value: result.value,
+        minAmount: Number(result.minAmount || 0),
         discountAmount: result.discountAmount,
         finalPrice: result.finalPrice,
         discountLabel: result.discountLabel,

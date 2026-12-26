@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getAccounts, addPost, getPosts, updatePost, deletePost, getPostById, getUserById, isUserTrialExpired } from "@/lib/db";
+import { getAccounts, addPost, getPosts, updatePost, deletePost, getPostById, getUserById } from "@/lib/db";
 import { serverCache } from "@/lib/cache";
 import { postToYouTube } from "@/lib/platforms/youtube";
 import { postToFacebook } from "@/lib/platforms/facebook";
@@ -8,11 +8,13 @@ import { postToTwitter } from "@/lib/platforms/twitter";
 import { postToLinkedIn } from "@/lib/platforms/linkedin";
 import { postToThreads } from "@/lib/platforms/threads";
 import { postToPinterest } from "@/lib/platforms/pinterest";
+import { postToGmb } from "@/lib/platforms/gmb";
 import { deletePostFromPlatform } from "@/lib/platforms/deletePostFromPlatform";
 import { formatImageKitUrl } from "@/lib/imagekit";
 import clientPromise from "@/lib/mongodb";
 import { digest,scanFingerprint,brandProjection,readMedia,publishingScanDecision,MAX_SCAN_BYTES } from "@/lib/contentSafety.mjs";
-import { requireAuth } from "@/lib/security/session";
+import { requireAuth, getWorkspaceBillingUser } from "@/lib/security/session";
+import { workspaceAccess } from "@/lib/billing/accessPolicy.mjs";
 import { hasPermission, PERMISSIONS } from "@/lib/security/rbac";
 import { assertTenantOwnership } from "@/lib/security/tenant";
 import { approvedMediaUrl } from "@/lib/contentSafety.mjs";
@@ -20,6 +22,8 @@ import { claimDuePost,dispatchAuthorized,futureDate,settleDispatch,publicationSt
 import { randomUUID } from "node:crypto";
 import { sanitizeAccountForClient } from "@/lib/security/socialIntegration";
 import { hasRetiredDestination,isActiveSocialPlatform } from "@/lib/socialPlatforms.mjs";
+import { assertSafeExternalUrlWithDns } from "@/lib/security/crypto";
+import { listWorkspacePosts, findWorkspacePost } from "@/lib/security/workspacePosts";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -27,13 +31,13 @@ export const revalidate = 0;
 
 export async function GET(req) {
   try {
-    const auth = await requireAuth(req, { permission: PERMISSIONS.READ });
+    const auth = await requireAuth(req, { permission: PERMISSIONS.READ, allowSecondaryWorkspace: true });
     if (auth.error) return auth.error;
     const userId = auth.userId;
 
     const url = new URL(req.url);
     const forceFresh = url.searchParams.has("t") || url.searchParams.has("fresh");
-    const cacheKey = `posts:${userId}`;
+    const cacheKey = `posts:${auth.organizationId}:${userId}`;
 
     if (!forceFresh) {
       const cachedPosts = serverCache.get(cacheKey);
@@ -48,8 +52,8 @@ export async function GET(req) {
     }
 
     const [posts, accounts] = await Promise.all([
-      getPosts(userId),
-      getAccounts(userId)
+      listWorkspacePosts(auth),
+      getAccounts(userId, auth.organizationId)
     ]);
     
     // Map account details (name, platform) onto posts
@@ -75,11 +79,11 @@ export async function GET(req) {
     const enrichedPosts = posts.map(post => {
       let channelDetails = (post.accountIds || []).map(id => {
         const idStr = String(id).trim();
-        const base = accountMap[idStr] || accounts.find(a => 
-          a._id?.toString() === idStr || 
-          a._id?.toString().endsWith(idStr) ||
-          a.platform?.toLowerCase() === idStr.toLowerCase() ||
-          a.name?.toLowerCase().includes(idStr.toLowerCase())
+        const base = accountMap[idStr] || accounts.find(a =>
+          a._id?.toString() === idStr ||
+          a.providerAccountId === idStr ||
+          (a.name && a.name.toLowerCase().trim() === idStr.toLowerCase()) ||
+          a.platform?.toLowerCase() === idStr.toLowerCase()
         );
         const name = base?.name || base?.platform || "Social Channel";
         const platform = base?.platform || "general";
@@ -165,7 +169,10 @@ async function executePlatformPublish({
   mediaUrl,
   disableComments,
   instagramPlacement,
-  instagramShareToFeed
+  instagramShareToFeed,
+  gmbOptions,
+  organizationId,
+  userId
 }) {
   switch (platform) {
     case "youtube":
@@ -202,7 +209,7 @@ async function executePlatformPublish({
     case "instagram": {
       if (!mediaUrl) return { success:false,error:"Instagram requires hosted media." };
       return await postToInstagram({
-        igUserId: account.igUserId,
+        igUserId: account.igUserId || account.providerAccountId,
         accessToken: account.accessToken,
         mediaUrl,
         caption: `${title}\n\n${description}`,
@@ -233,7 +240,7 @@ async function executePlatformPublish({
         account.orgUrn ||
         account.personUrn ||
         (account.isOrganization || account.accountType === "Company Page"
-          ? `urn:li:organization:${account.organizationId || account.providerAccountId.replace("org_", "")}`
+          ? `urn:li:organization:${account.linkedinOrgId || String(account.providerAccountId || "").replace(/^org_/, "")}`
           : `urn:li:person:${account.providerAccountId}`);
 
       return await postToLinkedIn({
@@ -265,13 +272,25 @@ async function executePlatformPublish({
         boardId: account.boardId
       });
 
+    case "gmb":
+      return await postToGmb({
+        account,
+        title,
+        description,
+        mediaUrl,
+        isVideo,
+        gmbOptions,
+        organizationId,
+        userId
+      });
+
     default:
       throw new Error(`Unsupported platform: ${platform}`);
   }
 }
 
 async function validateContentSafety(auth,{ file,mediaUrl,title,description,tags,accountIds }) {
-  if ((!file?.size && !mediaUrl) || !auth.organizationId || !process.env.DATABASE_URL) return null;
+  if (!auth.organizationId || !process.env.DATABASE_URL) return null;
   try {
     const db = (await clientPromise).db("postfly");
     const organizationId = auth.organizationId;
@@ -279,8 +298,8 @@ async function validateContentSafety(auth,{ file,mediaUrl,title,description,tags
     if (!settings?.requireApproval) return null;
     if ((file?.size || 0) > MAX_SCAN_BYTES) return "Media exceeds the 10 MB scan limit.";
     const brand = Object.fromEntries(Object.keys(brandProjection).filter(key => key !== "_id" && key in settings).map(key => [key,settings[key]]));
-    const bytes = file?.size ? Buffer.from(await file.arrayBuffer()) : await readMedia(mediaUrl);
-    const context = { title,description,tags,accountIds,brand,mediaFingerprint:digest(bytes) };
+    const bytes = file?.size ? Buffer.from(await file.arrayBuffer()) : mediaUrl ? await readMedia(mediaUrl) : null;
+    const context = { title,description,tags,accountIds,brand,mediaFingerprint:bytes ? digest(bytes) : null };
     const collection = db.collection("content_safety_reports");
     const findMode = mode => collection.findOne({ organizationId,
       _id:digest(JSON.stringify([organizationId,scanFingerprint({ ...context,mode })])) });
@@ -312,7 +331,8 @@ async function dispatchScheduledPost(req) {
   if (stale.modifiedCount) serverCache.revalidateTag("posts");
   const post = await claimDuePost(posts);
   if (!post) return NextResponse.json({ claimed:false });
-  const { userId,organizationId } = post;
+  const { organizationId } = post;
+  const userId = post.scheduledBy || post.userId;
   const finish = async (status,reason) => {
     await settleDispatch(posts,post,status,reason);
     serverCache.delete(`posts:${userId}`);
@@ -326,10 +346,13 @@ async function dispatchScheduledPost(req) {
       db.collection("organization_memberships").findOne({ userId,organizationId,status:"Active" }),
       db.collection("organizations").findOne({ organizationId,status:"Active" })
     ]);
-    const auth = { userId,organizationId,user,orgRole:member?.role };
+    const auth = { userId,organizationId,user,organization,orgRole:member?.role };
     if (!user || !member || !organization || ["suspended","blocked","deleted"].includes(String(user.status).toLowerCase()) ||
       !await hasPermission(auth,PERMISSIONS.PUBLISH)) {
       return finish("Failed","The scheduled publisher no longer has workspace publishing access.");
+    }
+    if (!workspaceAccess(await getWorkspaceBillingUser(auth)).allowed) {
+      return finish("Review required","Workspace subscription expired. Renew the plan before publishing.");
     }
     const response = await publishPost(new Request(req.url,{
       method:"POST",headers:{ "Content-Type":"application/json" },signal:req.signal,
@@ -366,17 +389,10 @@ async function publishPost(req,{ auth:scheduledAuth,claimed } = {}) {
   let instagramPlacement = "reels";
   let instagramShareToFeed = true;
   let facebookPlacement = "reels_video";
-  const auth = scheduledAuth || await requireAuth(req, { permission: PERMISSIONS.PUBLISH });
+  let gmbOptions = null;
+  const auth = scheduledAuth || await requireAuth(req, { permission: PERMISSIONS.PUBLISH, allowSecondaryWorkspace: true });
   if (auth.error) return auth.error;
   let userId = auth.userId;
-
-  // SaaS Subscription Guard: Block posting if trial has expired
-  if (isUserTrialExpired(auth.user)) {
-    return NextResponse.json(
-      { error: "Your 5-Day Free Trial has expired. All posting permissions are blocked until you upgrade to a plan.", isExpired: true },
-      { status: 403 }
-    );
-  }
 
   const contentType = req.headers.get("content-type") || "";
   if (contentType.includes("application/json")) {
@@ -400,6 +416,9 @@ async function publishPost(req,{ auth:scheduledAuth,claimed } = {}) {
     instagramPlacement = json.instagramPlacement || "reels";
     instagramShareToFeed = json.instagramShareToFeed !== false;
     facebookPlacement = json.facebookPlacement || "reels_video";
+    if (json.gmbOptions && typeof json.gmbOptions === "object") {
+      gmbOptions = json.gmbOptions;
+    }
     if (json.mediaUrl) {
       mediaUrl = json.mediaUrl;
       mediaType = json.mediaType || (json.mediaUrl.includes("video") ? "video" : "image");
@@ -430,6 +449,10 @@ async function publishPost(req,{ auth:scheduledAuth,claimed } = {}) {
     instagramPlacement = formData.get("instagramPlacement") || "reels";
     instagramShareToFeed = formData.get("instagramShareToFeed") !== "false";
     facebookPlacement = formData.get("facebookPlacement") || "reels_video";
+    const gmbOptionsRaw = formData.get("gmbOptions");
+    if (gmbOptionsRaw) {
+      try { gmbOptions = JSON.parse(String(gmbOptionsRaw)); } catch {}
+    }
     if (!file && mediaUrlFromForm) {
       mediaUrl = mediaUrlFromForm;
       mediaType = mediaTypeFromForm || (mediaUrlFromForm.includes("video") ? "video" : "image");
@@ -445,8 +468,8 @@ async function publishPost(req,{ auth:scheduledAuth,claimed } = {}) {
   selectedAccountIds = [...new Set(selectedAccountIds.map(String))];
   let existing = claimed;
   if (postId && !claimed) {
-    existing = await getPostById(postId,userId);
-    if (!existing || existing.userId !== userId) return NextResponse.json({ error:"Post not found" },{ status:404 });
+    existing = await findWorkspacePost(postId,auth);
+    if (!existing) return NextResponse.json({ error:"Post not found" },{ status:404 });
     if (!["Draft","Scheduled","Failed","Review required"].includes(existing.status)) {
       return NextResponse.json({ error:"This post cannot be published again." },{ status:409 });
     }
@@ -522,14 +545,20 @@ async function publishPost(req,{ auth:scheduledAuth,claimed } = {}) {
 
   // If user is saving as draft or scheduling for future
   if (publishMode === "schedule" || publishMode === "draft") {
-    if (dispatchAt) {
+    const selectedForSchedule = selectedAccountIds
+      .map((id) => accounts.find((a) => a._id.toString() === id))
+      .filter(Boolean);
+    const scheduleAllowsTextOnly =
+      selectedForSchedule.length > 0 && selectedForSchedule.every((a) => a.platform === "gmb");
+    if (dispatchAt && (mediaUrl || !scheduleAllowsTextOnly)) {
       try { approvedMediaUrl(mediaUrl,process.env.IMAGEKIT_URL_ENDPOINT || process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT); }
       catch { return NextResponse.json({ error:"Upload your media to ImageKit before scheduling." },{ status:400 }); }
     }
     const postData = {
-      id: randomUUID(),
+      ...(existing?.id ? { id: existing.id } : { id: randomUUID() }),
       campaignName,
-      userId,
+      userId: existing?.userId || userId,
+      organizationId: auth.organizationId,
       title,
       description,
       tags,
@@ -543,24 +572,45 @@ async function publishPost(req,{ auth:scheduledAuth,claimed } = {}) {
       instagramPlacement,
       instagramShareToFeed: Boolean(instagramShareToFeed),
       facebookPlacement,
+      ...(gmbOptions ? { gmbOptions } : {}),
       accountIds: selectedAccountIds,
       status: publishMode === "schedule" ? "Scheduled" : "Draft",
-      ...(dispatchAt ? { organizationId:auth.organizationId,scheduledAt:dispatchAt.toISOString(),scheduledDispatchAt:dispatchAt } : {}),
+      ...(dispatchAt ? { scheduledAt:dispatchAt.toISOString(),scheduledDispatchAt:dispatchAt,scheduledBy:userId } : { scheduledDispatchAt:null,scheduledBy:null }),
       results,
-      createdAt: new Date().toISOString()
+      updatedAt: new Date().toISOString(),
+      createdAt: existing?.createdAt || new Date().toISOString()
     };
-    const newPost = await addPost(postData);
+    const savedPost = existing
+      ? process.env.DATABASE_URL
+        ? await (await clientPromise).db("postfly").collection("posts").findOneAndUpdate(
+            { _id: existing._id, userId: existing.userId, status: existing.status, updatedAt: existing.updatedAt ?? null },
+            { $set: postData },
+            { returnDocument: "after" }
+          )
+        : await updatePost(String(existing._id || existing.id), postData, existing.userId)
+      : await addPost(postData);
+    if (existing && !savedPost) {
+      return NextResponse.json({ error: "The post changed while you were editing it. Refresh and try again." }, { status: 409 });
+    }
 
-    // Invalidate server cache so GET /api/post returns new post/draft instantly
+    // Invalidate server cache so GET /api/post returns new/updated post/draft instantly
     try {
+      serverCache.delete(`posts:${auth.organizationId}:${userId}`);
       serverCache.delete(`posts:${userId || 'all'}`);
-      serverCache.invalidateTag("posts");
+      serverCache.revalidateTag("posts");
+      serverCache.revalidateTag(`user:${userId}`);
     } catch (e) {}
 
-    return NextResponse.json({ success: true, post: newPost, results });
+    return NextResponse.json({ success: true, post: savedPost, results });
   }
 
-  if (!file && !mediaUrl) {
+  const selectedAccountsList = selectedAccountIds
+    .map((id) => accounts.find((a) => a._id.toString() === id))
+    .filter(Boolean);
+  const allTargetsAllowTextOnly =
+    selectedAccountsList.length > 0 && selectedAccountsList.every((a) => a.platform === "gmb");
+
+  if (!file && !mediaUrl && !allTargetsAllowTextOnly) {
     return NextResponse.json({ error: "Media file is required for publishing" }, { status: 400 });
   }
 
@@ -571,20 +621,26 @@ async function publishPost(req,{ auth:scheduledAuth,claimed } = {}) {
     buffer = Buffer.from(arrayBuffer);
     isVideo = file.type?.startsWith("video");
   } else if (mediaUrl && (mediaUrl.startsWith("http://") || mediaUrl.startsWith("https://"))) {
-    // If client uploaded directly to ImageKit CDN, fetch buffer for platforms that require binary buffer
+    // Validate external media URL against SSRF before server-side fetch.
+    let safeMediaUrl;
     try {
-      const mediaRes = await fetch(mediaUrl);
+      safeMediaUrl = await assertSafeExternalUrlWithDns(mediaUrl);
+    } catch (ssrfErr) {
+      return NextResponse.json({ error: ssrfErr.message || "Invalid media URL." }, { status: 400 });
+    }
+    try {
+      const mediaRes = await fetch(safeMediaUrl, { redirect: "error", signal: AbortSignal.timeout(20000) });
       if (mediaRes.ok) {
         const arrayBuffer = await mediaRes.arrayBuffer();
         buffer = Buffer.from(arrayBuffer);
         const fetchedContentType = mediaRes.headers.get("content-type") || "";
-        if (fetchedContentType.startsWith("video/") || mediaType === "video" || mediaUrl.match(/\.(mp4|mov|webm|avi|m4v|mkv)/i)) {
+        if (fetchedContentType.startsWith("video/") || mediaType === "video" || safeMediaUrl.match(/\.(mp4|mov|webm|avi|m4v|mkv)/i)) {
           isVideo = true;
           mediaType = "video";
         }
       }
     } catch (fetchErr) {
-      console.error("Error fetching media buffer from CDN:", fetchErr);
+      console.error("Error fetching media buffer from CDN:", fetchErr?.message);
     }
   }
 
@@ -594,7 +650,7 @@ async function publishPost(req,{ auth:scheduledAuth,claimed } = {}) {
     publishCollection = (await clientPromise).db("postfly").collection("posts");
     if (!dispatch && existing) {
       dispatch = await publishCollection.findOneAndUpdate(
-        { _id:existing._id,userId,status:existing.status,updatedAt:existing.updatedAt ?? null },
+        { _id:existing._id,userId:existing.userId,status:existing.status,updatedAt:existing.updatedAt ?? null },
         { $set:{ status:"Publishing",dispatchToken:randomUUID(),dispatchStartedAt:new Date() } },
         { returnDocument:"after" }
       );
@@ -615,10 +671,10 @@ async function publishPost(req,{ auth:scheduledAuth,claimed } = {}) {
     if (data.status === "Awaiting confirmation") {
       data = { ...data,organizationId:auth.organizationId,confirmationStartedAt:new Date(),confirmationDueAt:new Date() };
     }
-    data={...data,campaignName};
-    if (!dispatch) return postId ? updatePost(postId,data,userId) : addPost(data);
+    data={...data,campaignName,organizationId:auth.organizationId,userId:existing?.userId || userId};
+    if (!dispatch) return postId ? updatePost(postId,data,existing?.userId || userId) : addPost(data);
     const result = await publishCollection.findOneAndUpdate(
-      { _id:dispatch._id,userId,status:"Publishing",dispatchToken:dispatch.dispatchToken },
+      { _id:dispatch._id,userId:dispatch.userId,status:"Publishing",dispatchToken:dispatch.dispatchToken },
       { $set:{ ...data,dispatchFinishedAt:new Date(),dispatchError:null },$unset:{ dispatchToken:"" } },
       { returnDocument:"after" }
     );
@@ -708,7 +764,10 @@ async function publishPost(req,{ auth:scheduledAuth,claimed } = {}) {
               mediaUrl,
               disableComments,
               instagramPlacement,
-              instagramShareToFeed
+              instagramShareToFeed,
+              gmbOptions,
+              organizationId: auth.organizationId,
+              userId
             });
             results[accountId] = platformRes;
             if (platformRes.success || platformRes.status === "pending") completedCount++;
@@ -725,7 +784,7 @@ async function publishPost(req,{ auth:scheduledAuth,claimed } = {}) {
               total: selectedAccountIds.length
             });
           } catch (err) {
-            results[accountId] = { success: false, error: err.message };
+            results[accountId] = { success: false, ...(err?.unconfirmed ? { status: "unconfirmed" } : {}), error: err.message };
             failedCount++;
             emit({
               type: "channel_progress",
@@ -822,10 +881,13 @@ async function publishPost(req,{ auth:scheduledAuth,claimed } = {}) {
         mediaUrl,
         disableComments,
         instagramPlacement,
-        instagramShareToFeed
+        instagramShareToFeed,
+        gmbOptions,
+        organizationId: auth.organizationId,
+        userId
       });
     } catch (err) {
-      results[accountId] = { success: false, error: err.message };
+      results[accountId] = { success: false, ...(err?.unconfirmed ? { status: "unconfirmed" } : {}), error: err.message };
     }
   }
 
@@ -865,30 +927,23 @@ async function publishPost(req,{ auth:scheduledAuth,claimed } = {}) {
 
 export async function PUT(req) {
   try {
-    const auth = await requireAuth(req, { permission: PERMISSIONS.UPDATE });
+    const auth = await requireAuth(req, { permission: PERMISSIONS.UPDATE, allowSecondaryWorkspace: true });
     if (auth.error) return auth.error;
     const userId = auth.userId;
-
-    if (isUserTrialExpired(auth.user)) {
-      return NextResponse.json(
-        { error: "Your 5-Day Free Trial has expired. Please upgrade your plan to publish drafts.", isExpired: true },
-        { status: 403 }
-      );
-    }
 
     const body = await req.json();
     const { postId, action } = body;
 
     if (typeof postId!=="string" || !postId.trim()) return NextResponse.json({ error: "Post ID is required" }, { status: 400 });
 
-    const existingPost = await getPostById(postId);
+    const existingPost = await findWorkspacePost(postId,auth);
     if (existingPost) {
       await assertTenantOwnership(auth, existingPost, "post", { ip: auth.ip, userAgent: auth.userAgent });
       if (existingPost.status === "Publishing") return NextResponse.json({ error:"The post is currently publishing." },{ status:409 });
     }
 
     if (action === "publish_now") {
-      if (!existingPost || existingPost.userId !== userId) return NextResponse.json({ error:"Post not found" },{ status:404 });
+      if (!existingPost) return NextResponse.json({ error:"Post not found" },{ status:404 });
       const headers = new Headers(req.headers);
       headers.set("Content-Type","application/json");
       headers.delete("content-length");
@@ -899,13 +954,16 @@ export async function PUT(req) {
       }));
       if (!response.ok) return response;
       const { results } = await response.json();
+      const finalStatus = publicationStatus(results,existingPost.accountIds);
       const published = Object.values(results || {}).filter(result=>result.success).length;
       const pending = Object.values(results || {}).some(result=>result.status === "pending");
+      const unconfirmed = finalStatus === "Unconfirmed";
       return NextResponse.json({
         success:published === existingPost.accountIds?.length && published > 0,
-        results,status:publicationStatus(results,existingPost.accountIds),
-        ...(!pending && published !== existingPost.accountIds?.length ? { error:published ? "Some accounts could not publish." : "No platform confirmed publication." } : {})
-      },{ status:pending ? 202 : published ? 200 : 502 });
+        results,status:finalStatus,
+        ...(unconfirmed ? { unconfirmed: true, error: "Publication outcome is uncertain. Check the destination platform before retrying." } :
+          !pending && published !== existingPost.accountIds?.length ? { error:published ? "Some accounts could not publish." : "No platform confirmed publication." } : {})
+      },{ status:pending ? 202 : unconfirmed ? 504 : published ? 200 : 502 });
     }
 
     if (action === "update_draft") {
@@ -933,7 +991,7 @@ export async function PUT(req) {
       if (body.instagramShareToFeed !== undefined) updatePayload.instagramShareToFeed = Boolean(body.instagramShareToFeed);
       if (body.facebookPlacement !== undefined) updatePayload.facebookPlacement = body.facebookPlacement;
 
-      if (!existingPost || existingPost.userId !== userId) return NextResponse.json({ error:"Post not found" },{ status:404 });
+      if (!existingPost) return NextResponse.json({ error:"Post not found" },{ status:404 });
       const pending = { ...existingPost,...updatePayload };
       if (pending.status === "Scheduled") {
         if (process.env.NODE_ENV === "production" && Buffer.byteLength(process.env.SCHEDULE_DISPATCH_SECRET || "") < 32)
@@ -955,6 +1013,7 @@ export async function PUT(req) {
         if (pending.accountIds.some(id=>!accounts.some(account=>String(account._id) === String(id))))
           return NextResponse.json({ error:"One or more selected channels are unavailable." },{ status:400 });
         updatePayload.organizationId = auth.organizationId;
+        updatePayload.scheduledBy = userId;
         updatePayload.scheduledDispatchAt = dispatchAt;
         updatePayload.scheduledAt = dispatchAt.toISOString();
         updatePayload.results = {};
@@ -968,13 +1027,15 @@ export async function PUT(req) {
         return NextResponse.json({ error:"This post is no longer editable." },{ status:409 });
       const updated = process.env.DATABASE_URL
         ? await (await clientPromise).db("postfly").collection("posts").findOneAndUpdate(
-          { _id:existingPost._id,userId,status:existingPost.status,updatedAt:existingPost.updatedAt ?? null },
+          { _id:existingPost._id,userId:existingPost.userId,status:existingPost.status,updatedAt:existingPost.updatedAt ?? null },
           { $set:updatePayload },{ returnDocument:"after" })
-        : await updatePost(postId,updatePayload,userId);
+        : await updatePost(postId,updatePayload,existingPost.userId);
       if (!updated) return NextResponse.json({ error:"The post changed while you were editing it." },{ status:409 });
       try {
+        serverCache.delete(`posts:${auth.organizationId}:${userId}`);
         serverCache.delete(`posts:${userId || 'all'}`);
-        serverCache.invalidateTag("posts");
+        serverCache.revalidateTag("posts");
+        serverCache.revalidateTag(`user:${userId}`);
       } catch (e) {}
 
       return NextResponse.json({ success: true, post: updated });
@@ -989,7 +1050,7 @@ export async function PUT(req) {
 
 export async function DELETE(req) {
   try {
-    const auth = await requireAuth(req, { permission: PERMISSIONS.DELETE });
+    const auth = await requireAuth(req, { permission: PERMISSIONS.DELETE, allowSecondaryWorkspace: true });
     if (auth.error) return auth.error;
     const userId = auth.userId;
 
@@ -999,20 +1060,20 @@ export async function DELETE(req) {
 
     if (!postId) return NextResponse.json({ error: "Post ID is required" }, { status: 400 });
 
-    const existingPost = await getPostById(postId);
+    const existingPost = await findWorkspacePost(postId,auth);
     if (existingPost) {
       await assertTenantOwnership(auth, existingPost, "post", { ip: auth.ip, userAgent: auth.userAgent });
     }
-    if (!existingPost || existingPost.userId !== userId) return NextResponse.json({ error:"Post not found." },{ status:404 });
+    if (!existingPost) return NextResponse.json({ error:"Post not found." },{ status:404 });
     if (["Publishing","Awaiting confirmation"].includes(existingPost.status)) return NextResponse.json({ error:"The post is currently publishing." },{ status:409 });
 
     const channelDeletes = {};
 
     if (deleteFromChannels) {
       try {
-        const post = await getPostById(postId, userId);
+        const post = existingPost;
         if (post && post.results && typeof post.results === "object") {
-          const accounts = await getAccounts(userId);
+          const accounts = await getAccounts(userId, auth.organizationId);
           const entries = Object.entries(post.results);
 
           for (const [accountId, result] of entries) {
@@ -1069,11 +1130,11 @@ export async function DELETE(req) {
 
     if (process.env.DATABASE_URL) {
       const removed = await (await clientPromise).db("postfly").collection("posts").deleteOne({
-        _id:existingPost._id,userId,status:existingPost.status,updatedAt:existingPost.updatedAt ?? null
+        _id:existingPost._id,userId:existingPost.userId,status:existingPost.status,updatedAt:existingPost.updatedAt ?? null
       });
       if (!removed.deletedCount) return NextResponse.json({ error:"The post changed before it could be removed." },{ status:409 });
     } else {
-      await deletePost(postId, userId);
+      await deletePost(postId, existingPost.userId);
     }
 
     // Invalidate cache immediately on post deletion

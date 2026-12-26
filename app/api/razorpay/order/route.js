@@ -10,8 +10,10 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req) {
   try {
-    const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_BILLING });
+    const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_BILLING, allowSecondaryWorkspace: true });
     if (auth.error) return auth.error;
+    if (auth.organization?.ownerUserId !== auth.userId)
+      return NextResponse.json({ error: "Only the workspace owner can manage payments." }, { status: 403 });
 
     const { keyId, keySecret } = getRazorpayCredentials();
     if (!keyId || !keySecret) {

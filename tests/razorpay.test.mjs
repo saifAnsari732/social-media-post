@@ -9,7 +9,7 @@ import {
 
 const BASE_URL = process.env.TEST_BASE_URL || "http://127.0.0.1:3001";
 const liveTest = process.env.RUN_LIVE_SECURITY_TESTS === "1" ? test : test.skip;
-const WEBHOOK_SECRET = process.env.RAZORPAY_WEBHOOK_SECRET || "whsec_techmine_2026_rzp_9905";
+const WEBHOOK_SECRET = process.env.RAZORPAY_WEBHOOK_SECRET || crypto.randomBytes(24).toString("hex");
 
 test("Server-side plan pricing calculation rejects tampering and applies cycle/coupon discounts", async () => {
   const starterMonthly = await computeServerOrderPricing({ planName: "Starter", billingCycle: "monthly" });

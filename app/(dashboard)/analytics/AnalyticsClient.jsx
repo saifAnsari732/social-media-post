@@ -44,6 +44,7 @@ export default function AnalyticsClient({ initialData = null }) {
     }
   );
   const [loading, setLoading] = useState(!initialData);
+  const [error, setError] = useState("");
   const [timeRange, setTimeRange] = useState("30d");
   const [activeMetricTab, setActiveMetricTab] = useState("reach");
 
@@ -55,16 +56,21 @@ export default function AnalyticsClient({ initialData = null }) {
 
   const fetchData = async (signal) => {
     try {
+      setError("");
       if (!initialData) setLoading(true);
       const res = await fetch("/api/analytics?days=" + parseInt(timeRange, 10), {
         credentials: "include", cache: "no-store", signal
       });
-      if (res.ok) {
-        const result = await res.json();
-        setData(result);
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(result.error || `Failed to load analytics (HTTP ${res.status})`);
       }
+      setData(result);
     } catch (err) {
-      if (err.name !== "AbortError") toast.error("Failed to load analytics");
+      if (err.name !== "AbortError") {
+        setError(err.message || "Failed to load analytics");
+        toast.error(err.message || "Failed to load analytics");
+      }
     } finally {
       setLoading(false);
     }
@@ -144,6 +150,20 @@ export default function AnalyticsClient({ initialData = null }) {
           </button>
         </div>
       </div>
+
+      {/* Error Banner */}
+      {error && (
+        <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 flex items-center justify-between gap-3 text-xs text-rose-800">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => fetchData()}
+            className="px-3 py-1 rounded-lg bg-white border border-rose-200 font-bold text-rose-700 hover:bg-rose-100 cursor-pointer shrink-0"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Top 4 Primary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -418,7 +438,7 @@ export default function AnalyticsClient({ initialData = null }) {
             <div>
               <h3 className="text-sm lg:text-base font-bold text-slate-950 flex items-center gap-2">
                 <Flame className="w-4 h-4 text-orange-500" />
-                <span>Peak Posting Hours Heatmap</span>
+                <span>Publishing Activity Heatmap</span>
               </h3>
               <p className="text-xs text-slate-500 font-normal">
                 Published posts by UTC weekday and four-hour interval.
@@ -482,6 +502,18 @@ export default function AnalyticsClient({ initialData = null }) {
         </div>
 
       </div>
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
+        <h2 className="text-base font-bold text-slate-900">Suggested posting windows</h2>
+        <p className="text-xs text-slate-600">Based on observed Facebook and Instagram likes and comments per post. Each window needs activity on at least three separate dates. Times are UTC.</p>
+        {data.recommendationSampleCapped && <p className="text-xs text-amber-800">Only the 5,000 most recent synced posts are included.</p>}
+        {data.postingRecommendations?.length ? <div className="grid gap-3 sm:grid-cols-3">
+          {data.postingRecommendations.map(window => <div key={window.nextStart} className="rounded-xl border border-slate-200 p-3 space-y-2">
+            <p className="text-sm font-semibold text-slate-900">{["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][window.weekday]} {String(window.hourUtc).padStart(2,"0")}:00–{String(window.hourUtc+4).padStart(2,"0")}:00 UTC</p>
+            <p className="text-xs text-slate-600">{window.averageInteractions} average interactions · {window.posts} posts across {window.distinctDays} dates</p>
+            <a className="pf-button pf-secondary inline-flex" href={"/publisher?at="+encodeURIComponent(window.nextStart)}>Plan a post</a>
+          </div>)}
+        </div> : <p className="text-sm text-slate-600">Not enough synced engagement data for a recommendation in this period.</p>}
+      </section>
 
     </div>
   );

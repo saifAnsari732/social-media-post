@@ -11,7 +11,7 @@ export async function GET(req) {
     if (auth.error) return auth.error;
 
     const client = await clientPromise;
-    const db = client.db();
+    const db = client.db("postfly");
 
     // Fetch the 50 most recent webhook logs
     const logs = await db.collection("webhook_logs")

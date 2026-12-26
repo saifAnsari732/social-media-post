@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireAuth } from "@/lib/security/session";
+import { requireAuth, getWorkspaceBillingUser } from "@/lib/security/session";
 import { getDashboardPathForRole, getEffectivePermissions, isPlatformAdminRole } from "@/lib/security/rbac";
 
 export const dynamic = "force-dynamic";
@@ -9,6 +9,7 @@ export async function GET(req) {
   if (auth.error) return auth.error;
 
   const permissions = await getEffectivePermissions(auth.orgRole, auth.organizationId);
+  const billingUser = await getWorkspaceBillingUser(auth);
 
   return NextResponse.json({
     authenticated: true,
@@ -16,6 +17,9 @@ export async function GET(req) {
     isPlatformAdmin: isPlatformAdminRole(auth.role),
     redirectTo: getDashboardPathForRole(auth.role),
     user: auth.user,
+    workspaceBilling: billingUser ? { plan: billingUser.plan, isPaid: Boolean(billingUser.isPaid),
+      planExpiresAt: billingUser.planExpiresAt || null, trialStartDate: billingUser.trialStartDate,
+      createdAt: billingUser.createdAt } : { plan: "Blocked" },
     role: auth.role,
     orgRole: auth.orgRole,
     permissions,

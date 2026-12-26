@@ -5,6 +5,7 @@ import { requireAuth, createSession, attachSessionCookies, revokeSession } from 
 import { PERMISSIONS, ROLES, assertCanAssignRole } from "@/lib/security/rbac";
 import { getOrganizationContext } from "@/lib/security/tenant";
 import { isEmailConfigured, sendWorkspaceInviteEmail } from "@/lib/email";
+import { workspaceAccess } from "@/lib/billing/accessPolicy.mjs";
 export const dynamic = "force-dynamic";
 const roles = [ROLES.ORG_ADMIN,ROLES.MANAGER,ROLES.EDITOR,ROLES.VIEWER];
 const json = (body,status=200)=>NextResponse.json(body,{status,headers:{"Cache-Control":"no-store"}});
@@ -35,6 +36,29 @@ export async function POST(req,{params}) {
   const input=await req.json().catch(()=>null);
   if (!input) return json({error:"Invalid request."},400);
   const db=(await clientPromise).db("postfly");
+  if (params.action==="create-workspace") {
+    if (!workspaceAccess(auth.user, Date.now(), auth.role === ROLES.SUPER_ADMIN).allowed)
+      return json({error:"Your account needs an active trial or subscription to create a workspace."},402);
+    const name=typeof input.name==="string" ? input.name.trim() : "";
+    if (!name || name.length>100 || !/^[a-f0-9-]{36}$/i.test(input.requestId || ""))
+      return json({error:"Enter a workspace name."},400);
+    // Stable per-request IDs make retries safe after a partial provisioning failure.
+    const suffix=hash(auth.userId+":"+input.requestId).slice(0,32);
+    const organizationId="org_"+suffix, workspaceId="ws_"+suffix;
+    const now=new Date().toISOString();
+    await db.collection("organizations").updateOne({organizationId,ownerUserId:auth.userId},{$setOnInsert:{
+      organizationId,ownerUserId:auth.userId,name,slug:organizationId,status:"Active",
+      plan:auth.user.plan || "5-Day Trial",createdAt:now,updatedAt:now,
+      limits:{maxUsers:10,maxSocialAccounts:25,maxMonthlyPosts:1000,maxStorageMb:2048}
+    }},{upsert:true});
+    await db.collection("workspaces").updateOne({organizationId},{$setOnInsert:{
+      organizationId,workspaceId,name:"Default Workspace",createdAt:now
+    }},{upsert:true});
+    await db.collection("organization_memberships").updateOne({organizationId,userId:auth.userId},{$setOnInsert:{
+      organizationId,workspaceId,userId:auth.userId,membershipId:"mem_"+suffix,role:ROLES.ORG_OWNER,status:"Active",createdAt:now
+    }},{upsert:true});
+    return json({success:true,organizationId},201);
+  }
   if (params.action==="invite") {
     const email=String(input.email || "").trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !roles.includes(input.role)) return json({error:"Invalid email or role."},400);

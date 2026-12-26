@@ -6,6 +6,7 @@ import { localDay, localSlot, dateSpan, scheduleSlots } from "@/lib/calendar.mjs
 import { PlatformIcon } from "@/components/ui/SocialIcons";
 import { CalendarSkeleton } from "@/components/ui/Skeletons";
 import { getCsrfToken } from "@/lib/user";
+import { useDialogFocus } from "@/components/ui/useDialogFocus";
 
 const field="rounded-xl border border-[#E9EAF3] bg-white px-3 py-2 text-sm font-medium text-[#17172E] outline-none focus:border-[#1D4ED8]";
 const primary="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors cursor-pointer disabled:opacity-50";
@@ -33,6 +34,7 @@ export default function CalendarPage(){
   const [notice,setNotice]=useState("");
   const [error,setError]=useState("");
   const [drag,setDrag]=useState(null);
+  const dialogRef=useDialogFocus(dialog.length>0,()=>{if(!busy){open([]);setError("");}});
   async function load(){
     setLoading(true);
     try{
@@ -153,7 +155,7 @@ export default function CalendarPage(){
       </div></div>
     </section>}
     {dialog.length>0 && <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/40 p-4">
-      <form role="dialog" aria-modal="true" aria-label="Post schedule" onSubmit={save} className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-auto rounded-2xl bg-white p-5 shadow-xl">
+      <form ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Post schedule" onSubmit={save} className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-auto rounded-2xl bg-white p-5 shadow-xl">
         <div className="flex items-center justify-between"><h2 className="flex items-center gap-2 font-bold"><Clock size={18}/>Post schedule</h2>
           <button type="button" aria-label="Close" disabled={busy} onClick={()=>{open([]);setError("");}}><X size={18}/></button></div>
         {dialog.map((p,i)=><div key={id(p)} className="rounded-xl bg-slate-50 p-3 text-sm">
@@ -166,7 +168,7 @@ export default function CalendarPage(){
           <label className="block text-sm">Start time · {timezone}<input className={field+" mt-1 block w-full"} required type="datetime-local" value={slot} onChange={e=>setSlot(e.target.value)}/></label>
           {dialog.length>1 && <label className="block text-sm">Minutes between posts in the order above<input type="number" min="1" max="10080" required className={field+" block w-full"} value={minutes} onChange={e=>setMinutes(e.target.value)}/></label>}
           <div className="flex flex-wrap items-center gap-3 pt-1">
-            <button disabled={busy} className={primary}>{busy?"Saving…":"Confirm schedule"}</button>
+            <button type="submit" disabled={busy} className={primary}>{busy?"Saving…":"Confirm schedule"}</button>
             {dialog.length===1 && <Link href="/publisher" onClick={()=>{try{localStorage.setItem("edit_post",JSON.stringify(dialog[0]));}catch{}}} className="rounded-xl border border-[#DCE4F0] bg-white hover:bg-[#F7F8FC] px-4 py-2 text-sm font-semibold text-[#17172E]">Open in Composer</Link>}
           </div>
         </>}

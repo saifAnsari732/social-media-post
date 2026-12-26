@@ -118,11 +118,11 @@ export async function POST(req) {
     } else if (backupCode) {
       const resBackup = verifyBackupCode(backupCode, fullUser.totpBackupCodes || []);
       if (resBackup.valid) {
-        ok = true;
-        await db.collection("users").updateOne(
-          { userId: auth.userId },
+        const consumed = await db.collection("users").updateOne(
+          { userId: auth.userId, totpBackupCodes: fullUser.totpBackupCodes },
           { $set: { totpBackupCodes: resBackup.remainingHashes, updatedAt: new Date().toISOString() } }
         );
+        ok = consumed.modifiedCount === 1;
       }
     }
 

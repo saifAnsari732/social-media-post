@@ -8,6 +8,7 @@ import {
   SESSION_COOKIE_NAME,
   SUPER_ADMIN_COOKIE_NAME,
   validateSessionFromCookie,
+  getWorkspaceBillingUser,
   verifyAccessToken
 } from "@/lib/security/session";
 
@@ -44,8 +45,9 @@ export default async function DashboardLayout({ children }) {
           (accessClaims.sid === auth.session.sessionId && accessClaims.sub === auth.userId);
         if (matchesAccess && auth.user?.userId) {
           const path = headers().get("x-postfly-pathname") || "";
-          const accountPage = ["/billing", "/profile", "/settings"].some(p => path === p || path.startsWith(p + "/"));
-          if (!accountPage && !workspaceAccess(auth.user, Date.now(), isPlatformAdminRole(auth.role)).allowed) {
+          const accountPage = ["/billing", "/profile"].some(p => path === p || path.startsWith(p + "/"));
+          const billingUser = await getWorkspaceBillingUser(auth);
+          if (!accountPage && !workspaceAccess(billingUser, Date.now(), isPlatformAdminRole(auth.role)).allowed) {
             redirect("/billing?reason=expired");
           }
           initialUser = {
@@ -58,7 +60,10 @@ export default async function DashboardLayout({ children }) {
             planExpiresAt: auth.user.planExpiresAt || null,
             organizationId: auth.organization?.organizationId || null,
             createdAt: auth.user.createdAt,
-            trialStartDate: auth.user.trialStartDate
+            trialStartDate: auth.user.trialStartDate,
+            workspaceBilling: billingUser ? { plan: billingUser.plan, isPaid: Boolean(billingUser.isPaid),
+              planExpiresAt: billingUser.planExpiresAt || null, trialStartDate: billingUser.trialStartDate,
+              createdAt: billingUser.createdAt } : { plan: "Blocked" }
           };
         }
       }

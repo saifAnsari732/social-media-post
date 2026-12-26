@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { getRules, createRule, isUserTrialExpired } from "@/lib/db";
+import { createRule } from "@/lib/db";
+import { workspaceRules } from "@/lib/security/workspaceRules";
 import { serverCache } from "@/lib/cache";
 import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
@@ -10,7 +11,7 @@ export const revalidate = 0;
 
 export async function GET(req) {
   try {
-    const auth = await requireAuth(req, { permission: PERMISSIONS.READ });
+    const auth = await requireAuth(req, { permission: PERMISSIONS.READ, allowSecondaryWorkspace: true });
     if (auth.error) return auth.error;
 
     const userId = auth.userId;
@@ -25,8 +26,8 @@ export async function GET(req) {
       });
     }
 
-    const rules = await getRules(userId);
-    const scopedRules = rules.filter((r) => !r.organizationId || r.organizationId === auth.organizationId);
+    const { rules, scope } = await workspaceRules(auth);
+    const scopedRules = await rules.find(scope).toArray();
     serverCache.set(cacheKey, scopedRules, 30, [`user:${userId}`, `org:${auth.organizationId}`, "rules"]);
 
     return NextResponse.json({ rules: scopedRules, cached: false }, {
@@ -43,29 +44,29 @@ export async function GET(req) {
 
 export async function POST(req) {
   try {
-    const auth = await requireAuth(req, { permission: PERMISSIONS.CREATE });
+    const auth = await requireAuth(req, { permission: PERMISSIONS.CREATE, allowSecondaryWorkspace: true });
     if (auth.error) return auth.error;
 
-    if (isUserTrialExpired(auth.user)) {
-      return NextResponse.json(
-        { error: "Your 5-Day Free Trial has expired. Automation rules are blocked until you upgrade to a plan.", isExpired: true },
-        { status: 403 }
-      );
-    }
-
     const body = await req.json();
-
+    const allowedStatuses = new Set(["active", "paused", "draft"]);
     const ruleData = {
-      ...body,
+      name: typeof body.name === "string" ? body.name.trim().slice(0, 160) : "Untitled Rule",
+      platform: typeof body.platform === "string" ? body.platform.slice(0, 32) : "instagram",
+      account: typeof body.account === "string" ? body.account.slice(0, 128) : "all",
+      type: typeof body.type === "string" ? body.type.slice(0, 32) : "comment",
+      trigger: body.trigger && typeof body.trigger === "object" ? body.trigger : {},
+      dmReply: body.dmReply && typeof body.dmReply === "object" ? body.dmReply : {},
+      commentReply: body.commentReply && typeof body.commentReply === "object" ? body.commentReply : undefined,
       user: auth.userId,
       userId: auth.userId,
       organizationId: auth.organizationId,
       workspaceId: auth.workspaceId,
-      status: body.status || "active",
+      status: allowedStatuses.has(body.status) ? body.status : "active",
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       stats: { totalTriggered: 0, totalRepliesSent: 0, totalFailed: 0 }
     };
+    if (ruleData.commentReply === undefined) delete ruleData.commentReply;
 
     const newRule = await createRule(ruleData);
 

@@ -10,6 +10,7 @@
 
 # next.js
 /.next/
+/.next-verify/
 /out/
 
 # production
@@ -49,3 +50,8 @@ next-env.d.ts
 # prisma
 /prisma/db.json
 /data/db.json
+
+# local review videos & qa screenshots
+/docs/review-videos/
+/dashboard-after*.png
+/phase13-review*.png

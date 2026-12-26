@@ -9,7 +9,7 @@ const json = (data, status = 200) => NextResponse.json(data, { status, headers:{
 export const dynamic = "force-dynamic";
 
 export async function GET(req) {
-  const auth = await requireAuth(req,{ permission:PERMISSIONS.READ });
+  const auth = await requireAuth(req,{ permission:PERMISSIONS.READ,allowSecondaryWorkspace:true });
   if (auth.error) return auth.error;
   if (!auth.organizationId) return json({ error:"Organization required." },403);
   if (!process.env.DATABASE_URL) return json({ error:"Report storage unavailable." },503);
@@ -40,7 +40,7 @@ export async function GET(req) {
 }
 
 export async function POST(req) {
-  const auth = await requireAuth(req,{ permission:PERMISSIONS.MANAGE_INTEGRATIONS });
+  const auth = await requireAuth(req,{ permission:PERMISSIONS.MANAGE_INTEGRATIONS,allowSecondaryWorkspace:true });
   if (auth.error) return auth.error;
   if (!auth.organizationId) return json({ error:"Organization required." },403);
   if (!process.env.DATABASE_URL) return json({ error:"Brand storage unavailable." },503);
@@ -78,7 +78,7 @@ export async function POST(req) {
 }
 
 export async function PUT(req) {
-  const auth = await requireAuth(req,{ permission:PERMISSIONS.MANAGE_INTEGRATIONS });
+  const auth = await requireAuth(req,{ permission:PERMISSIONS.MANAGE_INTEGRATIONS,allowSecondaryWorkspace:true });
   if (auth.error) return auth.error;
   if (!auth.organizationId) return json({ error:"Organization required." },403);
   if (!process.env.DATABASE_URL) return json({ error:"Brand storage unavailable." },503);

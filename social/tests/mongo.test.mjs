@@ -4,6 +4,26 @@ import { randomUUID } from "node:crypto";
 import { MongoClient } from "mongodb";
 import { createStore, key } from "../../lib/social/store.mjs";
 import { leadEvent, processLeadAutomation } from "../../lib/leadAutomation.mjs";
+import { acquireAISlot } from "../../lib/ai/concurrency.mjs";
+
+test("workspace AI slots enforce concurrency and recover expired leases", {skip:!process.env.SOCIAL_TEST_MONGODB}, async () => {
+  const client = new MongoClient(process.env.SOCIAL_TEST_MONGODB);
+  const db = client.db("postfly_test_slots_" + randomUUID().replaceAll("-", ""));
+  try {
+    await client.connect();
+    const releases = await Promise.all(Array.from({length: 3}, () => acquireAISlot(db, "a")));
+    await assert.rejects(acquireAISlot(db, "a"), /concurrency/);
+    const other = await acquireAISlot(db, "b");
+    await releases[0]();
+    const replacement = await acquireAISlot(db, "a");
+    await db.collection("workspace_ai_slots").updateMany({organizationId:"a"}, {$set:{expiresAt:new Date(0)}});
+    const recovered = await acquireAISlot(db, "a");
+    await Promise.all([...releases, other, replacement, recovered].map(release => release()));
+  } finally {
+    await db.dropDatabase();
+    await client.close();
+  }
+});
 import { claimDuePost,settleDispatch } from "../../lib/scheduledPublishing.mjs";
 
 test("MongoDB workers claim a scheduled post once and reject stale settlements",{skip:!process.env.SOCIAL_TEST_MONGODB},async()=>{
@@ -61,7 +81,7 @@ test("MongoDB lead automation respects workspace scope and processes events once
   try {
     await client.connect();
     const now=new Date(Date.now()-1000);
-    await db.collection("users").insertOne({userId:"u",role:"org_owner",status:"Active"});
+    await db.collection("users").insertOne({userId:"u",role:"org_owner",status:"Active",organizationId:"a",createdAt:now});
     await db.collection("organizations").insertOne({organizationId:"a",status:"Active"});
     await db.collection("organization_memberships").insertOne({organizationId:"a",userId:"u",role:"org_owner",status:"Active"});
     await db.collection("lead_automation_rules").insertOne({organizationId:"a",ownerId:"u",enabled:true,trigger:"created",
@@ -72,6 +92,10 @@ test("MongoDB lead automation respects workspace scope and processes events once
     const lead=await db.collection("crm_leads").findOne({id:"lead"});
     assert.ok(lead.followUpAt instanceof Date);
     assert.equal(lead.activity.length,1);
+    await db.collection("users").updateOne({userId:"u"},{$set:{trialStartDate:new Date(Date.now()-6*86400000)}});
+    await db.collection("crm_leads").insertOne({organizationId:"a",id:"expired",pendingAutomation:[leadEvent("created","New","u")]});
+    assert.equal(await processLeadAutomation(db),1);
+    assert.equal((await db.collection("crm_leads").findOne({id:"expired"})).followUpAt,undefined);
   } finally {
     if (client.topology) await db.dropDatabase();
     await client.close();

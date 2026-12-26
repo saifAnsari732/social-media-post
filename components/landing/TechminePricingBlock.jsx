@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { Check, Info, Star } from "lucide-react";
+import { USD_INR_RATE } from "@/lib/billing/plans";
 
 const PLANS = [
   {
@@ -100,8 +101,8 @@ export default function TechminePricingBlock() {
         : plan.monthlyInr;
 
     if (currency === "USD") {
-      const usd = Math.round(inr / 84);
-      return `$${usd.toLocaleString("en-US")}`;
+      const usd = Math.round(inr / USD_INR_RATE);
+      return `~$${usd.toLocaleString("en-US")}`;
     }
     return `₹${inr.toLocaleString("en-IN")}`;
   };

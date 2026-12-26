@@ -35,6 +35,7 @@ export default function InboxPage() {
   const [sending, setSending] = useState(false);
   const [user, setUser] = useState(null);
   const [connectedChannelsCount, setConnectedChannelsCount] = useState(0);
+  const [teamMembers, setTeamMembers] = useState([]);
   const [syncWarnings, setSyncWarnings] = useState([]);
   const [showDetails, setShowDetails] = useState(true);
 
@@ -82,10 +83,12 @@ export default function InboxPage() {
       const res = await fetch(`/api/conversations${fresh ? "?sync=1" : ""}`, {
         headers: { "x-user-id": uid }
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Failed to load inbox messages");
       const list = data.conversations || [];
       setConversations(list);
       setConnectedChannelsCount(data.connectedChannelsCount || 0);
+      setTeamMembers(Array.isArray(data.teamMembers) ? data.teamMembers : []);
       setSyncWarnings(data.syncWarnings || []);
       if (list.length > 0) {
         setSelectedConv((prev) => {
@@ -164,6 +167,16 @@ export default function InboxPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Send failed");
+      if (data.message) {
+        const confirmedConv = {
+          ...selectedConv,
+          unreadCount: 0,
+          lastMessageAt: data.message.timestamp,
+          messages: [...(selectedConv.messages || []), data.message]
+        };
+        setSelectedConv(confirmedConv);
+        setConversations((prev) => prev.map((c) => (c.externalId === confirmedConv.externalId ? confirmedConv : c)));
+      }
       toast.success("Delivered via Meta API!");
     } catch (err) {
       console.error(err);
@@ -188,7 +201,8 @@ export default function InboxPage() {
         },
         body: JSON.stringify({ externalId: selectedConv.externalId, ...patch })
       });
-      if (!res.ok) throw new Error("Update failed");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Update failed");
 
       const updated = { ...selectedConv, ...patch };
       setSelectedConv(updated);
@@ -197,7 +211,7 @@ export default function InboxPage() {
       );
       if (successToast) toast.success(successToast);
     } catch (err) {
-      toast.error("Failed to update conversation");
+      toast.error(err.message || "Failed to update conversation");
     } finally {
       setSavingMeta(false);
     }
@@ -342,15 +356,15 @@ export default function InboxPage() {
       </div>
 
       {/* Main 3-Column Non-Clipping Inbox Shell */}
-      <div className="h-[calc(100vh-14.5rem)] min-h-[560px] flex w-full min-w-0 bg-white border border-[#E9EAF3] rounded-2xl overflow-hidden shadow-2xs">
+      <div className="h-[calc(100vh-14.5rem)] min-h-[480px] flex w-full min-w-0 bg-white border border-[#E9EAF3] rounded-2xl overflow-hidden shadow-2xs">
         {/* LEFT COLUMN: Conversations List */}
-        <div className="w-64 lg:w-72 xl:w-80 border-r border-[#E9EAF3] flex flex-col bg-[#F7F8FC]/60 shrink-0 min-w-0">
+        <div className={`${selectedConv ? "hidden md:flex" : "flex"} w-full md:w-64 lg:w-72 xl:w-80 border-r border-[#E9EAF3] flex-col bg-[#F7F8FC]/60 shrink-0 min-w-0`}>
           <div className="p-3.5 border-b border-[#E9EAF3] bg-white space-y-2.5">
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-[#98A2B3] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder="Search conversations..."
+                aria-label="Search conversations" placeholder="Search conversations..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-8 pr-3 py-2 bg-[#F7F8FC] border border-[#E9EAF3] rounded-xl text-xs text-[#17172E] focus:outline-none focus:bg-white focus:border-[#1D4ED8] transition-all placeholder:text-[#98A2B3]"
@@ -452,12 +466,13 @@ export default function InboxPage() {
         </div>
 
         {/* CENTER COLUMN: Active Conversation Thread */}
-        <div className="flex-1 min-w-0 flex flex-col bg-white">
+        <div className={`${selectedConv ? "flex" : "hidden md:flex"} flex-1 min-w-0 flex-col bg-white`}>
           {selectedConv ? (
             <>
               {/* Chat Header */}
               <div className="px-4 py-3 border-b border-[#E9EAF3] flex items-center justify-between gap-3 bg-white shrink-0">
                 <div className="flex items-center gap-3 min-w-0">
+                  <button type="button" className="md:hidden rounded-lg border border-slate-300 px-2 py-1 text-sm text-slate-700" onClick={() => setSelectedConv(null)}>Back</button>
                   <div className="relative shrink-0">
                     <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#1D4ED8] to-[#1D4ED8] text-white font-bold text-xs flex items-center justify-center">
                       {getInitials(selectedConv.participant?.name)}
@@ -686,13 +701,24 @@ export default function InboxPage() {
               </label>
               <select
                 value={selectedConv.assignedTo || "Unassigned"}
-                onChange={(e) => updateConvMeta({ assignedTo: e.target.value }, `Assigned to ${e.target.value}`)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  const member = teamMembers.find((m) => m.userId === val);
+                  updateConvMeta({ assignedTo: val }, val === "Unassigned" ? "Conversation unassigned" : `Assigned to ${member?.name || val}`);
+                }}
                 className="w-full px-3 py-2 rounded-xl bg-white border border-[#E9EAF3] text-xs font-medium text-[#17172E] focus:outline-none focus:border-[#1D4ED8]"
               >
-                <option value="Workspace Owner">Workspace Owner</option>
-                <option value="Support Team">Support Team</option>
-                <option value="Sales Team">Sales Team</option>
                 <option value="Unassigned">Unassigned</option>
+                {teamMembers.map((m) => (
+                  <option key={m.userId} value={m.userId}>
+                    {m.name || m.userId}
+                  </option>
+                ))}
+                {selectedConv.assignedTo &&
+                  selectedConv.assignedTo !== "Unassigned" &&
+                  !teamMembers.some((m) => m.userId === selectedConv.assignedTo) && (
+                    <option value={selectedConv.assignedTo}>{selectedConv.assignedTo}</option>
+                  )}
               </select>
             </div>
 

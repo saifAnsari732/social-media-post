@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  ...(process.env.POSTFLY_BUILD_DIR ? { distDir: process.env.POSTFLY_BUILD_DIR } : {}),
   compress: true,
   poweredByHeader: false,
   images: {

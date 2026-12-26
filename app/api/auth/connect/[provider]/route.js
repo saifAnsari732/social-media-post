@@ -2,12 +2,28 @@ import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
 import { createOAuthState } from "@/lib/security/socialIntegration";
+import { version } from "@/lib/social/meta.mjs";
 
 function getPublicOrigin(req) {
+  const configured = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_BASE_URL;
+  const fallback = req.nextUrl.origin;
   const proto = req.headers.get("x-forwarded-proto") || (req.nextUrl.protocol ? req.nextUrl.protocol.replace(":", "") : "https");
-  const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
-  if (host) return `${proto}://${host}`;
-  return req.nextUrl.origin;
+  const fwdHost = req.headers.get("x-forwarded-host") || req.headers.get("host");
+  if (fwdHost) {
+    const candidate = `${proto}://${fwdHost}`;
+    const allowed = new Set(
+      (process.env.CORS_ALLOWED_ORIGINS || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+    );
+    allowed.add(fallback);
+    if (configured) { try { allowed.add(new URL(configured).origin); } catch {} }
+    if (process.env.VERCEL_URL) allowed.add(`https://${process.env.VERCEL_URL}`);
+    if (allowed.has(candidate)) return candidate;
+  }
+  if (configured) { try { return new URL(configured).origin; } catch {} }
+  return fallback;
 }
 
 function resolveRedirectUri(envUri, origin, fallbackPath) {
@@ -35,7 +51,7 @@ export async function GET(req, { params }) {
 async function connect(req,provider,origin) {
 
   // Enforce authenticated session & MANAGE_INTEGRATIONS permission (prevents unauthenticated OAuth account linking)
-  const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_INTEGRATIONS });
+  const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_INTEGRATIONS, allowSecondaryWorkspace: true });
   if (auth.error) {
     return NextResponse.redirect(`${origin}/login?error=${encodeURIComponent("Please sign in before connecting social accounts.")}`);
   }
@@ -65,7 +81,7 @@ async function connect(req,provider,origin) {
   const metaRedirectUri = resolveRedirectUri(process.env.META_REDIRECT_URI, origin, "/api/auth/callback/facebook");
   const threadsRedirectUri = resolveRedirectUri(process.env.THREADS_REDIRECT_URI, origin, "/api/auth/callback/threads");
   const youtubeRedirectUri = resolveRedirectUri(process.env.YOUTUBE_REDIRECT_URI, origin, "/api/auth/callback/youtube");
-  const googleRedirectUri = resolveRedirectUri(process.env.GMB_REDIRECT_URI, origin, "/api/auth/callback/youtube");
+  const googleRedirectUri = resolveRedirectUri(process.env.GMB_REDIRECT_URI, origin, "/api/auth/callback/gmb");
 
   // Minimum required Meta App Review approved scopes in Live Mode
   const fbScopes =
@@ -107,25 +123,25 @@ async function connect(req,provider,origin) {
       if (!metaAppId) {
         return `${origin}/accounts?error=${encodeURIComponent("Meta App ID is not configured.")}`;
       }
-      return `https://www.facebook.com/v20.0/dialog/oauth?client_id=${metaAppId}&redirect_uri=${encodeURIComponent(metaRedirectUri)}&state=${state}&auth_type=rerequest&scope=${encodeURIComponent(fbScopes)}`;
+      return `https://www.facebook.com/${version()}/dialog/oauth?client_id=${metaAppId}&redirect_uri=${encodeURIComponent(metaRedirectUri)}&state=${state}&auth_type=rerequest&scope=${encodeURIComponent(fbScopes)}`;
     },
     meta_ads: () => {
       if (!metaAppId) return `${origin}/ads?error=${encodeURIComponent("Meta App ID is not configured.")}`;
       const scopes = "ads_read,ads_management,leads_retrieval,pages_show_list,pages_read_engagement";
-      return `https://www.facebook.com/v23.0/dialog/oauth?client_id=${metaAppId}&redirect_uri=${encodeURIComponent(metaRedirectUri)}&state=${state}&auth_type=rerequest&scope=${encodeURIComponent(scopes)}`;
+      return `https://www.facebook.com/${version()}/dialog/oauth?client_id=${metaAppId}&redirect_uri=${encodeURIComponent(metaRedirectUri)}&state=${state}&auth_type=rerequest&scope=${encodeURIComponent(scopes)}`;
     },
     instagram: () => {
       if (!metaAppId) {
         return `${origin}/accounts?error=${encodeURIComponent("Meta App ID is not configured.")}`;
       }
-      return `https://www.facebook.com/v20.0/dialog/oauth?client_id=${metaAppId}&redirect_uri=${encodeURIComponent(metaRedirectUri)}&state=${state}&auth_type=rerequest&scope=${encodeURIComponent(igScopes)}`;
+      return `https://www.facebook.com/${version()}/dialog/oauth?client_id=${metaAppId}&redirect_uri=${encodeURIComponent(metaRedirectUri)}&state=${state}&auth_type=rerequest&scope=${encodeURIComponent(igScopes)}`;
     },
     twitter: () => {
       const clientId = process.env.TWITTER_CLIENT_ID || "";
       if (!clientId) {
         return `${origin}/accounts?error=${encodeURIComponent("Twitter/X Client ID is not configured.")}`;
       }
-      const redirectUri = process.env.TWITTER_REDIRECT_URI || `${origin}/api/auth/callback/twitter`;
+      const redirectUri = resolveRedirectUri(process.env.TWITTER_REDIRECT_URI, origin, "/api/auth/callback/twitter");
       return `https://twitter.com/i/oauth2/authorize?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent(
         redirectUri
       )}&scope=${encodeURIComponent(
@@ -142,7 +158,7 @@ async function connect(req,provider,origin) {
       if (!clientId) {
         return `${origin}/accounts?error=${encodeURIComponent("LinkedIn Client ID is not configured.")}`;
       }
-      const redirectUri = process.env.LINKEDIN_REDIRECT_URI || `${origin}/api/auth/callback/linkedin`;
+      const redirectUri = resolveRedirectUri(process.env.LINKEDIN_REDIRECT_URI, origin, "/api/auth/callback/linkedin");
       return `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent(
         redirectUri
       )}&state=${state}&scope=${encodeURIComponent(linkedinScope)}`;
@@ -157,7 +173,7 @@ async function connect(req,provider,origin) {
     },
     pinterest: () => {
       const clientId = process.env.PINTEREST_CLIENT_ID || "";
-      const redirectUri = process.env.PINTEREST_REDIRECT_URI || `${origin}/api/auth/callback/pinterest`;
+      const redirectUri = resolveRedirectUri(process.env.PINTEREST_REDIRECT_URI, origin, "/api/auth/callback/pinterest");
       if (!clientId) {
         return `${origin}/accounts?error=${encodeURIComponent("Pinterest Client ID is not configured.")}`;
       }

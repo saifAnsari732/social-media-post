@@ -1,6 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { businessProfile, localDayAndHour, agentPrompt, runMarketingAgent, makeLead } from "../lib/marketingIntelligence.mjs";
+
+test("approved brand context includes claims, personas and validated reference URLs", () => {
+  const profile = businessProfile({ name: "Brand", approvedClaims: "Recyclable packaging", audiencePersonas: "Retail buyers",
+    defaultCta: "Request a quote", referenceImages: "https://example.com/brand.png\nhttps://example.com/second.png" });
+  assert.equal(profile.referenceImages.split("\n").length, 2);
+  assert.match(agentPrompt("creative", profile, "Draft a caption"), /Recyclable packaging/);
+  assert.throws(() => businessProfile({ name: "Brand", referenceImages: "http://example.com/image.png" }), /HTTPS/);
+});
 import { authorizedBusinessLocations, businessLocations, businessRequest } from "../lib/googleBusiness.mjs";
 
 test("Google Business uses a refreshed token once and preserves access errors",async()=>{

@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { Folder, Upload, Image as ImageIcon, Video, FileText, Trash2, Download, Eye, Plus, LayoutGrid, List, Play, RefreshCw } from "lucide-react";
 import toast from "react-hot-toast";
-import { getCsrfToken, getStoredUser } from "@/lib/user";
 import MediaPreviewModal from "@/components/modals/MediaPreviewModal";
 import { MediaGridSkeleton } from "@/components/ui/Skeletons";
 
@@ -12,7 +11,10 @@ export default function MediaPage() {
   const [viewMode, setViewMode] = useState("Grid");
   const [mediaItems, setMediaItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [nextOffset, setNextOffset] = useState(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [previewMedia, setPreviewMedia] = useState(null);
 
   useEffect(() => {
@@ -22,19 +24,21 @@ export default function MediaPage() {
   async function fetchMedia(forceFresh = true) {
     try {
       setLoading(true);
-      const user = getStoredUser();
-      const url = forceFresh ? `/api/post?t=${Date.now()}` : "/api/post";
-      const res = await fetch(url, {
-        credentials: "include",
-        headers: user?.userId ? { "x-user-id": user.userId } : {}
-      });
+      setLoadError("");
+      const [res, library] = await Promise.all([fetch("/api/post", { cache: "no-store" }), fetch("/api/media", { cache: "no-store" })]);
+      if (!res.ok || !library.ok) throw new Error("Could not load media library.");
       const data = await res.json();
+      const libraryData = await library.json();
+      setNextOffset(libraryData.nextOffset ?? null);
+      const assets = libraryData.items || [];
+      const hidden = new Set(libraryData.hiddenUrls || []);
       const posts = data.posts || [];
 
       // Extract unique media assets from posts
-      const itemsMap = new Map();
+      const itemsMap = new Map(assets.map(a => [a.url, { ...a, id: a._id, type: a.type === "video" ? "Video" : "Image",
+        date: new Date(a.createdAt).toLocaleDateString(), managed: true }]));
       posts.forEach(post => {
-        if (post.mediaUrl) {
+        if (post.mediaUrl && !hidden.has(post.mediaUrl)) {
           const isVid = post.mediaType === "video" || post.mediaUrl.startsWith("data:video") || post.mediaUrl.match(/\.(mp4|mov|webm|avi|m4v)$/i);
           const itemKey = post.mediaUrl;
           if (!itemsMap.has(itemKey)) {
@@ -51,104 +55,64 @@ export default function MediaPage() {
         }
       });
 
-      // Sample fallback items if no posts exist
-      if (itemsMap.size === 0) {
-        itemsMap.set("sample_1", {
-          id: "s1",
-          name: "Creator_Campaign_Hero.jpg",
-          type: "Image",
-          date: "Dec 16, 2026",
-          url: "/images/hero-creator-3d.jpg"
-        });
-        itemsMap.set("sample_2", {
-          id: "s2",
-          name: "Automation_Workflow_Visual.jpg",
-          type: "Image",
-          date: "Dec 16, 2026",
-          url: "/images/automation-workflow-3d.jpg"
-        });
-      }
-
       setMediaItems(Array.from(itemsMap.values()));
     } catch (e) {
-      console.error("Failed to load media items:", e);
+      setLoadError(e.message || "Could not load media library.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function loadMore() {
+    if (nextOffset === null || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const res = await fetch(`/api/media?offset=${nextOffset}`, { cache: "no-store" });
+      if (!res.ok) throw new Error("Could not load more media.");
+      const data = await res.json();
+      const incoming = (data.items || []).map(a => ({ ...a, id: a._id,
+        type: a.type === "video" ? "Video" : "Image", date: new Date(a.createdAt).toLocaleDateString(), managed: true }));
+      setMediaItems(old => {
+        const byUrl = new Map(old.map(item => [item.url, item]));
+        incoming.forEach(item => byUrl.set(item.url, item));
+        return Array.from(byUrl.values());
+      });
+      setNextOffset(data.nextOffset ?? null);
+    } catch (error) {
+      toast.error(error.message || "Could not load more media.");
+    } finally {
+      setLoadingMore(false);
     }
   }
 
   async function handleUploadMedia(e) {
     const file = e.target.files?.[0];
     if (!file) return;
-
+    e.target.value = "";
+    if (file.size > 100 * 1024 * 1024 || !/\.(jpe?g|png|webp|gif|mp4|mov|webm)$/i.test(file.name)) {
+      toast.error("Choose a supported image or video up to 100 MB.");
+      return;
+    }
     setUploading(true);
-    const isVideo = file.type?.startsWith("video/") || Boolean(file.name?.match(/\.(mp4|mov|webm|avi|m4v|mkv|3gp)$/i));
-
     try {
-      // Step 1: Get ImageKit authentication parameters from backend
-      const authRes = await fetch("/api/upload/auth", { credentials: "include" });
-      const authData = await authRes.json();
-
-      if (authRes.status === 503) {
-        toast.error(authData.error || "ImageKit storage credentials are not configured.");
-        return;
-      }
-
-      if (authRes.ok && authData && authData.signature && authData.token && authData.publicKey) {
-        // Step 2: Upload DIRECTLY to ImageKit CDN (Bypasses Vercel 4.5MB limit completely!)
-        const ikFormData = new FormData();
-        ikFormData.append("file", file);
-        ikFormData.append("fileName", (file.name || `media_${Date.now()}`).replace(/[^a-zA-Z0-9_.-]/g, "_"));
-        ikFormData.append("publicKey", authData.publicKey);
-        ikFormData.append("signature", authData.signature);
-        ikFormData.append("expire", String(authData.expire));
-        ikFormData.append("token", authData.token);
-        ikFormData.append("folder", isVideo ? "/social_posts/videos" : "/social_posts/images");
-        ikFormData.append("useUniqueFileName", "true");
-
-        const ikRes = await fetch("https://upload.imagekit.io/api/v1/files/upload", {
-          method: "POST",
-          body: ikFormData
-        });
-        const ikResult = await ikRes.json();
-
-        if (ikResult && ikResult.url) {
-          toast.success(`⚡ Uploaded ${isVideo ? 'video' : 'photo'} directly to ImageKit CDN!`);
-          const newItem = {
-            id: Date.now().toString(),
-            name: ikResult.name || file.name,
-            type: isVideo ? "Video" : "Image",
-            date: "Just Now",
-            url: ikResult.url
-          };
-          setMediaItems(prev => [newItem, ...prev]);
-          return;
-        }
-      }
-
-      // Fallback: If direct upload failed, upload via server route
-      const formData = new FormData();
-      formData.append("file", file);
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        credentials: "include",
-        headers: { "X-CSRF-Token": getCsrfToken() },
-        body: formData
-      });
-      const data = await res.json();
-      if (data.success && data.url) {
-        toast.success(`⚡ Uploaded ${data.mediaType === 'video' ? 'video' : 'photo'} to ImageKit CDN!`);
-        const newItem = {
-          id: Date.now().toString(),
-          name: data.name || file.name,
-          type: data.mediaType === "video" ? "Video" : "Image",
-          date: "Just Now",
-          url: data.url
-        };
-        setMediaItems(prev => [newItem, ...prev]);
-      } else {
-        toast.error(data.error || "Failed to upload file to ImageKit");
-      }
+      const api = async body => {
+        const r = await fetch("/api/media", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error || "Media request failed.");
+        return data;
+      };
+      const auth = await api({ action: "prepare" });
+      const form = new FormData();
+      for (const key of ["publicKey", "signature", "expire", "token", "folder"]) form.append(key, String(auth[key]));
+      form.append("file", file);
+      form.append("fileName", file.name.replace(/[^a-zA-Z0-9_.-]/g, "_"));
+      form.append("useUniqueFileName", "true");
+      const upload = await fetch("https://upload.imagekit.io/api/v1/files/upload", { method: "POST", body: form });
+      const result = await upload.json();
+      if (!upload.ok || !result.fileId) throw new Error("ImageKit upload failed.");
+      await api({ action: "register", uploadId: auth.uploadId, fileId: result.fileId });
+      await fetchMedia();
+      toast.success("Media saved to workspace library.");
     } catch (err) {
       console.error(err);
       toast.error("Upload error: " + (err.message || "Failed to upload media"));
@@ -157,8 +121,18 @@ export default function MediaPage() {
     }
   }
 
+  async function removeAsset(item) {
+    if (!item.managed || !window.confirm("Remove this asset from the library? Existing posts will keep their media.")) return;
+    try {
+      const r = await fetch("/api/media", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fileId: item.fileId }) });
+      if (!r.ok) throw new Error("Could not remove asset.");
+      await fetchMedia();
+      toast.success("Removed from library.");
+    } catch (e) { toast.error(e.message); }
+  }
+
   function handleUseInPost(item) {
-    localStorage.setItem("edit_post", JSON.stringify({
+    sessionStorage.setItem("postflyr_media_handoff", JSON.stringify({
       title: item.postTitle || item.name || "Media Post",
       description: item.postDescription || "",
       mediaUrl: item.url,
@@ -187,12 +161,14 @@ export default function MediaPage() {
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1 bg-white border border-[#E9EAF3] p-1 rounded-xl shadow-2xs text-xs font-bold text-[#667085]">
             <button
+              type="button" aria-label="Grid view" aria-pressed={viewMode === "Grid"}
               onClick={() => setViewMode("Grid")}
               className={`p-1.5 rounded-lg transition-all cursor-pointer ${viewMode === "Grid" ? "bg-[#1D4ED8] text-white" : "hover:bg-[#F7F8FC]"}`}
             >
               <LayoutGrid className="w-4 h-4" />
             </button>
             <button
+              type="button" aria-label="List view" aria-pressed={viewMode === "List"}
               onClick={() => setViewMode("List")}
               className={`p-1.5 rounded-lg transition-all cursor-pointer ${viewMode === "List" ? "bg-[#1D4ED8] text-white" : "hover:bg-[#F7F8FC]"}`}
             >
@@ -200,10 +176,10 @@ export default function MediaPage() {
             </button>
           </div>
 
-          <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1D4ED8] text-white font-semibold text-xs shadow-sm hover:bg-[#4338CA] transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap">
+          <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1D4ED8] text-white font-semibold text-xs shadow-sm hover:bg-[#4338CA] transition-all cursor-pointer focus-within:ring-2 focus-within:ring-blue-400 whitespace-nowrap">
             {uploading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
             <span>{uploading ? "Uploading to ImageKit..." : "Upload Media to ImageKit"}</span>
-            <input type="file" accept="image/*,video/*" className="hidden" onChange={handleUploadMedia} disabled={uploading} />
+            <input type="file" accept="image/*,video/*" className="sr-only" onChange={handleUploadMedia} disabled={uploading} />
           </label>
         </div>
       </div>
@@ -226,7 +202,9 @@ export default function MediaPage() {
       </div>
 
       {/* Media Grid */}
-      {loading ? (
+      {loadError ? <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+        {loadError} <button type="button" className="ml-2 underline" onClick={() => fetchMedia()}>Retry</button>
+      </div> : loading ? (
         <MediaGridSkeleton count={8} />
       ) : filteredItems.length === 0 ? (
         <div className="py-12 text-center text-slate-400 space-y-2 border-2 border-dashed border-slate-200 rounded-2xl bg-white">
@@ -236,7 +214,7 @@ export default function MediaPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {filteredItems.map((item) => (
             <div key={item.id} className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-md transition-all group flex flex-col">
-              <div 
+              <button type="button" aria-label={`Preview ${item.name}`}
                 onClick={() => setPreviewMedia({ url: item.url, type: item.type.toLowerCase(), title: item.name })}
                 className="h-44 bg-slate-900 relative overflow-hidden flex items-center justify-center cursor-pointer"
               >
@@ -255,7 +233,7 @@ export default function MediaPage() {
                 <span className="absolute top-2 right-2 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-950/80 text-white backdrop-blur-xs">
                   {item.type}
                 </span>
-              </div>
+              </button>
 
               <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
                 <div>
@@ -270,11 +248,9 @@ export default function MediaPage() {
                   >
                     Use in Post
                   </button>
-                  <button 
-                    onClick={() => {
-                      setMediaItems(prev => prev.filter(i => i.id !== item.id));
-                      toast.success("Removed from view");
-                    }}
+                  <button type="button" aria-label={`Remove ${item.name} from library`} disabled={!item.managed}
+                    title={item.managed ? "Remove from library" : "Media is attached to an existing post"}
+                    onClick={() => removeAsset(item)}
                     className="text-slate-400 hover:text-rose-600"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -299,11 +275,9 @@ export default function MediaPage() {
               </div>
               <div className="flex items-center gap-3 text-xs font-bold shrink-0">
                 <button onClick={() => handleUseInPost(item)} className="text-blue-700 hover:underline">Use in Post</button>
-                <button 
-                  onClick={() => {
-                    setMediaItems(prev => prev.filter(i => i.id !== item.id));
-                    toast.success("Removed");
-                  }} 
+                <button type="button" aria-label={`Remove ${item.name} from library`} disabled={!item.managed}
+                  title={item.managed ? "Remove from library" : "Media is attached to an existing post"}
+                  onClick={() => removeAsset(item)}
                   className="text-slate-400 hover:text-rose-600"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -313,6 +287,12 @@ export default function MediaPage() {
           ))}
         </div>
       )}
+
+      {nextOffset !== null && !loadError && <div className="flex justify-center">
+        <button type="button" className="pf-button pf-secondary" onClick={loadMore} disabled={loadingMore}>
+          {loadingMore ? "Loading…" : "Load more media"}
+        </button>
+      </div>}
 
       {/* Media Preview Modal */}
       <MediaPreviewModal
