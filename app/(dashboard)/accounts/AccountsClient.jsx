@@ -97,6 +97,7 @@ function AccountsContent({ initialAccounts = [] }) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [errorNotice, setErrorNotice] = useState(null);
+  const [warningNotice, setWarningNotice] = useState(null);
   const [checks, setChecks] = useState({});
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -121,6 +122,8 @@ function AccountsContent({ initialAccounts = [] }) {
 
     const err = searchParams?.get("error");
     const connected = searchParams?.get("connected");
+    const truncated = searchParams?.get("truncated");
+    const skippedNoToken = Number(searchParams?.get("skippedNoToken") || 0);
 
     if (err) {
       const decoded = decodeURIComponent(err);
@@ -133,7 +136,13 @@ function AccountsContent({ initialAccounts = [] }) {
           : connected === "instagram"
           ? "Instagram"
           : connected.charAt(0).toUpperCase() + connected.slice(1);
-      toast.success(`✅ ${platformLabel} connected! Refreshing channels...`, { duration: 4000 });
+      toast.success(`${platformLabel} connected! Refreshing channels...`, { duration: 4000 });
+      if (truncated === "1" || skippedNoToken > 0) {
+        const parts = [];
+        if (truncated === "1") parts.push("Additional Pages exist beyond the single-pass discovery limit.");
+        if (skippedNoToken > 0) parts.push(`${skippedNoToken} discovered Page(s) lacked a Page access token and were skipped — confirm Business Manager Page roles and permissions.`);
+        setWarningNotice(parts.join(" "));
+      }
       // Auto-refresh after brief delay to show newly saved accounts
       setTimeout(() => fetchAccounts(getStoredUser()?.userId), 1200);
     }
@@ -150,9 +159,7 @@ function AccountsContent({ initialAccounts = [] }) {
       const activeUser = getStoredUser();
       const userIdToUse = targetUserId || activeUser.userId;
 
-      const res = await fetch("/api/accounts", {
-        headers: { "x-user-id": userIdToUse }
-      });
+      const res = await fetch("/api/accounts", { cache: "no-store" });
       const data = await res.json();
       if (!res.ok) throw new Error("Could not load connected accounts.");
       if (data.accounts) setAccounts(data.accounts);
@@ -217,7 +224,7 @@ function AccountsContent({ initialAccounts = [] }) {
     try {
       const res = await fetch("/api/accounts", {
         method: "DELETE",
-        headers: { "Content-Type": "application/json", "x-user-id": user?.userId },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id })
       });
       const data = await res.json().catch(() => ({}));
@@ -269,6 +276,18 @@ function AccountsContent({ initialAccounts = [] }) {
           </button>
         </div>
       </div>
+
+      {warningNotice && (
+        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 flex items-start justify-between gap-4 text-amber-950">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+            <div className="text-xs leading-relaxed font-medium">{warningNotice}</div>
+          </div>
+          <button onClick={() => setWarningNotice(null)} className="p-1 rounded-lg text-amber-700 hover:bg-amber-200/50 cursor-pointer" title="Dismiss warning">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {/* Modern High-Contrast Error Alert UI */}
       {errorNotice && (
@@ -507,8 +526,14 @@ function AccountsContent({ initialAccounts = [] }) {
                         const missing = typeof check === "object" && Array.isArray(check?.missingPermissions) ? check.missingPermissions : [];
                         return (
                           <>
-                            <button type="button" className="font-semibold text-blue-700" disabled={status === "checking"}
-                              onClick={() => verifyAccount(acc._id)}>Check connection</button>
+                            <div className="flex items-center gap-3">
+                              <button type="button" className="font-semibold text-blue-700 cursor-pointer" disabled={status === "checking"}
+                                onClick={() => verifyAccount(acc._id)}>Check connection</button>
+                              {["reconnect", "permission", "mismatch"].includes(status || acc.tokenStatus) && (
+                                <button type="button" className="font-semibold text-amber-700 hover:underline cursor-pointer"
+                                  onClick={() => handleDirectConnect(platform.id)}>Reconnect</button>
+                              )}
+                            </div>
                             <p role="status" className="text-slate-600">{
                               detail || ({ checking:"Checking…", reachable:"Provider confirmed access", reconnect:"Reconnect this account",
                                 permission:"Provider denied permission", mismatch:"Provider returned a different destination",

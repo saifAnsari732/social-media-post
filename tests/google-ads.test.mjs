@@ -69,3 +69,32 @@ test("Campaigns start paused and reject invalid budgets; lead forms require HTTP
   assert.equal(leadFormAsset("1234567890", "42", fields).mutateOperations[1].campaignAssetOperation.create.fieldType, "LEAD_FORM");
   assert.throws(() => leadFormAsset("1234567890", "42", {...fields,privacyUrl:"http://example.com"}));
 });
+
+test("Google Ads isolates disabled/inaccessible customers without breaking accessible accounts & classifies developer token / 401 errors", async () => {
+  const customers = await adsCustomers("access", async (url) => {
+    if (url.endsWith("listAccessibleCustomers")) {
+      return Response.json({ resourceNames: ["customers/1111111111", "customers/2222222222"] });
+    }
+    if (url.includes("customers/1111111111")) {
+      return Response.json({ error: { details: [{ errors: [{ errorCode: { authorizationError: "CUSTOMER_NOT_ENABLED" } }] }] } }, { status: 403 });
+    }
+    return Response.json({ results: [{ customer: { id: "2222222222", descriptiveName: "Active Client", manager: false } }] });
+  });
+  assert.equal(customers.length, 1);
+  assert.equal(customers[0].id, "2222222222");
+  assert.equal(customers.inaccessibleCustomers.length, 1);
+  assert.equal(customers.inaccessibleCustomers[0].id, "1111111111");
+
+  await assert.rejects(
+    adsRequest("customers:listAccessibleCustomers", "access", null, null, async () =>
+      Response.json({ error: { details: [{ errors: [{ errorCode: { authorizationError: "DEVELOPER_TOKEN_INVALID" } }] }] } }, { status: 403 })
+    ),
+    (err) => err.code === "developer_token_rejected"
+  );
+  await assert.rejects(
+    adsRequest("customers:listAccessibleCustomers", "expired", null, null, async () =>
+      Response.json({ error: { message: "Unauthorized" } }, { status: 401 })
+    ),
+    (err) => err.code === "reconnect_required"
+  );
+});

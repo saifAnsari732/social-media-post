@@ -1046,7 +1046,7 @@ test("Round 2: Pinterest board health check verifies username & boardId, and GMB
     async () => Response.json({ email: "owner@biz.com" })
   );
   assert.equal(gmbOk.status, "reachable");
-  assert.equal(gmbOk.canPublish, true);
+  assert.equal(gmbOk.canPublish, null); // Identity does not establish location/API eligibility.
 
   // GMB different email -> mismatch
   const gmbWrong = await inspectSocialConnection(

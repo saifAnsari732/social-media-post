@@ -3,6 +3,19 @@ if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required.");
 const client=await clientPromise;
 try {
   const db=client.db("postfly");
+  // Safely deduplicate any pre-existing duplicate (organizationId, platform, providerAccountId) docs before unique index creation
+  const dupGroups = await db.collection("accounts").aggregate([
+    { $match: { organizationId: { $exists: true, $type: "string" }, providerAccountId: { $exists: true, $type: "string" } } },
+    { $sort: { updatedAt: -1, tokenRefreshedAt: -1, connectedAt: -1, _id: -1 } },
+    { $group: { _id: { organizationId: "$organizationId", platform: "$platform", providerAccountId: "$providerAccountId" }, ids: { $push: "$_id" }, count: { $sum: 1 } } },
+    { $match: { count: { $gt: 1 } } }
+  ]).toArray();
+  for (const g of dupGroups) {
+    const staleIds = g.ids.slice(1);
+    if (staleIds.length) {
+      await db.collection("accounts").deleteMany({ _id: { $in: staleIds } });
+    }
+  }
   await Promise.all([
     db.collection("social_cache").createIndex({expiresAt:1},{expireAfterSeconds:0}),
     db.collection("social_accounts").createIndex({tenant:1,platform:1,id:1},{unique:true}),

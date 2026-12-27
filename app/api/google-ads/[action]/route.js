@@ -44,9 +44,14 @@ export async function POST(req,{params}) {
   return handle(req,params.action);
 }
 
+export async function DELETE(req,{params}) {
+  if (params.action !== "disconnect") return json({error:"Not found"},404);
+  return handle(req,params.action);
+}
+
 async function handle(req,action) {
   const linking = ["connect","callback"].includes(action);
-  const writing = req.method === "POST";
+  const writing = req.method === "POST" || req.method === "DELETE";
   try {
     const auth = await requireAuth(req,{ permission:linking || writing ? PERMISSIONS.MANAGE_INTEGRATIONS : PERMISSIONS.READ, allowSecondaryWorkspace:true });
     if (auth.error) return auth.error;
@@ -55,6 +60,7 @@ async function handle(req,action) {
     const federation = googleAdsFederationFor(filter);
     const callback = resolveGoogleAdsCallback(req);
     const { clientId, clientSecret } = googleAdsClient();
+    const developerTokenStatus = process.env.GOOGLE_ADS_DEVELOPER_TOKEN ? "configured" : "cloud_project_mode";
     const adsConfigured = Boolean(
       process.env.DATABASE_URL &&
       (federation || (clientId && clientSecret)) &&
@@ -62,7 +68,23 @@ async function handle(req,action) {
       !(process.env.NODE_ENV === "production" && !process.env.ENCRYPTION_MASTER_KEY && !process.env.TOKEN_ENCRYPTION_KEY)
     );
     if (!adsConfigured) {
-      if (!linking && !writing) return json({ connected: false, configured: false, items: [] }, 200);
+      if (!linking && !writing) {
+        return json({
+          connected: false,
+          configured: false,
+          status: "not_configured",
+          oauthConnected: false,
+          apiAccessAvailable: false,
+          customerAccessible: false,
+          developerTokenStatus,
+          reconnectRequired: false,
+          items: [],
+          inaccessibleCustomers: [],
+          message: !clientId || !clientSecret
+            ? "Google Ads OAuth client is not configured (set GOOGLE_ADS_CLIENT_ID and matching secret in environment variables)."
+            : "Google Ads server configuration is incomplete."
+        }, 200);
+      }
       if (writing) return json({ error: "Connect and configure Google Ads first." }, 409);
       throw new Error("Google Ads server configuration is incomplete.");
     }
@@ -71,6 +93,24 @@ async function handle(req,action) {
     const url = new URL(req.url);
     const db = (await clientPromise).db("postfly");
     const collection = db.collection("google_ads_connections");
+    if (action === "disconnect") {
+      if (federation) return json({ error: "Service account Google Ads connections are managed via server configuration." }, 409);
+      const existing = await collection.findOne(filter);
+      if (existing?.refreshToken) {
+        try {
+          const { decryptSecret } = await import("@/lib/security/crypto");
+          const rawToken = decryptSecret(existing.refreshToken);
+          if (rawToken) {
+            await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(rawToken)}`, {
+              method: "POST",
+              signal: AbortSignal.timeout(8000)
+            }).catch(() => {});
+          }
+        } catch {}
+      }
+      await collection.deleteOne(filter);
+      return json({ success: true, disconnected: true });
+    }
     if (federation && linking) return redirect(origin,"This workspace uses a configured Google Ads service account.");
     if (action === "connect") {
       const state = await createOAuthState({ ...filter,provider:"google_ads" });
@@ -83,6 +123,14 @@ async function handle(req,action) {
       return response;
     }
     if (action === "callback") {
+      const oauthError = url.searchParams.get("error");
+      if (oauthError) {
+        const res = redirect(origin, oauthError === "access_denied"
+          ? "Google Ads authorization was canceled."
+          : `Google Ads authorization failed (${oauthError}).`);
+        res.cookies.set("google_ads_oauth","",{path:"/api/google-ads/callback",maxAge:0});
+        return res;
+      }
       const state = url.searchParams.get("state");
       const code = url.searchParams.get("code");
       if (!code || !state || req.cookies.get("google_ads_oauth")?.value !== state) return redirect(origin,"Google Ads authorization was canceled or expired.");
@@ -91,7 +139,7 @@ async function handle(req,action) {
       const token = await googleAdsToken({grant_type:"authorization_code",code,redirect_uri:callback,code_verifier:verified.codeVerifier});
       if (!token.refresh_token) throw new Error("Google did not grant offline access. Reconnect and allow consent.");
       const accounts = await adsRequest("customers:listAccessibleCustomers",token.access_token);
-      if (!accounts.resourceNames?.length) throw new Error("Google returned no accessible Ads customers.");
+      if (!accounts.resourceNames?.length) throw new Error("Google returned no accessible Ads customers for this Google account.");
       await collection.updateOne({ _id:`${auth.organizationId}:${auth.userId}`,...filter },{
         $set:{refreshToken:encryptSecret(token.refresh_token),connectedAt:new Date()}
       },{upsert:true});
@@ -99,11 +147,72 @@ async function handle(req,action) {
       response.cookies.set("google_ads_oauth","",{path:"/api/google-ads/callback",maxAge:0});
       return response;
     }
-    const connection = await getGoogleAdsConnection(db, filter);
-    if (!connection) return writing ? json({error:"Connect Google Ads first."},409) : json({connected:false,items:[]});
+    let connection;
+    try {
+      connection = await getGoogleAdsConnection(db, filter);
+    } catch (connErr) {
+      if (action === "accounts") {
+        const code = connErr?.code || "api_error";
+        const isReconnect = code === "reconnect_required";
+        const isDevRejected = code === "developer_token_rejected";
+        const isProjDenied = code === "project_not_approved";
+        return json({
+          connected: false,
+          configured: true,
+          status: isReconnect
+            ? "reconnect_required"
+            : isDevRejected
+              ? "developer_token_rejected"
+              : isProjDenied
+                ? "api_access_denied"
+                : "temporarily_unavailable",
+          oauthConnected: !isReconnect,
+          apiAccessAvailable: !isProjDenied && !isDevRejected && !isReconnect,
+          customerAccessible: false,
+          developerTokenStatus: isDevRejected ? "rejected" : developerTokenStatus,
+          reconnectRequired: isReconnect,
+          items: [],
+          inaccessibleCustomers: [],
+          message: connErr?.message || "Google Ads connection check failed."
+        }, 200);
+      }
+      throw connErr;
+    }
+    if (!connection) {
+      return writing
+        ? json({error:"Connect Google Ads first."},409)
+        : json({
+            connected: false,
+            configured: true,
+            status: "not_connected",
+            oauthConnected: false,
+            apiAccessAvailable: false,
+            customerAccessible: false,
+            developerTokenStatus,
+            reconnectRequired: false,
+            items: [],
+            inaccessibleCustomers: []
+          });
+    }
     const { accessToken, customers } = connection;
     if (action === "accounts") {
-      return json({connected:true,mode:federation?"service_account":"oauth",items:customers.map(({id,name,manager}) => ({id,name,manager}))});
+      const clientAccounts = customers.filter(c => !c.manager);
+      return json({
+        connected: true,
+        configured: true,
+        status: clientAccounts.length ? "connected" : "no_customers",
+        mode: federation ? "service_account" : "oauth",
+        oauthConnected: true,
+        apiAccessAvailable: true,
+        customerAccessible: clientAccounts.length > 0,
+        developerTokenStatus,
+        reconnectRequired: false,
+        items: customers.map(({id,name,manager}) => ({id,name,manager})),
+        inaccessibleCustomers: Array.isArray(customers.inaccessibleCustomers) ? customers.inaccessibleCustomers : [],
+        message: clientAccounts.length
+          ? null
+          : "Google Ads OAuth is connected, but no enabled client Ads accounts were returned under this Google login."
+      });
     }
     const input = writing ? await req.json().catch(() => null) : null;
     if (writing && !input) return json({error:"Invalid request body."},400);
