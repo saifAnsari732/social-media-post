@@ -1194,7 +1194,10 @@ try {
   }
   const delEvent = await db.collection("security_events").findOne({ type: "ORGANIZATION_DELETED", organizationId: tdOrgA });
   for (const field of expectedDelFields) {
-    assert.equal(delEvent?.details?.deletedCounts?.[field], 1, `Expected audit log deletedCounts.${field} === 1`);
+    // All token-named fields are redacted by the security logger. The returned
+    // counter is checked above, and the affected rows are checked below.
+    const expected = field === "refreshTokens" ? "[REDACTED]" : 1;
+    assert.equal(delEvent?.details?.deletedCounts?.[field], expected, `Unexpected audit value for ${field}`);
   }
   for (const colName of [
     "content_safety_reports",
