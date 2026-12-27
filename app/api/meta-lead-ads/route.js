@@ -79,7 +79,7 @@ export async function POST(req) {
   } catch { return json({error:"Could not verify Meta campaign, Page or form permissions."},502); }
 }
 export async function GET(req) {
-  const auth=await requireAuth(req,{permission:PERMISSIONS.MANAGE_INTEGRATIONS});
+  const auth=await requireAuth(req,{permission:PERMISSIONS.MANAGE_INTEGRATIONS,allowSecondaryWorkspace:true});
   if (auth.error) return auth.error;
   const db=(await clientPromise).db("postfly");
   const items=await db.collection("meta_lead_ad_creations").find({organizationId:auth.organizationId})

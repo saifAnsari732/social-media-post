@@ -23,6 +23,17 @@ export const dynamic = "force-dynamic";
 const json = (body,status=200)=>NextResponse.json(body,{ status,headers:{"Cache-Control":"no-store"} });
 const redirect = (origin,message)=>NextResponse.redirect(new URL(`/google-ads?message=${encodeURIComponent(message)}`,origin));
 
+function resolveGoogleAdsCallback(req) {
+  if (process.env.GOOGLE_ADS_REDIRECT_URI) return process.env.GOOGLE_ADS_REDIRECT_URI;
+  const configured = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_BASE_URL;
+  if (configured) {
+    try { return `${new URL(configured).origin}/api/google-ads/callback`; } catch {}
+  }
+  const fallback = req?.nextUrl?.origin || "";
+  if (fallback) return `${fallback}/api/google-ads/callback`;
+  return "";
+}
+
 export async function GET(req,{params}) {
   if (!["connect","callback","accounts","campaigns","form-campaigns","gbp-links"].includes(params.action)) return json({error:"Not found"},404);
   return handle(req,params.action);
@@ -42,7 +53,7 @@ async function handle(req,action) {
     if (!auth.organizationId) return json({error:"Workspace required."},403);
     const filter = { organizationId:auth.organizationId,userId:auth.userId };
     const federation = googleAdsFederationFor(filter);
-    const callback = process.env.GOOGLE_ADS_REDIRECT_URI;
+    const callback = resolveGoogleAdsCallback(req);
     const { clientId, clientSecret } = googleAdsClient();
     const adsConfigured = Boolean(
       process.env.DATABASE_URL &&
@@ -239,7 +250,7 @@ async function handle(req,action) {
     return json({connected:true,items:data.results || []});
   } catch (error) {
     const message = error.message?.startsWith("Google") ? error.message : "Google Ads request failed.";
-    const callback = process.env.GOOGLE_ADS_REDIRECT_URI;
+    const callback = resolveGoogleAdsCallback(req);
     if (linking && callback) {
       try { return redirect(new URL(callback).origin,message); } catch {}
     }

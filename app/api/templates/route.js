@@ -7,7 +7,7 @@ import { isTrustedAppOrigin } from "@/lib/security/origin";
 export const dynamic = "force-dynamic";
 const reply = (data, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 const categories = new Set(["Promotion", "Business", "Marketing", "Announcement", "Festival", "Product", "Quotes"]);
-const platforms = new Set(["Instagram", "Facebook", "LinkedIn", "YouTube", "Threads", "X", "Pinterest"]);
+const platforms = new Set(["Instagram", "Facebook", "LinkedIn", "YouTube", "Threads", "X", "Pinterest", "Google Business Profile"]);
 const validId = id => typeof id === "string" && /^[a-zA-Z0-9_-]{1,100}$/.test(id);
 
 async function context(req, permission, write = false) {
