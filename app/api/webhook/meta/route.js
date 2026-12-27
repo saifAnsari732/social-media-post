@@ -3,11 +3,12 @@ import clientPromise from "@/lib/mongodb";
 import { ingestMetaLeadBatch } from "@/lib/metaLeadWebhook.mjs";
 import { verifySignature } from "@/lib/social/meta.mjs";
 import { collection, enqueue } from "@/lib/social/store.mjs";
+import { processFacebookEvent, processInstagramEvent } from "@/lib/social/legacyMetaWebhook";
 
 export const runtime = "nodejs";
 export async function GET(req) {
   const p = new URL(req.url).searchParams;
-  const expected = process.env.SOCIAL_WEBHOOK_VERIFY_TOKEN;
+  const expected = process.env.SOCIAL_WEBHOOK_VERIFY_TOKEN || process.env.META_WEBHOOK_VERIFY_TOKEN;
   const supplied = p.get("hub.verify_token") || "";
   const equal = expected && Buffer.byteLength(expected) === Buffer.byteLength(supplied)
     && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(supplied));
@@ -30,7 +31,13 @@ export async function POST(req) {
       for (const a of rows) await enqueue(a.tenant,"event",{ platform:a.platform,account:a.id,entry },
         `event:${a.tenant}:${a.platform}:${a.id}:${digest}`);
     }
-    if (data.object === "page") await ingestMetaLeadBatch((await clientPromise).db("postfly"), data);
+    // Forward verified events to legacy inbox/comments/automation (deduplicated via webhookLease)
+    if (data.object === "page") {
+      await processFacebookEvent(data);
+      await ingestMetaLeadBatch((await clientPromise).db("postfly"), data);
+    } else if (data.object === "instagram") {
+      await processInstagramEvent(data);
+    }
     return Response.json({ received:true });
   } catch { return new Response("Persistence unavailable",{ status:503 }); }
 }

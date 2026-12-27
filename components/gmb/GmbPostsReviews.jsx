@@ -120,6 +120,15 @@ export function GmbPostsPanel({ locations = [], selectedLocationId }) {
       toast.error("Enter post summary copy first.");
       return;
     }
+    let scheduledIso;
+    if (mode === "schedule") {
+      const parsed = scheduledAt ? new Date(scheduledAt) : null;
+      if (!parsed || Number.isNaN(parsed.getTime()) || parsed.getTime() <= Date.now()) {
+        toast.error("Select a valid future date and time before scheduling.");
+        return;
+      }
+      scheduledIso = parsed.toISOString();
+    }
     setSubmitting(true);
     try {
       const res = await fetch("/api/gmb", {
@@ -130,7 +139,7 @@ export function GmbPostsPanel({ locations = [], selectedLocationId }) {
           mode,
           locationIds: targetLocationIds,
           post: buildPostBody(),
-          scheduledAt: mode === "schedule" ? scheduledAt : undefined,
+          scheduledAt: mode === "schedule" ? scheduledIso : undefined,
           requestId,
           approved: mode === "publish"
         })

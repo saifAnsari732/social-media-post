@@ -15,15 +15,15 @@ export async function GET(req,{params}) {
   if (auth.error) return auth.error;
   const db=(await clientPromise).db("postfly");
   if (params.action==="workspaces") {
-    const memberships=await db.collection("organization_memberships").find({userId:auth.userId,status:"Active"}).toArray();
-    const orgs=await db.collection("organizations").find({organizationId:{$in:memberships.map(m=>m.organizationId)},status:{$ne:"Suspended"}}).toArray();
+    const memberships=await db.collection("organization_memberships").find({userId:auth.userId,status:/^active$/i}).toArray();
+    const orgs=await db.collection("organizations").find({organizationId:{$in:memberships.map(m=>m.organizationId)},status:{$not:/^suspended$/i}}).toArray();
     return json({items:orgs.map(o=>({organizationId:o.organizationId,name:o.name})),current:auth.organizationId});
   }
   if (params.action!=="members") return json({error:"Not found."},404);
   const allowed=await requireAuth(req,{permission:PERMISSIONS.MANAGE_USERS,allowSecondaryWorkspace:true});
   if (allowed.error) return allowed.error;
   const scope={organizationId:auth.organizationId};
-  const members=await db.collection("organization_memberships").find({...scope,status:"Active"}).toArray();
+  const members=await db.collection("organization_memberships").find({...scope,status:/^active$/i}).toArray();
   const users=await db.collection("users").find({userId:{$in:members.map(m=>m.userId)}},{projection:{userId:1,name:1,email:1}}).toArray();
   const invites=await db.collection("workspace_invites").find({...scope,status:"pending",expiresAt:{$gt:new Date()}},{projection:{email:1,role:1,expiresAt:1}}).toArray();
   return json({members:members.map(m=>({...m,user:users.find(u=>u.userId===m.userId)})),invites});
@@ -89,7 +89,7 @@ export async function POST(req,{params}) {
       },{$set:{status:"accepting"}},{returnDocument:"after"});
       if (!invite) return json({error:"Invitation expired or belongs to another account."},404);
       organizationId=invite.organizationId;
-      const org=await db.collection("organizations").findOne({organizationId,status:{$ne:"Suspended"}});
+      const org=await db.collection("organizations").findOne({organizationId,status:{$not:/^suspended$/i}});
       const workspace=await db.collection("workspaces").findOne({organizationId});
       if (!org || !workspace) {
         await db.collection("workspace_invites").updateOne({_id:invite._id},{$set:{status:"invalid"}});

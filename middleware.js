@@ -18,7 +18,7 @@ const ALLOWED_ORIGINS = new Set(
 
 const MAX_JSON_API_BYTES = 2 * 1024 * 1024; // 2 MB for standard JSON API routes
 const UPLOAD_PATH_PREFIXES = ["/api/upload", "/api/post"];
-const CSRF_EXEMPT_PREFIXES = ["/api/webhook/", "/api/razorpay/webhook", "/api/auth/callback/"];
+const CSRF_EXEMPT_PREFIXES = ["/api/webhook/", "/api/razorpay/webhook", "/api/auth/callback/", "/api/google-lead-webhook/"];
 const firebaseDomain = /^[a-z0-9.-]+$/i.test(process.env.FIREBASE_AUTH_DOMAIN || "") ?
   " https://" + process.env.FIREBASE_AUTH_DOMAIN : "";
 

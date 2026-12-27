@@ -4,6 +4,7 @@ import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
 import { encryptSecret, decryptSecret } from "@/lib/security/crypto";
 import { syncMetaLeads, metaLeadSyncMessage } from "@/lib/adLeadSync";
+import { isTrustedAppOrigin } from "@/lib/security/origin";
 
 export const dynamic = "force-dynamic";
 const json = (body, status = 200) => NextResponse.json(body, {
@@ -53,9 +54,7 @@ export async function PATCH(req) {
   const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_INTEGRATIONS, allowSecondaryWorkspace: true });
   if (auth.error) return auth.error;
   if (!auth.organizationId) return json({ error: "Workspace required." }, 403);
-  const origin = req.headers.get("origin");
-  const publicOrigin = process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin;
-  if (!origin || origin !== new URL(publicOrigin).origin) return json({ error: "Invalid request origin." }, 403);
+  if (!isTrustedAppOrigin(req)) return json({ error: "Invalid request origin." }, 403);
   const input = await req.json().catch(() => null);
   if (!input || !["Meta", "Google Ads"].includes(input.source) ||
       typeof input.id !== "string" || !input.id.startsWith(`${auth.organizationId}:`) ||
@@ -80,9 +79,7 @@ export async function POST(req) {
   const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_INTEGRATIONS, allowSecondaryWorkspace: true });
   if (auth.error) return auth.error;
   if (!auth.organizationId) return json({ error: "Workspace required." }, 403);
-  const origin = req.headers.get("origin");
-  const publicOrigin = process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin;
-  if (!origin || origin !== new URL(publicOrigin).origin) return json({ error: "Invalid request origin." }, 403);
+  if (!isTrustedAppOrigin(req)) return json({ error: "Invalid request origin." }, 403);
   try {
     const db = (await clientPromise).db("postfly");
     const imported = await syncMetaLeads(db, auth.organizationId, auth.userId);

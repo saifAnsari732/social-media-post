@@ -145,7 +145,7 @@ async function connect(req,provider,origin) {
       return `https://twitter.com/i/oauth2/authorize?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent(
         redirectUri
       )}&scope=${encodeURIComponent(
-        "tweet.read tweet.write users.read offline.access"
+        "tweet.read tweet.write users.read media.write offline.access"
       )}&state=${state}&code_challenge=${codeChallenge}&code_challenge_method=${codeChallengeMethod}`;
     },
     linkedin: () => {

@@ -4,12 +4,16 @@ import { PERMISSIONS } from "@/lib/security/rbac";
 import { getAccountById } from "@/lib/db";
 import { assertTenantOwnership } from "@/lib/security/tenant";
 import { refreshSocialAccessToken } from "@/lib/security/socialIntegration";
+import { isTrustedAppOrigin } from "@/lib/security/origin";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req) {
   const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_INTEGRATIONS, allowSecondaryWorkspace: true });
   if (auth.error) return auth.error;
+  if (!isTrustedAppOrigin(req)) {
+    return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
+  }
 
   try {
     const { accountId } = await req.json();

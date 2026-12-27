@@ -278,26 +278,26 @@ test("Twitter refreshes token on INIT 401, polls video STATUS after FINALIZE, an
       steps.push("refresh");
       return Response.json({ access_token: "fresh-x-token", refresh_token: "fresh-ref" });
     }
-    if (u.includes("upload.twitter.com")) {
-      const bodyStr = init?.body instanceof URLSearchParams ? init.body.toString() : "";
-      if (bodyStr.includes("command=INIT")) {
+    if (u.includes("api.x.com/2/media/upload")) {
+      if (u.endsWith("/initialize")) {
         steps.push(init.headers.Authorization === "Bearer stale-x" ? "init-401" : "init-ok");
         return init.headers.Authorization === "Bearer stale-x"
           ? new Response("Unauthorized", { status: 401 })
-          : Response.json({ media_id_string: "med_1" });
+          : Response.json({ data: { id: "med_1" } });
       }
-      if (init?.body instanceof FormData) {
+      if (u.endsWith("/med_1/append")) {
+        assert.ok(init?.body instanceof FormData);
         steps.push("append");
         return new Response(null, { status: 204 });
       }
-      if (bodyStr.includes("command=FINALIZE")) {
+      if (u.endsWith("/med_1/finalize")) {
         steps.push("finalize");
-        return Response.json({ media_id_string: "med_1", processing_info: { state: "pending", check_after_secs: 0 } });
+        return Response.json({ data: { id: "med_1", processing_info: { state: "pending", check_after_secs: 0 } } });
       }
       if (u.includes("command=STATUS")) {
         statusChecks++;
         steps.push(`status-${statusChecks}`);
-        return Response.json({ processing_info: { state: "succeeded" } });
+        return Response.json({ data: { processing_info: { state: "succeeded" } } });
       }
     }
     if (u.includes("/2/tweets")) {
@@ -784,22 +784,24 @@ test("Final audit: Twitter throws on explicit media fetch/upload/processing fail
     );
     assert.equal(tweetCalled, false);
 
-    // 5. INIT missing media_id_string
+    // 5. INIT missing media ID
     globalThis.fetch = async (url) => {
       if (String(url).includes("/2/tweets")) tweetCalled = true;
       return Response.json({});
     };
     await assert.rejects(
       postToTwitter({ accessToken: "tok", videoBuffer: Buffer.from("img"), text: "Caption", isVideo: false }),
-      /missing media_id_string/
+      /missing media ID/
     );
     assert.equal(tweetCalled, false);
 
     // 6. APPEND HTTP 500
-    globalThis.fetch = async (url, init) => {
-      if (String(url).includes("/2/tweets")) tweetCalled = true;
-      if (init?.body instanceof FormData) return new Response("Append fail", { status: 500 });
-      return Response.json({ media_id_string: "m_1" });
+    globalThis.fetch = async (url) => {
+      const u = String(url);
+      if (u.includes("/2/tweets")) tweetCalled = true;
+      if (u.endsWith("/append")) return new Response("Append fail", { status: 500 });
+      if (u.endsWith("/initialize")) return Response.json({ data: { id: "m_1" } });
+      return assert.fail("Unexpected " + u);
     };
     await assert.rejects(
       postToTwitter({ accessToken: "tok", videoBuffer: Buffer.from("img"), text: "Caption", isVideo: false }),
@@ -808,13 +810,13 @@ test("Final audit: Twitter throws on explicit media fetch/upload/processing fail
     assert.equal(tweetCalled, false);
 
     // 7. FINALIZE HTTP 500
-    globalThis.fetch = async (url, init) => {
-      if (String(url).includes("/2/tweets")) tweetCalled = true;
-      const bodyStr = init?.body instanceof URLSearchParams ? init.body.toString() : "";
-      if (bodyStr.includes("command=INIT")) return Response.json({ media_id_string: "m_1" });
-      if (init?.body instanceof FormData) return new Response(null, { status: 204 });
-      if (bodyStr.includes("command=FINALIZE")) return new Response("Finalize fail", { status: 500 });
-      return assert.fail("Unexpected " + url);
+    globalThis.fetch = async (url) => {
+      const u = String(url);
+      if (u.includes("/2/tweets")) tweetCalled = true;
+      if (u.endsWith("/initialize")) return Response.json({ data: { id: "m_1" } });
+      if (u.endsWith("/append")) return new Response(null, { status: 204 });
+      if (u.endsWith("/finalize")) return new Response("Finalize fail", { status: 500 });
+      return assert.fail("Unexpected " + u);
     };
     await assert.rejects(
       postToTwitter({ accessToken: "tok", videoBuffer: Buffer.from("img"), text: "Caption", isVideo: false }),
@@ -823,14 +825,14 @@ test("Final audit: Twitter throws on explicit media fetch/upload/processing fail
     assert.equal(tweetCalled, false);
 
     // 8. STATUS HTTP 500 (must not treat empty parsed body as ready)
-    globalThis.fetch = async (url, init) => {
-      if (String(url).includes("/2/tweets")) tweetCalled = true;
-      const bodyStr = init?.body instanceof URLSearchParams ? init.body.toString() : "";
-      if (bodyStr.includes("command=INIT")) return Response.json({ media_id_string: "m_1" });
-      if (init?.body instanceof FormData) return new Response(null, { status: 204 });
-      if (bodyStr.includes("command=FINALIZE")) return Response.json({ media_id_string: "m_1", processing_info: { state: "pending", check_after_secs: 0 } });
-      if (String(url).includes("command=STATUS")) return new Response("Status fail", { status: 500 });
-      return assert.fail("Unexpected " + url);
+    globalThis.fetch = async (url) => {
+      const u = String(url);
+      if (u.includes("/2/tweets")) tweetCalled = true;
+      if (u.endsWith("/initialize")) return Response.json({ data: { id: "m_1" } });
+      if (u.endsWith("/append")) return new Response(null, { status: 204 });
+      if (u.endsWith("/finalize")) return Response.json({ data: { id: "m_1", processing_info: { state: "pending", check_after_secs: 0 } } });
+      if (u.includes("command=STATUS")) return new Response("Status fail", { status: 500 });
+      return assert.fail("Unexpected " + u);
     };
     await assert.rejects(
       postToTwitter({ accessToken: "tok", videoBuffer: Buffer.from("vid"), text: "Caption", isVideo: true }),
@@ -839,14 +841,14 @@ test("Final audit: Twitter throws on explicit media fetch/upload/processing fail
     assert.equal(tweetCalled, false);
 
     // 9. STATUS invalid processing_info (200 with {})
-    globalThis.fetch = async (url, init) => {
-      if (String(url).includes("/2/tweets")) tweetCalled = true;
-      const bodyStr = init?.body instanceof URLSearchParams ? init.body.toString() : "";
-      if (bodyStr.includes("command=INIT")) return Response.json({ media_id_string: "m_1" });
-      if (init?.body instanceof FormData) return new Response(null, { status: 204 });
-      if (bodyStr.includes("command=FINALIZE")) return Response.json({ media_id_string: "m_1", processing_info: { state: "in_progress", check_after_secs: 0 } });
-      if (String(url).includes("command=STATUS")) return Response.json({});
-      return assert.fail("Unexpected " + url);
+    globalThis.fetch = async (url) => {
+      const u = String(url);
+      if (u.includes("/2/tweets")) tweetCalled = true;
+      if (u.endsWith("/initialize")) return Response.json({ data: { id: "m_1" } });
+      if (u.endsWith("/append")) return new Response(null, { status: 204 });
+      if (u.endsWith("/finalize")) return Response.json({ data: { id: "m_1", processing_info: { state: "in_progress", check_after_secs: 0 } } });
+      if (u.includes("command=STATUS")) return Response.json({});
+      return assert.fail("Unexpected " + u);
     };
     await assert.rejects(
       postToTwitter({ accessToken: "tok", videoBuffer: Buffer.from("vid"), text: "Caption", isVideo: true }),
@@ -855,13 +857,13 @@ test("Final audit: Twitter throws on explicit media fetch/upload/processing fail
     assert.equal(tweetCalled, false);
 
     // 10. STATUS terminal failure state
-    globalThis.fetch = async (url, init) => {
-      if (String(url).includes("/2/tweets")) tweetCalled = true;
-      const bodyStr = init?.body instanceof URLSearchParams ? init.body.toString() : "";
-      if (bodyStr.includes("command=INIT")) return Response.json({ media_id_string: "m_1" });
-      if (init?.body instanceof FormData) return new Response(null, { status: 204 });
-      if (bodyStr.includes("command=FINALIZE")) return Response.json({ media_id_string: "m_1", processing_info: { state: "failed", error: { message: "Unsupported codec" } } });
-      return assert.fail("Unexpected " + url);
+    globalThis.fetch = async (url) => {
+      const u = String(url);
+      if (u.includes("/2/tweets")) tweetCalled = true;
+      if (u.endsWith("/initialize")) return Response.json({ data: { id: "m_1" } });
+      if (u.endsWith("/append")) return new Response(null, { status: 204 });
+      if (u.endsWith("/finalize")) return Response.json({ data: { id: "m_1", processing_info: { state: "failed", error: { message: "Unsupported codec" } } } });
+      return assert.fail("Unexpected " + u);
     };
     await assert.rejects(
       postToTwitter({ accessToken: "tok", videoBuffer: Buffer.from("vid"), text: "Caption", isVideo: true }),
@@ -882,5 +884,301 @@ test("Final audit: Twitter throws on explicit media fetch/upload/processing fail
   } finally {
     globalThis.fetch = origFetch;
     globalThis.setTimeout = origTimeout;
+  }
+});
+
+test("Round 2: FB Page health check does NOT query tasks on /{pageId} and succeeds when Graph rejects tasks with #100", async () => {
+  let queriedUrl = "";
+  const res = await inspectSocialConnection(
+    {
+      platform: "facebook",
+      pageId: "998877",
+      accessToken: "page-tok",
+      tasks: ["CREATE_CONTENT", "MANAGE"],
+      grantedScopes: ["pages_show_list", "pages_manage_posts"]
+    },
+    async (url) => {
+      queriedUrl = String(url);
+      if (queriedUrl.includes("tasks")) {
+        return Response.json({ error: { code: 100, message: "(#100) Tried accessing nonexisting field (tasks) on node type (Page)" } }, { status: 400 });
+      }
+      return Response.json({ id: "998877" });
+    }
+  );
+  assert.equal(queriedUrl.includes("tasks"), false, `Health check must never query tasks: ${queriedUrl}`);
+  assert.ok(queriedUrl.includes("fields=id"));
+  assert.equal(res.status, "reachable");
+  assert.equal(res.canPublish, true);
+});
+
+test("Round 2: discoverMetaPages strips tasks on Strategy 2 & Strategy 3 and hydrates Strategy 3 pages missing access_token", async () => {
+  const orig = globalThis.fetch;
+  const seenFields = {};
+  globalThis.fetch = async (url) => {
+    const u = new URL(String(url));
+    const fields = u.searchParams.get("fields") || "";
+    seenFields[u.pathname] = fields;
+    // Simulate Meta Graph strictly rejecting `tasks` on anything other than /me/accounts
+    if (!u.pathname.endsWith("/me/accounts") && /(?:^|,)tasks(?:,|$)/.test(fields)) {
+      return Response.json({ error: { code: 100, message: "(#100) Tried accessing nonexisting field (tasks) on node type (Page)" } }, { status: 400 });
+    }
+    if (u.pathname.endsWith("/me/accounts")) {
+      return Response.json({ data: [{ id: "101", name: "Direct Page", access_token: "tok_101", tasks: ["CREATE_CONTENT"] }] });
+    }
+    if (u.pathname.endsWith("/debug_token")) {
+      return Response.json({ data: { granular_scopes: [{ scope: "pages_manage_posts", target_ids: ["102"] }] } });
+    }
+    if (u.pathname.endsWith("/102")) {
+      return Response.json({ id: "102", name: "Granular Page", access_token: "tok_102" });
+    }
+    if (u.pathname.endsWith("/me/businesses")) {
+      return Response.json({ data: [{ id: "700", name: "Agency Portfolio" }] });
+    }
+    if (u.pathname.endsWith("/700/owned_pages")) {
+      // Meta Business Portfolio owned_pages often omits access_token & IG link
+      return Response.json({ data: [{ id: "303", name: "Portfolio Page" }] });
+    }
+    if (u.pathname.endsWith("/700/client_pages")) {
+      return Response.json({ data: [] });
+    }
+    if (u.pathname.endsWith("/303")) {
+      // Post-Strategy-3 hydration returns page token & linked IG account
+      return Response.json({
+        id: "303",
+        name: "Portfolio Page",
+        access_token: "tok_303_hydrated",
+        instagram_business_account: { id: "ig_303", username: "portfolio_ig" }
+      });
+    }
+    throw new Error("Unexpected URL: " + url);
+  };
+  try {
+    const res = await discoverMetaPages("user_tok", { appId: "1", appSecret: "sec" });
+    assert.ok(seenFields[`/${version()}/me/accounts`].includes("tasks"), "Strategy 1 should keep tasks");
+    assert.equal(seenFields[`/${version()}/102`].includes("tasks"), false, "Strategy 2 must strip tasks");
+    assert.equal(seenFields[`/${version()}/700/owned_pages`].includes("tasks"), false, "Strategy 3 must strip tasks");
+    assert.equal(seenFields[`/${version()}/303`].includes("tasks"), false, "Hydration pass must strip tasks");
+    const p303 = res.pages.find((p) => p.id === "303");
+    assert.ok(p303, "Portfolio Page 303 must be discovered");
+    assert.equal(p303.access_token, "tok_303_hydrated", "Strategy 3 page must be hydrated with access_token");
+    assert.equal(p303.instagram_business_account?.id, "ig_303", "Strategy 3 page must be hydrated with IG account");
+    assert.equal(res.pages.length, 3);
+  } finally {
+    globalThis.fetch = orig;
+  }
+});
+
+test("Round 2: LinkedIn personal falls back to /v2/me on 403 & checks ID match; dual-role org passes canPublish", async () => {
+  // 1. Personal profile: /v2/userinfo returns 403, fallback /v2/me returns matching id
+  const called = [];
+  const personalOk = await inspectSocialConnection(
+    { platform: "linkedin", providerAccountId: "member_42", accessToken: "tok", grantedScopes: ["r_basicprofile", "w_member_social"] },
+    async (url) => {
+      called.push(String(url));
+      if (String(url).includes("/v2/userinfo")) return new Response("Forbidden", { status: 403 });
+      if (String(url).includes("/v2/me")) return Response.json({ id: "member_42" });
+      return assert.fail("Unexpected " + url);
+    }
+  );
+  assert.equal(called.length, 2);
+  assert.equal(personalOk.status, "reachable");
+  assert.equal(personalOk.canPublish, true);
+
+  // 2. Personal profile: /v2/me returns different member ID -> mismatch
+  const personalMismatch = await inspectSocialConnection(
+    { platform: "linkedin", providerAccountId: "member_42", accessToken: "tok" },
+    async (url) => {
+      if (String(url).includes("/v2/userinfo")) return new Response("Forbidden", { status: 403 });
+      return Response.json({ id: "member_other" });
+    }
+  );
+  assert.equal(personalMismatch.status, "mismatch");
+
+  // 3. Company Page: user has ANALYST first + ADMINISTRATOR second (on organizationBrand URN) -> canPublish: true
+  const dualRole = await inspectSocialConnection(
+    { platform: "linkedin", isOrganization: true, orgUrn: "urn:li:organization:555", accessToken: "tok", grantedScopes: ["w_organization_social"] },
+    async () =>
+      Response.json({
+        elements: [
+          { organizationalTarget: "urn:li:organization:555", role: "ANALYST" },
+          { organizationalTarget: "urn:li:organizationBrand:555", role: "ADMINISTRATOR" }
+        ]
+      })
+  );
+  assert.equal(dualRole.status, "reachable");
+  assert.equal(dualRole.canPublish, true);
+});
+
+test("Round 2: Pinterest board health check verifies username & boardId, and GMB verifies email match", async () => {
+  // Pinterest board: matching username + accessible board -> reachable
+  const pinOk = await inspectSocialConnection(
+    { platform: "pinterest", isBoard: true, boardId: "b_99", username: "@brand/Summer", accessToken: "tok", grantedScopes: ["pins:write", "boards:read"] },
+    async (url) => {
+      if (String(url).includes("/v5/user_account")) return Response.json({ username: "brand" });
+      if (String(url).includes("/v5/boards/b_99")) return Response.json({ id: "b_99", name: "Summer" });
+      return assert.fail("Unexpected " + url);
+    }
+  );
+  assert.equal(pinOk.status, "reachable");
+  assert.equal(pinOk.canPublish, true);
+
+  // Pinterest board: deleted/404 board -> mismatch
+  const pinMissingBoard = await inspectSocialConnection(
+    { platform: "pinterest", isBoard: true, boardId: "b_gone", username: "@brand/Old", accessToken: "tok" },
+    async (url) => {
+      if (String(url).includes("/v5/user_account")) return Response.json({ username: "brand" });
+      if (String(url).includes("/v5/boards/b_gone")) return new Response("Not Found", { status: 404 });
+      return assert.fail("Unexpected " + url);
+    }
+  );
+  assert.equal(pinMissingBoard.status, "mismatch");
+
+  // Pinterest username mismatch -> mismatch
+  const pinWrongUser = await inspectSocialConnection(
+    { platform: "pinterest", username: "@brand", accessToken: "tok" },
+    async () => Response.json({ username: "someone_else" })
+  );
+  assert.equal(pinWrongUser.status, "mismatch");
+
+  // GMB matching email -> reachable
+  const gmbOk = await inspectSocialConnection(
+    { platform: "gmb", providerAccountId: "Owner@Biz.com", accessToken: "tok", grantedScopes: ["https://www.googleapis.com/auth/business.manage"] },
+    async () => Response.json({ email: "owner@biz.com" })
+  );
+  assert.equal(gmbOk.status, "reachable");
+  assert.equal(gmbOk.canPublish, true);
+
+  // GMB different email -> mismatch
+  const gmbWrong = await inspectSocialConnection(
+    { platform: "gmb", providerAccountId: "owner@biz.com", accessToken: "tok" },
+    async () => Response.json({ email: "other@biz.com" })
+  );
+  assert.equal(gmbWrong.status, "mismatch");
+});
+
+test("Round 2: 401 auto-refresh retries once on Twitter v2 upload, LinkedIn, Pinterest, and YouTube + MetaOAuthService.start uses rerequest & fallback redirect", async () => {
+  const origFetch = globalThis.fetch;
+  const origEnv = {
+    TWITTER_CLIENT_ID: process.env.TWITTER_CLIENT_ID,
+    TWITTER_CLIENT_SECRET: process.env.TWITTER_CLIENT_SECRET,
+    LINKEDIN_CLIENT_ID: process.env.LINKEDIN_CLIENT_ID,
+    LINKEDIN_CLIENT_SECRET: process.env.LINKEDIN_CLIENT_SECRET,
+    PINTEREST_CLIENT_ID: process.env.PINTEREST_CLIENT_ID,
+    PINTEREST_CLIENT_SECRET: process.env.PINTEREST_CLIENT_SECRET,
+    SOCIAL_META_REDIRECT_URI: process.env.SOCIAL_META_REDIRECT_URI,
+    META_APP_ID: process.env.META_APP_ID,
+    META_APP_SECRET: process.env.META_APP_SECRET
+  };
+  process.env.TWITTER_CLIENT_ID = "tw_cid";
+  process.env.TWITTER_CLIENT_SECRET = "tw_csec";
+  process.env.LINKEDIN_CLIENT_ID = "li_cid";
+  process.env.LINKEDIN_CLIENT_SECRET = "li_csec";
+  process.env.PINTEREST_CLIENT_ID = "pin_cid";
+  process.env.PINTEREST_CLIENT_SECRET = "pin_csec";
+  try {
+    // 1. Twitter v2 GIF upload hits 401 on INIT -> refreshes once -> succeeds with tweet_gif category
+    let twInitCalls = 0;
+    let twRefreshCalls = 0;
+    let initBody = null;
+    globalThis.fetch = async (url, init = {}) => {
+      const u = String(url);
+      const auth = init.headers?.Authorization || "";
+      if (u.includes("/2/oauth2/token")) {
+        twRefreshCalls++;
+        return Response.json({ access_token: "tw_fresh", refresh_token: "tw_ref_2", expires_in: 7200 });
+      }
+      if (u.endsWith("/2/media/upload/initialize")) {
+        twInitCalls++;
+        initBody = JSON.parse(init.body);
+        if (auth === "Bearer tw_stale") return new Response("Unauthorized", { status: 401 });
+        assert.equal(auth, "Bearer tw_fresh");
+        return Response.json({ data: { id: "m_gif_1" } });
+      }
+      if (u.endsWith("/2/media/upload/m_gif_1/append")) return new Response(null, { status: 204 });
+      if (u.endsWith("/2/media/upload/m_gif_1/finalize")) return Response.json({ data: { id: "m_gif_1" } });
+      if (u.endsWith("/2/tweets")) {
+        assert.equal(auth, "Bearer tw_fresh");
+        return Response.json({ data: { id: "tw_ok_1" } });
+      }
+      throw new Error("Unexpected Twitter URL: " + u);
+    };
+    const twRes = await postToTwitter({
+      accessToken: "tw_stale",
+      refreshToken: "tw_ref_1",
+      videoBuffer: Buffer.from("GIF89a"),
+      mimeType: "image/gif",
+      isVideo: false,
+      text: "Hello X"
+    });
+    assert.equal(twRes.id, "tw_ok_1");
+    assert.equal(twInitCalls, 2);
+    assert.equal(twRefreshCalls, 1);
+    assert.equal(initBody.media_category, "tweet_gif");
+
+    // 2. LinkedIn hits 401 on /rest/posts -> refreshes once -> succeeds
+    let liRefreshCalls = 0;
+    globalThis.fetch = async (url, init = {}) => {
+      const u = String(url);
+      const auth = init.headers?.Authorization || "";
+      if (u.includes("linkedin.com/oauth/v2/accessToken")) {
+        liRefreshCalls++;
+        return Response.json({ access_token: "li_fresh", expires_in: 3600 });
+      }
+      if (u.endsWith("/rest/posts")) {
+        if (auth === "Bearer li_stale") return new Response("Unauthorized", { status: 401 });
+        assert.equal(auth, "Bearer li_fresh");
+        return new Response(null, { status: 201, headers: { "x-restli-id": "urn:li:share:99" } });
+      }
+      throw new Error("Unexpected LinkedIn URL: " + u);
+    };
+    const liRes = await postToLinkedIn({
+      accessToken: "li_stale",
+      refreshToken: "li_ref",
+      authorUrn: "urn:li:organization:555",
+      description: "Org post"
+    });
+    assert.equal(liRes.id, "urn:li:share:99");
+    assert.equal(liRefreshCalls, 1);
+
+    // 3. Pinterest hits 401 on /v5/pins -> refreshes once -> succeeds
+    let pinRefreshCalls = 0;
+    globalThis.fetch = async (url, init = {}) => {
+      const u = String(url);
+      const auth = init.headers?.Authorization || "";
+      if (u.includes("api.pinterest.com/v5/oauth/token")) {
+        pinRefreshCalls++;
+        return Response.json({ access_token: "pin_fresh", expires_in: 3600 });
+      }
+      if (u.endsWith("/v5/pins")) {
+        if (auth === "Bearer pin_stale") return new Response("Unauthorized", { status: 401 });
+        assert.equal(auth, "Bearer pin_fresh");
+        return Response.json({ id: "pin_ok_1" });
+      }
+      throw new Error("Unexpected Pinterest URL: " + u);
+    };
+    const pinRes = await postToPinterest({
+      accessToken: "pin_stale",
+      refreshToken: "pin_ref",
+      title: "Pin",
+      description: "Desc",
+      mediaUrl: "https://cdn.example/img.jpg",
+      boardId: "b_1"
+    });
+    assert.equal(pinRes.id, "pin_ok_1");
+    assert.equal(pinRefreshCalls, 1);
+
+    // 4. MetaOAuthService.redirect fallback when SOCIAL_META_REDIRECT_URI is unset
+    const { MetaOAuthService } = await import("../lib/social/services.mjs");
+    delete process.env.SOCIAL_META_REDIRECT_URI;
+    assert.equal(
+      MetaOAuthService.redirect("https://app.example.com"),
+      "https://app.example.com/api/social/oauth/callback"
+    );
+  } finally {
+    globalThis.fetch = origFetch;
+    for (const [k, v] of Object.entries(origEnv)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
   }
 });

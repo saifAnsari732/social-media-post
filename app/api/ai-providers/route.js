@@ -174,10 +174,12 @@ export async function POST(req) {
       }
       if (b.mode === "workspace") {
         if (globalPolicy.byokEnabled === false) return reply({ error: "Customer BYOK is disabled by platform administrator." }, 403);
+        if (!globalPolicy.allowedProviders.includes(p)) return reply({ error: `Provider "${p}" is restricted by platform policy.` }, 403);
         const entryBaseUrl = p === "custom" ? (row.providers?.custom?.baseUrl || null) : null;
         if (!validSelection(p, b.model, entryBaseUrl) || !row.providers?.[p]?.enabled || !row.providers[p].key) {
           return reply({ error: "Enable and save the selected provider first." }, 400);
         }
+        if (globalPolicy.blockedModels.includes(b.model)) return reply({ error: "Selected model is restricted by platform policy." }, 403);
       }
       const update =
         b.mode === "default"

@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
 import { getAdAccounts } from "@/lib/db";
-import { graph, graphList } from "@/lib/social/meta.mjs";
+import { graph, graphList, discoverMetaPages } from "@/lib/social/meta.mjs";
+import { isTrustedAppOrigin } from "@/lib/security/origin";
 
 export const dynamic = "force-dynamic";
 const json = (body, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -11,9 +12,9 @@ async function connectedPages(auth) {
   const accounts = await getAdAccounts(auth.userId, auth.organizationId);
   const pages = new Map();
   for (const token of new Set(accounts.map(account => account.accessToken).filter(Boolean))) {
-    const result = await graphList("me/accounts", token, { fields: "id,name,access_token", limit: 100 });
-    if (result.after) throw new Error("Page list exceeds the supported limit.");
-    for (const page of result.items) {
+    const result = await discoverMetaPages(token, { fields: "id,name,access_token" });
+    if (result.truncated) throw new Error("Page list exceeds the supported limit.");
+    for (const page of result.pages) {
       if (/^\d+$/.test(page.id) && page.access_token) pages.set(page.id, page);
     }
   }
@@ -44,9 +45,7 @@ export async function POST(req) {
   const auth = await requireAuth(req, { permission: PERMISSIONS.MANAGE_INTEGRATIONS, allowSecondaryWorkspace: true });
   if (auth.error) return auth.error;
   if (!auth.organizationId) return json({ error: "Workspace required." }, 403);
-  const origin = req.headers.get("origin");
-  const publicOrigin = process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin;
-  if (!origin || origin !== new URL(publicOrigin).origin) return json({ error: "Invalid request origin." }, 403);
+  if (!isTrustedAppOrigin(req)) return json({ error: "Invalid request origin." }, 403);
   const input = await req.json().catch(() => null);
   let privacy;
   try { privacy = new URL(input?.privacyUrl); } catch {}

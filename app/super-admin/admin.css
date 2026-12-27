@@ -98,6 +98,16 @@
   box-shadow: 0 3px 12px rgba(32, 58, 103, .045);
 }
 .admin-main h2 { letter-spacing: -.035em; }
+.admin-main table { min-width: 760px; border-collapse: collapse; }
+.admin-main th { font-weight: 700; letter-spacing: .04em; }
+.admin-main td { vertical-align: middle; }
+.admin-main tbody tr { transition: background-color .15s ease; }
+.admin-main button { transition: background-color .15s ease, box-shadow .15s ease; }
+.admin-main button:disabled { opacity: .55; cursor: not-allowed; }
+.admin-nav-item { min-height: 44px; }
+@media (prefers-reduced-motion: reduce) {
+  .admin-main tbody tr, .admin-main button { transition: none; }
+}
 .admin-firebase-card {
   padding: 20px;
   background: #fff;

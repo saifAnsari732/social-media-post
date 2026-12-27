@@ -183,6 +183,7 @@ async function executePlatformPublish({
         accessToken: account.accessToken,
         refreshToken: account.refreshToken,
         accountId: account._id,
+        account,
         platform: account.platform,
         providerAccountId: account.providerAccountId,
         name: account.name,
@@ -247,6 +248,9 @@ async function executePlatformPublish({
 
       return await postToLinkedIn({
         accessToken: account.accessToken,
+        refreshToken: account.refreshToken,
+        accountId: account._id,
+        account,
         personUrn: authorUrn,
         authorUrn: authorUrn,
         videoBuffer: buffer,
@@ -268,6 +272,9 @@ async function executePlatformPublish({
     case "pinterest":
       return await postToPinterest({
         accessToken: account.accessToken,
+        refreshToken: account.refreshToken,
+        accountId: account._id,
+        account,
         title,
         description,
         mediaUrl: mediaUrl,
@@ -345,8 +352,8 @@ async function dispatchScheduledPost(req) {
   try {
     const [user,member,organization] = await Promise.all([
       db.collection("users").findOne({ userId }),
-      db.collection("organization_memberships").findOne({ userId,organizationId,status:"Active" }),
-      db.collection("organizations").findOne({ organizationId,status:"Active" })
+      db.collection("organization_memberships").findOne({ userId,organizationId,status:/^active$/i }),
+      db.collection("organizations").findOne({ organizationId,status:/^active$/i })
     ]);
     const auth = { userId,organizationId,user,organization,orgRole:member?.role };
     if (!user || !member || !organization || ["suspended","blocked","deleted"].includes(String(user.status).toLowerCase()) ||

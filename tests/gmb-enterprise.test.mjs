@@ -30,7 +30,7 @@ import {
 } from "../lib/googleBusiness.mjs";
 import { analyzeReviewTopics, isSensitiveReview } from "../lib/gmbSync.mjs";
 import { businessProfileLocationLinkMutation } from "../lib/googleAds.mjs";
-import { buildBusinessConsistencyReport, buildLocationProfileCompleteness } from "../lib/gmb-agent/tools.js";
+import { buildBusinessConsistencyReport, buildLocationProfileCompleteness, GMB_TOOL_REGISTRY } from "../lib/gmb-agent/tools.js";
 
 function mockJsonResponse(status, body, headers = {}) {
   return {
@@ -348,6 +348,14 @@ test("15-16. Post validation, uncertain delivery on 5xx, and strict patch update
   const badOffer = validateLocalPostPayload({ topicType: "OFFER", summary: "20% off" });
   assert.equal(badOffer.valid, false);
 
+  const invertedOffer = validateLocalPostPayload({
+    topicType: "OFFER",
+    summary: "Save 20% on dental checkups.",
+    event: { title: "Inverted Dates", schedule: { startDate: "2027-05-10", endDate: "2027-05-01" } }
+  });
+  assert.equal(invertedOffer.valid, false);
+  assert.ok(invertedOffer.errors.some((e) => /end date/i.test(e)));
+
   const goodOffer = validateLocalPostPayload({
     topicType: "OFFER",
     summary: "Save 20% on dental checkups this month.",
@@ -516,4 +524,23 @@ test("18. Deterministic Local SEO Scorecard accurately scores complete vs incomp
   });
   assert.equal(sparse.overallScore, 0);
   assert.equal(sparse.grade, "Needs Work");
+});
+
+test("19. GMB_TOOL_REGISTRY registers all 11 Growth & Q&A actions", () => {
+  const names = new Set(GMB_TOOL_REGISTRY.map((t) => t.name));
+  for (const action of [
+    "list_questions",
+    "create_question",
+    "upsert_question_answer",
+    "delete_question_answer",
+    "delete_question",
+    "draft_qa_answer",
+    "list_place_action_links",
+    "create_place_action_link",
+    "delete_place_action_link",
+    "bulk_create_posts",
+    "get_local_seo_audit"
+  ]) {
+    assert.ok(names.has(action), `Missing tool registration for ${action}`);
+  }
 });

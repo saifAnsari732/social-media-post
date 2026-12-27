@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 import clientPromise from "@/lib/mongodb";
-import { requireAuth } from "@/lib/security/session";
+import { requireAuth, getWorkspaceBillingUser } from "@/lib/security/session";
+import { workspaceAccess } from "@/lib/billing/accessPolicy.mjs";
 import { hasPermission, PERMISSIONS } from "@/lib/security/rbac";
 import { checkRateLimit } from "@/lib/security/rateLimit";
 import { getAccounts } from "@/lib/db";
@@ -128,12 +129,14 @@ async function processQueuedScan() {
   try {
     const [user,member,organization] = await Promise.all([
       db.collection("users").findOne({ userId }),
-      db.collection("organization_memberships").findOne({ userId,organizationId,status:"Active" }),
-      db.collection("organizations").findOne({ organizationId,status:"Active" })
+      db.collection("organization_memberships").findOne({ userId,organizationId,status:/^active$/i }),
+      db.collection("organizations").findOne({ organizationId,status:/^active$/i })
     ]);
-    const auth = { userId,organizationId,user,orgRole:member?.role };
+    const auth = { userId,organizationId,user,organization,orgRole:member?.role };
     if (!user || !member || !organization || ["suspended","blocked","deleted"].includes(String(user.status).toLowerCase()) ||
       !await hasPermission(auth,PERMISSIONS.CREATE)) return finish({ error:"Workspace scanning access was revoked." });
+    if (!workspaceAccess(await getWorkspaceBillingUser(auth)).allowed)
+      return finish({ error:"Workspace subscription expired. Renew the plan before scanning." });
     const response = await runScan(auth,job.input);
     const result = await response.json();
     if (response.ok && result.fingerprint) return finish({ fingerprint:result.fingerprint });

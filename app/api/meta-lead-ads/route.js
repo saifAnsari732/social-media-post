@@ -3,7 +3,7 @@ import clientPromise from "@/lib/mongodb";
 import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
 import { getAdAccounts } from "@/lib/db";
-import { graph, graphList } from "@/lib/social/meta.mjs";
+import { graph, discoverMetaPages } from "@/lib/social/meta.mjs";
 import { isTrustedAppOrigin } from "@/lib/security/origin";
 export const dynamic="force-dynamic";
 const json=(body,status=200)=>NextResponse.json(body,{status,headers:{"Cache-Control":"no-store"}});
@@ -31,11 +31,11 @@ export async function POST(req) {
   try {
     const [campaign,pages]=await Promise.all([
       graph(input.campaignId,account.accessToken,{params:{fields:"id,account_id,objective,status"}}),
-      graphList("me/accounts",account.accessToken,{fields:"id,access_token",limit:100})
+      discoverMetaPages(account.accessToken,{fields:"id,access_token"})
     ]);
     if (String(campaign.account_id)!==input.accountId.slice(4) || campaign.objective!=="OUTCOME_LEADS" || campaign.status!=="PAUSED")
       return json({error:"Select a paused Leads campaign in this account."},400);
-    const page=pages.items.find(p=>p.id===input.pageId && p.access_token);
+    const page=(pages.pages || []).find(p=>String(p.id)===input.pageId && p.access_token);
     if (!page) return json({error:"Page is not accessible."},403);
     const form=await graph(input.formId,page.access_token,{params:{fields:"id,page"}});
     if (String(form.page?.id)!==input.pageId) return json({error:"Lead form does not belong to this Page."},403);

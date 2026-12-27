@@ -77,10 +77,17 @@ export default function GmbGrowthSuite({
   const [selectedBulkIds, setSelectedBulkIds] = useState([]);
   const [bulkPostType, setBulkPostType] = useState("STANDARD");
   const [bulkTitle, setBulkTitle] = useState("");
+  const [bulkStartDate, setBulkStartDate] = useState("");
+  const [bulkEndDate, setBulkEndDate] = useState("");
   const [bulkSummary, setBulkSummary] = useState("");
   const [bulkCtaType, setBulkCtaType] = useState("LEARN_MORE");
   const [bulkCtaUrl, setBulkCtaUrl] = useState("");
   const [bulkCoupon, setBulkCoupon] = useState("");
+  const [bulkBatchId, setBulkBatchId] = useState(() =>
+    typeof crypto !== "undefined" && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `batch_${Date.now()}_${Math.random().toString(16).slice(2)}`
+  );
   const [bulkResults, setBulkResults] = useState(null);
 
   const loadSeoAudit = useCallback(async () => {
@@ -188,11 +195,24 @@ export default function GmbGrowthSuite({
 
       if (pendingAction.type === "bulk_post") {
         setBulkResults(data);
-        toast.success(`Published to ${data.publishedCount} of ${pendingAction.payload.locationIds.length} location(s).`);
-        if (data.publishedCount > 0) {
+        if (data.failedCount > 0) {
+          toast.error(`Published to ${data.publishedCount} of ${pendingAction.payload.locationIds.length} location(s); ${data.failedCount} failed. You can safely retry failed locations.`);
+        } else {
+          toast.success(`Published to ${data.publishedCount} of ${pendingAction.payload.locationIds.length} location(s).`);
+        }
+        if (data.publishedCount > 0 && !data.failedCount) {
           setBulkSummary("");
           setBulkTitle("");
+          setBulkStartDate("");
+          setBulkEndDate("");
           setBulkCoupon("");
+          setBulkBatchId(
+            typeof crypto !== "undefined" && crypto.randomUUID
+              ? crypto.randomUUID()
+              : `batch_${Date.now()}_${Math.random().toString(16).slice(2)}`
+          );
+          onRefreshWorkspace?.();
+        } else if (data.publishedCount > 0) {
           onRefreshWorkspace?.();
         }
       } else if (pendingAction.type === "faq_create") {
@@ -806,20 +826,41 @@ export default function GmbGrowthSuite({
           </div>
 
           {(bulkPostType === "OFFER" || bulkPostType === "EVENT") && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Offer / Event Title (max 58 chars)</label>
-                <input
-                  type="text"
-                  maxLength={58}
-                  value={bulkTitle}
-                  onChange={(e) => setBulkTitle(e.target.value)}
-                  placeholder="Weekend Local Showcase"
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200"
-                />
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Offer / Event Title * (max 58 chars)</label>
+                  <input
+                    type="text"
+                    maxLength={58}
+                    value={bulkTitle}
+                    onChange={(e) => setBulkTitle(e.target.value)}
+                    placeholder="Weekend Local Showcase"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Start Date *</label>
+                  <input
+                    type="date"
+                    value={bulkStartDate}
+                    onChange={(e) => setBulkStartDate(e.target.value)}
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">End Date</label>
+                  <input
+                    type="date"
+                    min={bulkStartDate || undefined}
+                    value={bulkEndDate}
+                    onChange={(e) => setBulkEndDate(e.target.value)}
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200"
+                  />
+                </div>
               </div>
               {bulkPostType === "OFFER" && (
-                <div>
+                <div className="max-w-sm">
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Optional Coupon Code</label>
                   <input
                     type="text"
@@ -850,7 +891,12 @@ export default function GmbGrowthSuite({
           <div className="flex justify-end">
             <button
               type="button"
-              disabled={!selectedBulkIds.length || bulkSummary.trim().length < 5}
+              disabled={
+                !selectedBulkIds.length ||
+                bulkSummary.trim().length < 5 ||
+                ((bulkPostType === "OFFER" || bulkPostType === "EVENT") &&
+                  (!bulkTitle.trim() || !bulkStartDate || (Boolean(bulkEndDate) && bulkEndDate < bulkStartDate)))
+              }
               onClick={() =>
                 setPendingAction({
                   type: "bulk_post",
@@ -858,12 +904,22 @@ export default function GmbGrowthSuite({
                   description: `Confirm live publication of this ${bulkPostType} post across ${selectedBulkIds.length} selected Google Business location(s). Each location uses an independent idempotency key to prevent duplicates.`,
                   payload: {
                     action: "bulk_create_posts",
+                    batchId: bulkBatchId,
                     locationIds: selectedBulkIds,
                     post: {
                       topicType: bulkPostType,
                       summary: bulkSummary.trim(),
-                      ...(bulkTitle.trim() ? { title: bulkTitle.trim() } : {}),
-                      ...(bulkCoupon.trim() ? { couponCode: bulkCoupon.trim() } : {}),
+                      ...((bulkPostType === "OFFER" || bulkPostType === "EVENT") && bulkTitle.trim() && bulkStartDate
+                        ? {
+                            event: {
+                              title: bulkTitle.trim().slice(0, 58),
+                              schedule: { startDate: bulkStartDate, endDate: bulkEndDate || bulkStartDate }
+                            }
+                          }
+                        : {}),
+                      ...(bulkPostType === "OFFER" && bulkCoupon.trim()
+                        ? { offer: { couponCode: bulkCoupon.trim() } }
+                        : {}),
                       callToAction:
                         bulkCtaType === "CALL"
                           ? { actionType: "CALL" }

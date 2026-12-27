@@ -1,5 +1,5 @@
 import AnalyticsClient from "./AnalyticsClient";
-import { getServerUserId, getSsrAnalytics } from "@/lib/ssr";
+import { getServerSessionContext, getSsrAnalytics } from "@/lib/ssr";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +9,7 @@ export const metadata = {
 };
 
 export default async function AnalyticsPage() {
-  const userId = await getServerUserId();
-  const initialData = await getSsrAnalytics(userId);
+  const ctx = await getServerSessionContext();
+  const initialData = ctx ? await getSsrAnalytics(ctx.userId, ctx.organizationId) : null;
   return <AnalyticsClient initialData={initialData} />;
 }

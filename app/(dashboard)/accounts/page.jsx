@@ -1,5 +1,5 @@
 import AccountsClient from "./AccountsClient";
-import { getServerUserId, getSsrAccounts } from "@/lib/ssr";
+import { getServerSessionContext, getSsrAccounts } from "@/lib/ssr";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +9,7 @@ export const metadata = {
 };
 
 export default async function AccountsPage() {
-  const userId = await getServerUserId();
-  const initialAccounts = await getSsrAccounts(userId);
+  const ctx = await getServerSessionContext();
+  const initialAccounts = ctx ? await getSsrAccounts(ctx.userId, ctx.organizationId) : [];
   return <AccountsClient initialAccounts={initialAccounts} />;
 }

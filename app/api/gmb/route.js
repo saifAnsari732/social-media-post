@@ -39,6 +39,7 @@ import {
   listLocationReviews,
   listLocationVerifications,
   listPlaceActionLinks,
+  normalizeLocationResource,
   patchBusinessLocation,
   patchLocalPost,
   replyToReview,
@@ -74,8 +75,22 @@ import {
   GMB_TOOL_REGISTRY
 } from "@/lib/gmb-agent/tools";
 import { resolveWorkspaceAI } from "@/lib/ai/workspace";
+import { futureDate } from "@/lib/scheduledPublishing.mjs";
+import { bindGmbLocations } from "@/lib/gmbPostTargets.mjs";
+import { approvedMediaUrl } from "@/lib/contentSafety.mjs";
+import { serverCache } from "@/lib/cache";
 
 export const dynamic = "force-dynamic";
+
+function normalizeLocationKey(raw) {
+  const value = String(raw || "").trim();
+  if (!value) return "";
+  try {
+    return normalizeLocationResource(value);
+  } catch {
+    return value;
+  }
+}
 
 const json = (body, status = 200) =>
   NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -157,7 +172,7 @@ export async function GET(req) {
     aiConfig
   ] = await Promise.all([
     getTenantGmbAccounts(db, auth),
-    db.collection("gmb_locations").find({ organizationId }).sort({ verified: -1, title: 1 }).toArray(),
+    db.collection("gmb_locations").find({ organizationId, stale: { $ne: true } }).sort({ verified: -1, title: 1 }).toArray(),
     db.collection("gmb_reviews").find({ organizationId }).sort({ updateTime: -1 }).limit(100).toArray(),
     db.collection("gmb_posts").find({ organizationId }).sort({ createTime: -1 }).limit(50).toArray(),
     db.collection("gmb_performance").find({ organizationId, periodKey: "last_30d" }).toArray(),
@@ -169,8 +184,13 @@ export async function GET(req) {
 
   const countByAccount = new Map();
   for (const l of locations) {
-    const key = String(l.accountDbId || "");
-    countByAccount.set(key, (countByAccount.get(key) || 0) + 1);
+    const ids = new Set([
+      ...(l.accountDbId ? [String(l.accountDbId)] : []),
+      ...(Array.isArray(l.accountDbIds) ? l.accountDbIds.map(String) : [])
+    ]);
+    for (const key of ids) {
+      countByAccount.set(key, (countByAccount.get(key) || 0) + 1);
+    }
   }
   const accounts = rawAccounts.map((a) => sanitizeGmbAccountForClient(a, countByAccount.get(String(a._id)) || 0));
   const reviewSummary = analyzeReviewTopics(reviews);
@@ -263,7 +283,7 @@ export async function POST(req) {
   const requiredPerm = WRITE_ACTION_PERMISSIONS[action];
   if (requiredPerm) {
     if (!isValidOrigin(req)) return json({ error: "Invalid request origin." }, 403);
-    if (!hasPermission(auth.role, requiredPerm, auth.customPermissions)) {
+    if (!await hasPermission(auth, requiredPerm)) {
       return json({ error: `Forbidden: Missing required permission (${requiredPerm}) for action "${action}".` }, 403);
     }
   }
@@ -979,53 +999,92 @@ export async function POST(req) {
           return json({ error: validation.errors[0], errors: validation.errors, warnings: validation.warnings }, 400);
         }
 
-        const locationIds = Array.isArray(params.locationIds) && params.locationIds.length
-          ? [...new Set(params.locationIds.map(String))]
+        const rawLocationIds = Array.isArray(params.locationIds) && params.locationIds.length
+          ? params.locationIds
           : params.locationId
-            ? [String(params.locationId)]
+            ? [params.locationId]
             : [];
+        const locationIds = [...new Set(rawLocationIds.map(normalizeLocationKey).filter(Boolean))];
         if (!locationIds.length) {
           return json({ error: "Select at least one target Google Business location." }, 400);
         }
 
         const mode = String(params.mode || "publish").toLowerCase(); // publish | draft | schedule
         if (mode === "draft" || mode === "schedule") {
+          let dispatchAt = null;
+          const mediaUrl = postPayload.media?.[0]?.sourceUrl || postPayload.mediaUrl || "";
           if (mode === "schedule") {
-            const sched = params.scheduledAt ? new Date(params.scheduledAt) : null;
-            if (!sched || Number.isNaN(sched.getTime()) || sched.getTime() <= Date.now()) {
-              return json({ error: "scheduledAt must be a valid future date/time." }, 400);
+            if (process.env.NODE_ENV === "production" && Buffer.byteLength(process.env.SCHEDULE_DISPATCH_SECRET || "") < 32) {
+              return json({ error: "Scheduled publishing worker is not configured. Save a draft until scheduling is available." }, 503);
+            }
+            dispatchAt = futureDate(params.scheduledAt);
+            if (!dispatchAt) {
+              return json({ error: "scheduledAt must be a valid future ISO date/time with a time zone." }, 400);
+            }
+            if (mediaUrl) {
+              try {
+                approvedMediaUrl(mediaUrl, process.env.IMAGEKIT_URL_ENDPOINT || process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT);
+              } catch {
+                return json({ error: "Scheduled posts require media hosted in the configured ImageKit library." }, 400);
+              }
             }
           }
-          const createdRecords = [];
+          // Resolve and bind all target locations before inserting any records so partial failures never leave orphans.
+          const pendingRecords = [];
           for (const locId of locationIds) {
             const ctx = await resolveAuthorizedGmbLocation(db, auth, locId, { requireWrite: true });
-            const record = {
+            const baseGmbOptions = {
+              locationId: ctx.locationId,
+              locationTitle: ctx.locationDoc.title,
+              topicType: validation.body.topicType,
+              languageCode: validation.body.languageCode,
+              summary: validation.body.summary,
+              callToAction: validation.body.callToAction || null,
+              event: validation.body.event || null,
+              offer: validation.body.offer || null
+            };
+            let boundGmbOptions;
+            try {
+              boundGmbOptions = await bindGmbLocations(
+                db,
+                organizationId,
+                [ctx.accountDoc],
+                [String(ctx.accountDoc._id)],
+                baseGmbOptions
+              );
+            } catch (bindErr) {
+              return json({ error: bindErr?.message || "Check the selected Google Business location and posting access." }, 409);
+            }
+            const nowIso = new Date().toISOString();
+            pendingRecords.push({
               id: `gmb_sched_${crypto.randomUUID()}`,
               userId: auth.userId,
               organizationId,
               title: postPayload.event?.title || postPayload.title || `${ctx.locationDoc.title} Update`,
               description: postPayload.summary || "",
-              mediaUrl: postPayload.media?.[0]?.sourceUrl || postPayload.mediaUrl || "",
-              mediaType: postPayload.media?.[0]?.mediaFormat === "VIDEO" ? "video" : "image",
+              mediaUrl: mediaUrl || null,
+              mediaType: mediaUrl ? (postPayload.media?.[0]?.mediaFormat === "VIDEO" ? "video" : "image") : null,
               accountIds: [String(ctx.accountDoc._id)],
-              gmbOptions: {
-                locationId: ctx.locationId,
-                locationTitle: ctx.locationDoc.title,
-                topicType: validation.body.topicType,
-                languageCode: validation.body.languageCode,
-                summary: validation.body.summary,
-                callToAction: validation.body.callToAction || null,
-                event: validation.body.event || null,
-                offer: validation.body.offer || null
-              },
+              gmbOptions: boundGmbOptions,
               status: mode === "schedule" ? "Scheduled" : "Draft",
-              scheduledAt: mode === "schedule" ? new Date(params.scheduledAt).toISOString() : null,
-              createdAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString()
-            };
+              ...(dispatchAt
+                ? { scheduledAt: dispatchAt.toISOString(), scheduledDispatchAt: dispatchAt, scheduledBy: auth.userId }
+                : { scheduledAt: null, scheduledDispatchAt: null, scheduledBy: null }),
+              createdAt: nowIso,
+              updatedAt: nowIso
+            });
+          }
+          const createdRecords = [];
+          for (const record of pendingRecords) {
             await db.collection("posts").insertOne(record);
             createdRecords.push(record);
           }
+          try {
+            serverCache.delete(`posts:${organizationId}:${auth.userId}`);
+            serverCache.delete(`posts:${auth.userId}`);
+            serverCache.revalidateTag("posts");
+            serverCache.revalidateTag(`user:${auth.userId}`);
+          } catch {}
           return json({ success: true, mode, records: createdRecords, warnings: validation.warnings }, 201);
         }
 
@@ -1531,7 +1590,7 @@ export async function POST(req) {
 
       // ── 10. GOOGLE Q&A MANAGEMENT (mybusinessqanda.googleapis.com/v1) ─────
       case "list_questions": {
-        const { location, account } = await resolveAuthorizedGmbLocation(db, auth, params.locationId);
+        const { locationDoc: location, accountDoc: account } = await resolveAuthorizedGmbLocation(db, auth, params.locationId);
         try {
           const { result } = await authorizedBusinessCall(account, refreshFn, (token) =>
             listLocationQuestions(token, location.locationId, {
@@ -1581,7 +1640,7 @@ export async function POST(req) {
         if (params.approved !== true) {
           return json({ error: "Explicit owner approval (approved: true) is required to publish a public FAQ question." }, 400);
         }
-        const { location, account } = await resolveAuthorizedGmbLocation(db, auth, params.locationId);
+        const { locationDoc: location, accountDoc: account } = await resolveAuthorizedGmbLocation(db, auth, params.locationId, { requireWrite: true });
         const { result: created } = await authorizedBusinessCall(account, refreshFn, (token) =>
           createLocationQuestion(token, location.locationId, params.text)
         );
@@ -1607,7 +1666,7 @@ export async function POST(req) {
         if (params.approved !== true) {
           return json({ error: "Explicit owner approval (approved: true) is required before posting a public Q&A answer." }, 400);
         }
-        const { location, account } = await resolveAuthorizedGmbLocation(db, auth, params.locationId);
+        const { locationDoc: location, accountDoc: account } = await resolveAuthorizedGmbLocation(db, auth, params.locationId, { requireWrite: true });
         const { result } = await authorizedBusinessCall(account, refreshFn, (token) =>
           upsertQuestionAnswer(token, location.locationId, params.questionName || params.questionId, params.answerText)
         );
@@ -1626,7 +1685,7 @@ export async function POST(req) {
         if (params.approved !== true) {
           return json({ error: "Explicit approval (approved: true) is required to delete an owner answer." }, 400);
         }
-        const { location, account } = await resolveAuthorizedGmbLocation(db, auth, params.locationId);
+        const { locationDoc: location, accountDoc: account } = await resolveAuthorizedGmbLocation(db, auth, params.locationId, { requireWrite: true });
         await authorizedBusinessCall(account, refreshFn, (token) =>
           deleteQuestionAnswer(token, location.locationId, params.questionName || params.questionId)
         );
@@ -1644,7 +1703,7 @@ export async function POST(req) {
         if (params.approved !== true) {
           return json({ error: "Explicit approval (approved: true) is required to delete a question." }, 400);
         }
-        const { location, account } = await resolveAuthorizedGmbLocation(db, auth, params.locationId);
+        const { locationDoc: location, accountDoc: account } = await resolveAuthorizedGmbLocation(db, auth, params.locationId, { requireWrite: true });
         await authorizedBusinessCall(account, refreshFn, (token) =>
           deleteLocationQuestion(token, location.locationId, params.questionName || params.questionId)
         );
@@ -1659,7 +1718,7 @@ export async function POST(req) {
       }
 
       case "draft_qa_answer": {
-        const { location } = await resolveAuthorizedGmbLocation(db, auth, params.locationId);
+        const { locationDoc: location } = await resolveAuthorizedGmbLocation(db, auth, params.locationId);
         const questionText = String(params.questionText || "").trim();
         if (!questionText) return json({ error: "questionText is required to draft an AI answer." }, 400);
         const result = await runGmbAssistant({
@@ -1680,7 +1739,7 @@ export async function POST(req) {
 
       // ── 11. PLACE ACTION LINKS (Booking / Appointment / Order / Shop) ─────
       case "list_place_action_links": {
-        const { location, account } = await resolveAuthorizedGmbLocation(db, auth, params.locationId);
+        const { locationDoc: location, accountDoc: account } = await resolveAuthorizedGmbLocation(db, auth, params.locationId);
         try {
           const { result } = await authorizedBusinessCall(account, refreshFn, (token) =>
             listPlaceActionLinks(token, location.locationId, {
@@ -1729,7 +1788,7 @@ export async function POST(req) {
         if (params.approved !== true) {
           return json({ error: "Explicit owner approval (approved: true) is required to add a public booking/action link." }, 400);
         }
-        const { location, account } = await resolveAuthorizedGmbLocation(db, auth, params.locationId);
+        const { locationDoc: location, accountDoc: account } = await resolveAuthorizedGmbLocation(db, auth, params.locationId, { requireWrite: true });
         const { result } = await authorizedBusinessCall(account, refreshFn, (token) =>
           createPlaceActionLink(token, location.locationId, {
             placeActionType: params.placeActionType,
@@ -1752,7 +1811,7 @@ export async function POST(req) {
         if (params.approved !== true) {
           return json({ error: "Explicit approval (approved: true) is required to remove a booking/action link." }, 400);
         }
-        const { location, account } = await resolveAuthorizedGmbLocation(db, auth, params.locationId);
+        const { locationDoc: location, accountDoc: account } = await resolveAuthorizedGmbLocation(db, auth, params.locationId, { requireWrite: true });
         await authorizedBusinessCall(account, refreshFn, (token) =>
           deletePlaceActionLink(token, location.locationId, params.linkName || params.linkId)
         );
@@ -1772,7 +1831,7 @@ export async function POST(req) {
           return json({ error: "Explicit approval (approved: true) is required before publishing across multiple locations." }, 400);
         }
         const locationIds = Array.isArray(params.locationIds)
-          ? Array.from(new Set(params.locationIds.map((x) => String(x || "").trim()).filter(Boolean)))
+          ? Array.from(new Set(params.locationIds.map(normalizeLocationKey).filter(Boolean)))
           : [];
         if (!locationIds.length) {
           return json({ error: "Select at least one authorized location for multi-location publishing." }, 400);
@@ -1781,26 +1840,60 @@ export async function POST(req) {
           return json({ error: "Multi-location publishing supports up to 25 locations per batch." }, 400);
         }
 
-        const validation = validateLocalPostPayload(params.post || {});
+        const postPayload = params.post || {};
+        const validation = validateLocalPostPayload(postPayload);
         if (!validation.valid) {
           return json({ error: validation.errors[0], errors: validation.errors }, 400);
         }
 
-        const batchId = String(params.batchId || crypto.randomUUID());
+        const batchId = String(params.batchId || crypto.randomUUID()).trim() || crypto.randomUUID();
+        const safeBatchKey = batchId.length <= 48
+          ? batchId
+          : crypto.createHash("sha256").update(batchId).digest("hex").slice(0, 32);
         const results = [];
         for (const locId of locationIds) {
-          const idemKey = `bulk_post:${batchId}:${locId}`;
-          const claim = await claimIdempotencyKey(db, organizationId, idemKey, { action: "bulk_create_posts", locId });
-          if (claim.duplicate) {
-            results.push({ locationId: locId, status: "duplicate_skipped", result: claim.existing?.result || null });
+          const idemKey = `bulk_post:${safeBatchKey}:${locId}`;
+          const claim = await claimIdempotencyKey(db, {
+            organizationId,
+            scope: "bulk_create_posts",
+            key: idemKey
+          });
+          if (!claim.claimed) {
+            if (claim.duplicate) {
+              results.push({ locationId: locId, status: "duplicate_skipped", result: claim.existing?.result || null });
+            } else {
+              results.push({
+                locationId: locId,
+                status: claim.uncertain ? "uncertain" : "in_progress",
+                error: "A publish attempt for this batch and location is already in progress or unconfirmed."
+              });
+            }
             continue;
           }
           try {
-            const { location, account } = await resolveAuthorizedGmbLocation(db, auth, locId);
+            const { locationDoc: location, accountDoc: account } = await resolveAuthorizedGmbLocation(db, auth, locId, { requireWrite: true });
             const { result: published } = await authorizedBusinessCall(account, refreshFn, (token) =>
-              createLocalPost(token, location.accountId, location.locationId, validation.sanitized)
+              createLocalPost(token, location.accountId, location.locationId, validation.body)
             );
-            const postId = String(published?.name || "").split("/").pop();
+            const created = published?.post;
+            if (!created?.name) {
+              await finishIdempotencyKey(db, {
+                organizationId,
+                scope: "bulk_create_posts",
+                key: idemKey,
+                status: "uncertain",
+                error: "Google did not confirm post resource name."
+              });
+              results.push({
+                locationId: location.locationId,
+                locationTitle: location.title,
+                status: "uncertain",
+                error: "Google did not confirm post resource name."
+              });
+              continue;
+            }
+            const postId = String(created.name).split("/").pop();
+            const nowIso = new Date().toISOString();
             await db.collection("gmb_posts").updateOne(
               { organizationId, locationId: location.locationId, postId },
               {
@@ -1811,21 +1904,38 @@ export async function POST(req) {
                   locationId: location.locationId,
                   locationTitle: location.title,
                   postId,
-                  name: published.name,
-                  topicType: published.topicType || validation.sanitized.topicType,
-                  summary: published.summary || validation.sanitized.summary,
-                  state: published.state || "LIVE",
-                  callToAction: published.callToAction || null,
-                  createTime: published.createTime || new Date().toISOString(),
-                  syncedAt: new Date().toISOString()
-                }
+                  name: created.name,
+                  topicType: created.topicType || validation.body.topicType,
+                  summary: created.summary || validation.body.summary,
+                  languageCode: created.languageCode || validation.body.languageCode,
+                  state: created.state || "LIVE",
+                  callToAction: created.callToAction || validation.body.callToAction || null,
+                  event: created.event || validation.body.event || null,
+                  offer: created.offer || validation.body.offer || null,
+                  media: created.media || [],
+                  searchUrl: created.searchUrl || null,
+                  createTime: created.createTime || nowIso,
+                  updateTime: created.updateTime || nowIso,
+                  syncedAt: nowIso
+                },
+                $setOnInsert: { firstSeenAt: nowIso }
               },
               { upsert: true }
             );
-            await finishIdempotencyKey(db, organizationId, idemKey, { status: "published", postId, name: published.name });
-            results.push({ locationId: location.locationId, locationTitle: location.title, status: "published", postId });
+            const itemResult = { status: "published", postId, name: created.name };
+            await finishIdempotencyKey(db, {
+              organizationId,
+              scope: "bulk_create_posts",
+              key: idemKey,
+              status: "completed",
+              result: itemResult
+            });
+            results.push({ locationId: location.locationId, locationTitle: location.title, status: "published", postId, name: created.name });
           } catch (err) {
-            await finishIdempotencyKey(db, organizationId, idemKey, {
+            await finishIdempotencyKey(db, {
+              organizationId,
+              scope: "bulk_create_posts",
+              key: idemKey,
               status: err?.uncertainDelivery ? "uncertain" : "failed",
               error: err.message
             });
@@ -1839,26 +1949,30 @@ export async function POST(req) {
         }
 
         const publishedCount = results.filter((r) => r.status === "published").length;
+        const skippedCount = results.filter((r) => r.status === "duplicate_skipped").length;
+        const failedCount = results.filter((r) => r.status === "failed" || r.status === "uncertain" || r.status === "in_progress").length;
         await recordGmbAuditLog(db, {
           organizationId,
           userId: auth.userId,
           action: "bulk_create_posts",
-          status: publishedCount === locationIds.length ? "success" : publishedCount > 0 ? "partial" : "failed",
-          after: { batchId, requested: locationIds.length, publishedCount }
+          status: failedCount === 0 ? "success" : publishedCount > 0 ? "partial" : "failed",
+          after: { batchId, requested: locationIds.length, publishedCount, skippedCount, failedCount }
         });
 
         return json({
-          success: publishedCount > 0,
+          success: publishedCount > 0 || (skippedCount > 0 && failedCount === 0),
+          deduplicated: publishedCount === 0 && skippedCount > 0 && failedCount === 0,
           batchId,
           publishedCount,
-          failedCount: results.filter((r) => r.status === "failed" || r.status === "uncertain").length,
+          skippedCount,
+          failedCount,
           results
         });
       }
 
       // ── 13. DETERMINISTIC LOCAL SEO SCORECARD ─────────────────────────────
       case "get_local_seo_audit": {
-        const { location } = await resolveAuthorizedGmbLocation(db, auth, params.locationId);
+        const { locationDoc: location } = await resolveAuthorizedGmbLocation(db, auth, params.locationId);
         const [reviews, posts, qaCache, linksCache] = await Promise.all([
           db.collection("gmb_reviews").find({ organizationId, locationId: location.locationId }).toArray(),
           db.collection("gmb_posts").find({ organizationId, locationId: location.locationId }).toArray(),

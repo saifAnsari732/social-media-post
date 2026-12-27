@@ -3,25 +3,13 @@ import clientPromise from "@/lib/mongodb";
 import { requireAuth, revokeAllUserSessions } from "@/lib/security/session";
 import { assertCanAssignRole, PERMISSIONS, recordPermissionChange } from "@/lib/security/rbac";
 import { logSecurityEvent } from "@/lib/security/rateLimit";
+import { sanitizeUser } from "@/lib/security/userSanitizer.mjs";
 
 export const dynamic = "force-dynamic";
 
 async function getDb() {
   const client = await clientPromise;
   return client.db("postfly");
-}
-
-function sanitizeUser(u) {
-  if (!u) return null;
-  const {
-    passwordHash,
-    totpSecretEncrypted,
-    totpBackupCodes,
-    totpPendingSecretEncrypted,
-    totpPendingBackupCodes,
-    ...safe
-  } = u;
-  return safe;
 }
 
 export async function GET(req) {

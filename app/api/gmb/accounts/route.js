@@ -3,6 +3,7 @@ import clientPromise from "@/lib/mongodb";
 import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
 import { revokeProviderToken, auditSocialConnection } from "@/lib/security/socialIntegration";
+import { decryptSecret, isEncryptedValue } from "@/lib/security/crypto";
 import { GBP_OAUTH_SCOPE, GBP_OFFICIAL_SETUP_URL, GBP_OFFICIAL_MANAGE_URL } from "@/lib/googleBusiness.mjs";
 import {
   getTenantGmbAccounts,
@@ -61,14 +62,19 @@ export async function GET(req) {
   const refreshedAccounts = liveRefresh ? await getTenantGmbAccounts(db, auth) : connected;
   const storedLocations = await db
     .collection("gmb_locations")
-    .find({ organizationId })
+    .find({ organizationId, stale: { $ne: true } })
     .sort({ verified: -1, title: 1 })
     .toArray();
 
   const countByAccountDbId = new Map();
   for (const loc of storedLocations) {
-    const key = String(loc.accountDbId || "");
-    countByAccountDbId.set(key, (countByAccountDbId.get(key) || 0) + 1);
+    const ids = new Set([
+      ...(loc.accountDbId ? [String(loc.accountDbId)] : []),
+      ...(Array.isArray(loc.accountDbIds) ? loc.accountDbIds.map(String) : [])
+    ]);
+    for (const key of ids) {
+      countByAccountDbId.set(key, (countByAccountDbId.get(key) || 0) + 1);
+    }
   }
 
   const accounts = refreshedAccounts.map((acc) => {
@@ -97,6 +103,7 @@ export async function GET(req) {
     accountName: loc.accountName || loc.accountId,
     accountRole: loc.accountRole || null,
     accountDbId: loc.accountDbId,
+    accountDbIds: Array.isArray(loc.accountDbIds) ? loc.accountDbIds : (loc.accountDbId ? [String(loc.accountDbId)] : []),
     googleEmail: loc.googleEmail || "",
     title: loc.title || "Untitled Business",
     storeCode: loc.storeCode || "",
@@ -180,9 +187,23 @@ export async function DELETE(req) {
     platform: { $in: ["gmb", "youtube", "google"] },
     $or: [{ organizationId }, { userId: auth.userId, organizationId: { $exists: false } }]
   }).toArray();
-  const hasSharedToken = siblings.some(
-    (s) => String(s._id) !== String(target._id) && s.refreshToken && s.refreshToken === target.refreshToken
-  );
+  let targetRefresh = "";
+  try {
+    targetRefresh = target.refreshToken
+      ? (isEncryptedValue(target.refreshToken) ? decryptSecret(target.refreshToken) : String(target.refreshToken))
+      : "";
+  } catch {
+    targetRefresh = "";
+  }
+  const hasSharedToken = Boolean(targetRefresh) && siblings.some((s) => {
+    if (String(s._id) === String(target._id) || !s.refreshToken) return false;
+    try {
+      const sibRefresh = decryptSecret(s.refreshToken);
+      return Boolean(sibRefresh) && sibRefresh === targetRefresh;
+    } catch {
+      return false;
+    }
+  });
 
   let revokeResult = { revokedAtProvider: false, reason: "Skipped by request" };
   if (revokeAtGoogle) {

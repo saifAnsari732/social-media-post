@@ -18,7 +18,11 @@ test("subscription preserves existing fields and ingestion respects connected wo
     const pages = await metaConnectedLeadPages([{ accountId: "act_1", accessToken: "user-token" }],
       async () => ({ items: [{ id: "123", name: "Page", access_token: "page-token" }] }));
     let link, lead, sentFields, crm;
+    let orgStatus = "Active";
     const db = { collection(name) {
+      if (name === "organizations") return {
+        findOne: async (filter) => (filter.organizationId === "org_1" && filter.status instanceof RegExp && filter.status.test(orgStatus)) ? { _id: "org_1" } : null
+      };
       if (name === "meta_lead_page_links") return {
         updateOne: async (key, update) => { link = { ...link, ...key, ...update.$set }; },
         findOne: async () => link,
@@ -54,6 +58,8 @@ test("subscription preserves existing fields and ingestion respects connected wo
     assert.equal(calls, 2, "Duplicate delivery should use the stored lead");
     assert.ok(lead.payload);
     assert.equal(crm.id, "Meta:org_1:456");
+    orgStatus = "Suspended";
+    assert.equal(await ingestMetaLeadEvent(db, { pageId: "123", leadId: "999" }, request), 0, "Suspended organization must be skipped");
   } finally {
     if (previous === undefined) delete process.env.ENCRYPTION_MASTER_KEY;
     else process.env.ENCRYPTION_MASTER_KEY = previous;

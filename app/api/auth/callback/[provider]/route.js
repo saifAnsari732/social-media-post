@@ -6,7 +6,7 @@ import clientPromise from "@/lib/mongodb";
 import { serverCache } from "@/lib/cache";
 import { consumeOAuthState, auditSocialConnection } from "@/lib/security/socialIntegration";
 import { graphList, discoverMetaPages, version } from "@/lib/social/meta.mjs";
-import { businessLocations, GBP_OAUTH_SCOPE } from "@/lib/googleBusiness.mjs";
+import { businessLocations, deriveLocationStatus, GBP_OAUTH_SCOPE } from "@/lib/googleBusiness.mjs";
 import { enqueueGmbSyncJob, recordGmbAuditLog } from "@/lib/gmbSync.mjs";
 
 function getPublicOrigin(req) {
@@ -227,18 +227,38 @@ async function exchangeToken(provider, code, req, codeVerifier = null) {
 }
 
 // ─── Fetch ALL Facebook pages via shared multi-strategy discovery ───────────
-async function fetchAllMetaPages(userAccessToken) {
+async function fetchAllMetaPages(userAccessToken, { includeInstagram = false } = {}) {
+  const BASE_PAGE_FIELDS = "id,name,fan_count,access_token,category,picture,tasks";
   const IG_FIELDS =
     "instagram_business_account{id,username,name,profile_picture_url,followers_count,biography,website}";
-  const PAGE_FIELDS = `id,name,fan_count,access_token,category,picture,tasks,${IG_FIELDS}`;
-  const result = await discoverMetaPages(userAccessToken, { fields: PAGE_FIELDS });
+  const requestedFields = includeInstagram ? `${BASE_PAGE_FIELDS},${IG_FIELDS}` : BASE_PAGE_FIELDS;
+  let result = await discoverMetaPages(userAccessToken, { fields: requestedFields });
+  const hasPermError =
+    (result.errorCodes || []).some((code) => code === 10 || code === 200) ||
+    (result.warnings || []).some((w) => /\(#(?:10|200)\)|permission|instagram_business_account/i.test(w));
+  if (includeInstagram && hasPermError && (result.pages.length === 0 || (result.strategyCounts?.accounts || 0) === 0)) {
+    console.warn("[Meta] Discovery hit permission error with IG fields (#10/#200); retrying without IG fields.");
+    const retry = await discoverMetaPages(userAccessToken, { fields: BASE_PAGE_FIELDS });
+    const merged = new Map();
+    for (const p of retry.pages || []) merged.set(String(p.id), p);
+    for (const p of result.pages || []) {
+      const id = String(p.id);
+      const prev = merged.get(id);
+      merged.set(id, prev ? { ...prev, ...p, access_token: p.access_token || prev.access_token } : p);
+    }
+    result = {
+      ...retry,
+      pages: Array.from(merged.values()),
+      truncated: Boolean(result.truncated || retry.truncated)
+    };
+  }
   console.log("[Meta] Multi-strategy discovery summary:", JSON.stringify({
     totalUnique: result.pages.length,
     truncated: result.truncated,
     strategyCounts: result.strategyCounts,
     warningCount: result.warnings.length
   }));
-  return result.pages;
+  return result;
 }
 
 // ─── Fetch ALL LinkedIn Organization / Company Pages (paginated ACLs) ──────
@@ -254,7 +274,8 @@ async function fetchAllLinkedInOrganizations(accessToken, personalSub = null) {
         headers: {
           Authorization: `Bearer ${accessToken}`,
           "X-Restli-Protocol-Version": "2.0.0"
-        }
+        },
+        signal: AbortSignal.timeout(10000)
       });
       if (!res.ok) break;
       const data = await res.json().catch(() => ({}));
@@ -282,94 +303,99 @@ async function fetchAllLinkedInOrganizations(accessToken, personalSub = null) {
     }
 
     if (elements.length === 0) {
-      elements = await fetchPagedAcls("https://api.linkedin.com/v2/organizationalEntityAcls?q=roleAssignee");
-    }
-
-    if (elements.length === 0) {
       try {
-        elements = await fetchPagedAcls("https://api.linkedin.com/v2/organizationAcls?q=roleAssignee");
+        elements = await fetchPagedAcls("https://api.linkedin.com/v2/organizationAcls?q=roleAssignee&state=APPROVED");
       } catch (e) {
         console.error("[LinkedIn] Modern organizationAcls error:", e?.message);
       }
     }
 
-    if (elements && elements.length > 0) {
-      const orgUrnSet = new Set();
-      for (const el of elements) {
-        const target = el.organizationalTarget || el.organization || "";
-        if (target) orgUrnSet.add(target);
+    const approvedElements = (elements || []).filter((el) => !el?.state || el.state === "APPROVED");
+
+    if (approvedElements.length > 0) {
+      const orgRolesMap = new Map();
+      for (const el of approvedElements) {
+        const target = String(el.organizationalTarget || el.organization || "");
+        if (!target) continue;
+        const match = target.match(/urn:li:(?:organization|organizationBrand):([0-9]+)/);
+        const orgId = match ? match[1] : target.replace(/[^0-9]/g, "");
+        if (!orgId) continue;
+        if (!orgRolesMap.has(orgId)) orgRolesMap.set(orgId, new Set());
+        if (el.role) orgRolesMap.get(orgId).add(String(el.role));
       }
 
-      console.log(`[LinkedIn] Found ${orgUrnSet.size} organization targets:`, Array.from(orgUrnSet));
+      const orgIds = Array.from(orgRolesMap.keys());
+      console.log(`[LinkedIn] Found ${orgIds.length} approved organization targets:`, orgIds);
 
-      for (const targetUrn of orgUrnSet) {
-        const match = targetUrn.match(/urn:li:(?:organization|organizationBrand):([0-9]+)/);
-        const orgId = match ? match[1] : targetUrn.replace(/[^0-9]/g, "");
+      const ORG_CONCURRENCY = 5;
+      for (let i = 0; i < orgIds.length; i += ORG_CONCURRENCY) {
+        const batch = orgIds.slice(i, i + ORG_CONCURRENCY);
+        const batchResults = await Promise.all(
+          batch.map(async (orgId) => {
+            const roles = Array.from(orgRolesMap.get(orgId) || []);
+            try {
+              let orgRes = await fetch(
+                `https://api.linkedin.com/v2/organizations/${orgId}?projection=(id,name,localizedName,vanityName,logoV2(original~:playableStreams))`,
+                {
+                  headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                    "X-Restli-Protocol-Version": "2.0.0"
+                  },
+                  signal: AbortSignal.timeout(10000)
+                }
+              );
+              let orgData = await orgRes.json().catch(() => ({}));
 
-        if (!orgId) continue;
-
-        try {
-          // Fetch organization details (Name, Vanity Name, Logo)
-          let orgRes = await fetch(
-            `https://api.linkedin.com/v2/organizations/${orgId}?projection=(id,name,localizedName,vanityName,logoV2(original~:playableStreams))`,
-            {
-              headers: {
-                Authorization: `Bearer ${accessToken}`,
-                "X-Restli-Protocol-Version": "2.0.0"
+              if (!orgRes.ok || orgData.error || !orgData.id) {
+                console.log(`[LinkedIn] Trying basic organization endpoint for Org ${orgId}...`);
+                orgRes = await fetch(`https://api.linkedin.com/v2/organizations/${orgId}`, {
+                  headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                    "X-Restli-Protocol-Version": "2.0.0"
+                  },
+                  signal: AbortSignal.timeout(10000)
+                });
+                orgData = await orgRes.json().catch(() => ({}));
               }
+
+              const orgName =
+                orgData.localizedName ||
+                orgData.name?.localized?.en_US ||
+                (orgData.name && typeof orgData.name === "string" ? orgData.name : null) ||
+                orgData.vanityName ||
+                `LinkedIn Company Page (${orgId})`;
+
+              const vanity = orgData.vanityName || null;
+              let logoUrl = null;
+              try {
+                const streams = orgData.logoV2?.["original~"]?.elements;
+                if (streams && streams.length > 0) {
+                  logoUrl = streams[0].identifiers?.[0]?.identifier || null;
+                }
+              } catch {}
+
+              return {
+                id: orgId,
+                urn: `urn:li:organization:${orgId}`,
+                name: orgName,
+                vanityName: vanity,
+                avatar: logoUrl,
+                roles
+              };
+            } catch (orgErr) {
+              console.error(`[LinkedIn] Error fetching Org ${orgId}:`, orgErr);
+              return {
+                id: orgId,
+                urn: `urn:li:organization:${orgId}`,
+                name: `LinkedIn Page (${orgId})`,
+                vanityName: null,
+                avatar: null,
+                roles
+              };
             }
-          );
-          let orgData = await orgRes.json();
-
-          if (orgData.error || !orgData.id) {
-            console.log(`[LinkedIn] Trying basic organization endpoint for Org ${orgId}...`);
-            orgRes = await fetch(`https://api.linkedin.com/v2/organizations/${orgId}`, {
-              headers: {
-                Authorization: `Bearer ${accessToken}`,
-                "X-Restli-Protocol-Version": "2.0.0"
-              }
-            });
-            orgData = await orgRes.json();
-          }
-
-          console.log(`[LinkedIn] Org ${orgId} details:`, JSON.stringify(orgData));
-
-          let orgName =
-            orgData.localizedName ||
-            orgData.name?.localized?.en_US ||
-            (orgData.name && typeof orgData.name === "string" ? orgData.name : null) ||
-            orgData.vanityName ||
-            `LinkedIn Company Page (${orgId})`;
-
-          let vanity = orgData.vanityName || null;
-          let logoUrl = null;
-
-          try {
-            const streams = orgData.logoV2?.["original~"]?.elements;
-            if (streams && streams.length > 0) {
-              logoUrl = streams[0].identifiers?.[0]?.identifier || null;
-            }
-          } catch (e) {
-            // Logo parsing fallback
-          }
-
-          organizations.push({
-            id: orgId,
-            urn: `urn:li:organization:${orgId}`,
-            name: orgName,
-            vanityName: vanity,
-            avatar: logoUrl
-          });
-        } catch (orgErr) {
-          console.error(`[LinkedIn] Error fetching Org ${orgId}:`, orgErr);
-          organizations.push({
-            id: orgId,
-            urn: `urn:li:organization:${orgId}`,
-            name: `LinkedIn Page (${orgId})`,
-            vanityName: null,
-            avatar: null
-          });
-        }
+          })
+        );
+        organizations.push(...batchResults);
       }
     }
   } catch (err) {
@@ -575,6 +601,77 @@ export async function GET(req, { params }) {
           providerAccountId: accountEmail,
           ...(organizationId ? { organizationId } : { userId })
         });
+        if (savedGmb?._id && locations.length > 0) {
+          const tenantOrgId = organizationId || userId;
+          const accountDbIdStr = String(savedGmb._id);
+          for (const loc of locations) {
+            if (!loc?.locationId) continue;
+            const addr = loc.raw?.storefrontAddress || {};
+            const formattedAddress = [
+              ...(addr.addressLines || []),
+              addr.locality,
+              addr.administrativeArea,
+              addr.postalCode,
+              addr.regionCode
+            ].filter(Boolean).join(", ");
+            const derivedStatus = deriveLocationStatus(loc.raw, null, []);
+            const existingLoc = await db.collection("gmb_locations").findOne(
+              { organizationId: tenantOrgId, locationId: loc.locationId },
+              { projection: { accountDbId: 1 } }
+            ).catch(() => null);
+            const preservedIds = Array.from(new Set([
+              accountDbIdStr,
+              ...(existingLoc?.accountDbId ? [String(existingLoc.accountDbId)] : [])
+            ]));
+            await db.collection("gmb_locations").updateOne(
+              { organizationId: tenantOrgId, locationId: loc.locationId },
+              {
+                $set: {
+                  organizationId: tenantOrgId,
+                  userId,
+                  accountDbId: accountDbIdStr,
+                  googleEmail: accountEmail,
+                  accountId: loc.accountId,
+                  accountName: loc.accountName,
+                  accountRole: loc.accountRole,
+                  accountType: loc.accountType,
+                  locationId: loc.locationId,
+                  title: loc.title || loc.raw?.title || "Untitled Business",
+                  storeCode: loc.raw?.storeCode || "",
+                  primaryCategory: loc.raw?.categories?.primaryCategory?.displayName || "",
+                  primaryCategoryId: loc.raw?.categories?.primaryCategory?.name || "",
+                  additionalCategories: (loc.raw?.categories?.additionalCategories || []).map((c) => ({
+                    name: c.name || "",
+                    displayName: c.displayName || ""
+                  })),
+                  description: loc.raw?.profile?.description || "",
+                  primaryPhone: loc.raw?.phoneNumbers?.primaryPhone || "",
+                  websiteUri: loc.raw?.websiteUri || "",
+                  formattedAddress,
+                  storefrontAddress: loc.raw?.storefrontAddress || null,
+                  serviceArea: loc.raw?.serviceArea || null,
+                  regularHours: loc.raw?.regularHours || null,
+                  specialHours: loc.raw?.specialHours || null,
+                  openInfo: loc.raw?.openInfo || null,
+                  metadata: loc.raw?.metadata || null,
+                  serviceItems: loc.raw?.serviceItems || [],
+                  labels: loc.raw?.labels || [],
+                  status: derivedStatus.code,
+                  statusLabel: derivedStatus.label,
+                  verified: derivedStatus.verified,
+                  statusRecovery: derivedStatus.recovery || null,
+                  stale: false,
+                  staleAt: null,
+                  lastSyncedAt: nowIso,
+                  updatedAt: nowIso
+                },
+                $addToSet: { accountDbIds: { $each: preservedIds } },
+                $setOnInsert: { createdAt: nowIso }
+              },
+              { upsert: true }
+            ).catch((locErr) => console.warn("[GMB] Immediate location upsert warning:", locErr?.message));
+          }
+        }
         if (savedGmb?._id && accounts.length > 0) {
           await enqueueGmbSyncJob(db, {
             organizationId: organizationId || userId,
@@ -608,6 +705,8 @@ export async function GET(req, { params }) {
     }
 
     // ── YouTube (discover ALL accessible channels, paginated) ───────────────
+    let metaTruncated = false;
+    let metaSkippedNoTokenCount = 0;
     if (provider === "youtube" && tokenData.access_token) {
       const channels = [];
       let pageToken = "";
@@ -661,13 +760,16 @@ export async function GET(req, { params }) {
       tokenData.access_token
     ) {
       try {
-        // Fetch ALL pages using multi-strategy approach + granted permissions
-        const [pages, grantedScopes] = await Promise.all([
-          fetchAllMetaPages(tokenData.access_token),
-          graphList("me/permissions", tokenData.access_token)
-            .then((r) => r.items.filter((x) => x.status === "granted").map((x) => x.permission))
-            .catch(() => null)
-        ]);
+        // Fetch granted permissions FIRST so FB-only connects without instagram_basic never request IG fields
+        const grantedScopes = await graphList("me/permissions", tokenData.access_token)
+          .then((r) => r.items.filter((x) => x.status === "granted").map((x) => x.permission))
+          .catch(() => null);
+        const includeInstagram = Array.isArray(grantedScopes)
+          ? grantedScopes.includes("instagram_basic")
+          : originalProvider === "instagram";
+        const discovery = await fetchAllMetaPages(tokenData.access_token, { includeInstagram });
+        const pages = discovery.pages || [];
+        metaTruncated = Boolean(discovery.truncated);
 
         if (originalProvider === "instagram" && !pages.some(page=>page.access_token && page.instagram_business_account)) {
           throw new Error("No eligible Instagram Professional account was returned.");
@@ -675,12 +777,12 @@ export async function GET(req, { params }) {
         const upsertPromises = [];
         const savedFBPages = [];
         const savedIGAccounts = [];
-        const savedThreadsAccounts = [];
 
         if (pages.length > 0) {
           for (const page of pages) {
             // ── Save Facebook Page ──
             if (!page.access_token) {
+              metaSkippedNoTokenCount++;
               console.warn(`[Meta] Page "${page.name}" has no page access_token, skipping FB save`);
             } else {
               const fanCount = page.fan_count || 0;
@@ -711,7 +813,7 @@ export async function GET(req, { params }) {
               savedFBPages.push(page.name);
             }
 
-            // ── Save Instagram Business Account & Threads Account (if linked to this page) ──
+            // ── Save Instagram Business Account (if linked to this page) ──
             if (page.instagram_business_account && page.access_token) {
               const igAcc = page.instagram_business_account;
               const igFollowers = igAcc.followers_count || 0;
@@ -757,14 +859,16 @@ export async function GET(req, { params }) {
 
           if (upsertPromises.length > 0) {
             await Promise.all(upsertPromises);
+          } else if (originalProvider === "instagram") {
+            throw new Error(
+              `Your Facebook Pages were found but none have a linked Instagram Professional/Business account. ` +
+                `Please link your Instagram account in Meta Business Suite first.`
+            );
           } else {
-            // Pages exist but none had page tokens (unusual)
-            if (originalProvider === "instagram") {
-              throw new Error(
-                `Your Facebook Pages were found but none have a linked Instagram Professional/Business account. ` +
-                  `Please link your Instagram account in Meta Business Suite first.`
-              );
-            }
+            throw new Error(
+              `Facebook returned ${pages.length} Page(s), but none included a Page access token. ` +
+                `Verify you have Full Control or Content tasks on the Page in Meta Business Suite and reconnect.`
+            );
           }
 
         } else {
@@ -1057,13 +1161,14 @@ export async function GET(req, { params }) {
             accessToken: tokenData.access_token,
             ...(tokenData.refresh_token ? { refreshToken: tokenData.refresh_token } : {}),
             ...(linkedinScopes?.length ? { grantedScopes: linkedinScopes } : {}),
+            ...(Array.isArray(org.roles) && org.roles.length ? { linkedinRoles: org.roles } : {}),
             tokenExpiresAt,
             name: org.name,
             username: org.vanityName ? `linkedin.com/company/${org.vanityName}` : org.name,
             avatar: org.avatar || null,
             accountType: "Company Page",
             connectedAt: new Date().toISOString(),
-            raw: { orgId: org.id, isOrganization: true }
+            raw: { orgId: org.id, isOrganization: true, roles: org.roles || [] }
           };
           upsertPromises.push(upsertAccount(orgAccount));
           savedAccounts.push(`Company Page: ${org.name} (${org.id})`);
@@ -1095,9 +1200,11 @@ export async function GET(req, { params }) {
     } catch (e) {}
 
     // Use originalProvider in success redirect so the UI shows the right platform toast
-    return NextResponse.redirect(
-      new URL("/accounts?connected=" + encodeURIComponent(originalProvider), requestOrigin)
-    );
+    const successUrl = new URL("/accounts", requestOrigin);
+    successUrl.searchParams.set("connected", originalProvider);
+    if (metaTruncated) successUrl.searchParams.set("truncated", "1");
+    if (metaSkippedNoTokenCount > 0) successUrl.searchParams.set("skippedNoTokenCount", String(metaSkippedNoTokenCount));
+    return NextResponse.redirect(successUrl);
   } catch (err) {
     console.error("[Callback] Error:", err);
     const dest = returnTo || (originalProvider === "meta_ads" ? "/ads" : "/accounts");

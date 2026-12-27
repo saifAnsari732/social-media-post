@@ -31,10 +31,23 @@ test("upload failures cannot silently turn a media post into a text post", () =>
   assert.equal(mediaUploadError(file, null, { IMAGEKIT_PRIVATE_KEY: "test", IMAGEKIT_PUBLIC_KEY: "test", IMAGEKIT_URL_ENDPOINT: "https://example.invalid" }), null);
 });
 
-test("only known Google Business destinations can schedule without media", () => {
-  const accounts = [{ _id: "1", platform: "gmb" }, { _id: "2", platform: "youtube" }];
-  assert.equal(allowsTextOnly(accounts, ["1"]), true);
-  for (const ids of [[], ["2"], ["1", "2"], ["missing"]]) assert.equal(allowsTextOnly(accounts, ids), false);
+test("only text-capable destinations can schedule without media", () => {
+  const accounts = [
+    { _id: "1", platform: "gmb" },
+    { _id: "2", platform: "youtube" },
+    { _id: "3", platform: "facebook" },
+    { _id: "4", platform: "linkedin" },
+    { _id: "5", platform: "twitter" },
+    { _id: "6", platform: "threads" },
+    { _id: "7", platform: "instagram" },
+    { _id: "8", platform: "pinterest" }
+  ];
+  for (const ids of [["1"], ["3"], ["4"], ["5"], ["6"], ["1", "3", "4", "5", "6"]]) {
+    assert.equal(allowsTextOnly(accounts, ids), true);
+  }
+  for (const ids of [[], ["2"], ["7"], ["8"], ["1", "2"], ["3", "7"], ["5", "8"], ["missing"]]) {
+    assert.equal(allowsTextOnly(accounts, ids), false);
+  }
 });
 
 test("empty, partial and multiple Google lead schedules remain independently selectable", () => {

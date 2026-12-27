@@ -83,6 +83,11 @@ try {
     EMAIL_USER: "",
     EMAIL_PASS: "",
     GEMINI_API_KEY: "",
+    IMAGEKIT_PRIVATE_KEY: "",
+    IMAGEKIT_PUBLIC_KEY: "",
+    IMAGEKIT_URL_ENDPOINT: "",
+    NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY: "",
+    NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT: "",
     CRON_SECRET: crypto.randomBytes(32).toString("hex"),
     SCHEDULE_DISPATCH_SECRET: crypto.randomBytes(32).toString("hex")
   };
@@ -333,7 +338,11 @@ try {
   assert.equal((await metaWebhook("sha256=bad")).status, 401);
   assert.equal((await metaWebhook(signMeta(metaBody))).status, 200);
   const links = db.collection("meta_lead_page_links");
-  for (const org of ["stale", "pending", "good"]) {
+  for (const org of ["stale", "pending", "good", "suspended_org"]) {
+    await db.collection("organizations").insertOne({
+      organizationId: org,
+      status: org === "suspended_org" ? "Suspended" : "Active"
+    });
     await links.insertOne({ _id: org + ":123", organizationId: org, pageId: "123", sourceAccountIds: ["act_test"],
       state: org === "pending" ? "pending" : "subscribed", updatedAt: new Date() });
     await db.collection("ad_accounts").insertOne({ organizationId: org, accountId: "act_test",
@@ -341,6 +350,7 @@ try {
   }
   assert.ok((await metaWebhook(signMeta(metaBody))).status >= 500);
   assert.equal(await db.collection("meta_ads_leads").countDocuments({ pageId: "123" }), 1);
+  assert.equal(await db.collection("crm_leads").countDocuments({ organizationId: "suspended_org" }), 0);
   const crmKey = { organizationId: "good", id: "Meta:good:456" };
   assert.equal(await db.collection("crm_leads").countDocuments(crmKey), 1);
   await db.collection("crm_leads").deleteOne(crmKey); // Simulate a crash between the source and CRM writes.

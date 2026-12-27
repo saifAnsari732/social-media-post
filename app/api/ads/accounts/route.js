@@ -34,19 +34,19 @@ export async function GET(req) {
       (a) => !dummyIds.has(a.accountId) && !dummyIds.has(a.id)
     );
 
-    // 3. Check for any connected Meta OAuth Access Tokens (Facebook / Instagram) to discover live Meta ad accounts
+    // 3. Use ONLY user-level Meta Ads tokens (never Facebook/Instagram Page Access Tokens) to discover live Meta ad accounts
     try {
       const socialAccounts = await getAccounts(userId, auth.organizationId);
-      const metaTokens = (socialAccounts || [])
-        .filter((s) => (s.platform === "facebook" || s.platform === "instagram" || s.platform === "meta" || s.platform === "meta_ads") && s.accessToken)
-        .map((s) => s.accessToken);
-
-      // Also check if any existing ad account has an accessToken
-      (dbAccounts || []).forEach((a) => {
-        if (a.accessToken && !metaTokens.includes(a.accessToken)) {
-          metaTokens.push(a.accessToken);
+      const tokenSet = new Set();
+      for (const a of dbAccounts || []) {
+        if (a.accessToken) tokenSet.add(a.accessToken);
+      }
+      for (const s of socialAccounts || []) {
+        if ((s.platform === "meta_ads" || s.platform === "facebook_ads") && s.accessToken) {
+          tokenSet.add(s.accessToken);
         }
-      });
+      }
+      const metaTokens = Array.from(tokenSet);
 
       for (const token of metaTokens) {
         try {

@@ -39,6 +39,7 @@ try {
     db.collection("razorpay_webhook_events").createIndex({eventId:1},{unique:true}),
     db.collection("gmb_locations").createIndex({organizationId:1,locationId:1},{unique:true}),
     db.collection("gmb_locations").createIndex({organizationId:1,accountDbId:1}),
+    db.collection("gmb_locations").createIndex({organizationId:1,accountDbIds:1}),
     db.collection("gmb_reviews").createIndex({organizationId:1,locationId:1,reviewId:1},{unique:true}),
     db.collection("gmb_reviews").createIndex({organizationId:1,updateTime:-1}),
     db.collection("gmb_posts").createIndex({organizationId:1,locationId:1,postId:1},{unique:true}),
@@ -50,6 +51,26 @@ try {
     db.collection("gmb_audit_logs").createIndex({organizationId:1,createdAt:-1}),
     db.collection("gmb_settings").createIndex({organizationId:1},{unique:true}),
     db.collection("gmb_idempotency").createIndex({organizationId:1,scope:1,key:1},{unique:true}),
-    db.collection("gmb_idempotency").createIndex({expiresAt:1},{expireAfterSeconds:0})
+    db.collection("gmb_idempotency").createIndex({expiresAt:1},{expireAfterSeconds:0}),
+    db.collection("gmb_questions_cache").createIndex({organizationId:1,locationId:1},{unique:true}),
+    db.collection("gmb_action_links_cache").createIndex({organizationId:1,locationId:1},{unique:true}),
+    db.collection("content_safety_jobs").createIndex({organizationId:1,userId:1}),
+    db.collection("content_safety_credits").createIndex({organizationId:1}),
+    db.collection("marketing_campaign_plans").createIndex({organizationId:1,updatedAt:-1}),
+    db.collection("marketing_credit_usage").createIndex({organizationId:1,period:1}),
+    db.collection("marketing_daily_jobs").createIndex({organizationId:1,day:1}),
+    db.collection("workspace_ai_usage").createIndex({organizationId:1,period:1}),
+    db.collection("workspace_invites").createIndex({organizationId:1,status:1,expiresAt:1}),
+    db.collection("accounts").createIndex(
+      { organizationId: 1, platform: 1, providerAccountId: 1 },
+      {
+        unique: true,
+        partialFilterExpression: {
+          organizationId: { $exists: true, $type: "string" },
+          providerAccountId: { $exists: true, $type: "string" }
+        }
+      }
+    ),
+    db.collection("settings").createIndex({organizationId:1})
   ]);
 } finally { await client.close(); }

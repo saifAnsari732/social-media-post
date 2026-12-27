@@ -118,7 +118,7 @@ export async function GET(req,{params}) {
       return json({items,total,counts,employees:[...employees.values()],campaigns:[...campaigns.values()],limit:50});
     }
     if (params.action === "members") {
-      const members = await db.collection("organization_memberships").find({...scope,status:"Active"}).toArray();
+      const members = await db.collection("organization_memberships").find({...scope,status:/^active$/i}).toArray();
       const users = await db.collection("users").find({userId:{$in:members.map(m=>m.userId)}},{projection:{userId:1,name:1}}).toArray();
       return json({items:users});
     }
@@ -138,7 +138,7 @@ export async function POST(req,{params}) {
       const {ids,assignee}=input;
       if(!Array.isArray(ids) || !ids.length || ids.length>50 || ids.some(id=>typeof id!=="string" || !id) || typeof assignee!=="string")
         return json({error:"Select up to 50 leads and an employee."},400);
-      if(assignee && !await db.collection("organization_memberships").findOne({...scope,userId:assignee,status:"Active"}))
+      if(assignee && !await db.collection("organization_memberships").findOne({...scope,userId:assignee,status:/^active$/i}))
         return json({error:"Select an active workspace member."},400);
       const now=new Date();
       const result=await db.collection("crm_leads").updateMany({...scope,id:{$in:ids}},
@@ -189,8 +189,19 @@ export async function POST(req,{params}) {
       try {
         return json(await runWorkspaceAgent(db,auth.organizationId,auth.userId,input.agent,input.question));
       } catch (error) {
-        const safe = ["Save and approve the business profile first.","Agent is disabled.","Monthly AI credits exhausted.","Gemini is not configured."];
-        return json({error:safe.includes(error.message) ? error.message : "AI request failed."},409);
+        const msg = String(error?.message || "");
+        const safe = [
+          "Save and approve the business profile first.",
+          "Agent is disabled.",
+          "Monthly AI credits exhausted.",
+          "Gemini is not configured.",
+          "Platform Gemini is not configured.",
+          "Grounded research requires a configured Gemini provider.",
+          "Customer BYOK AI keys are currently disabled by the platform administrator.",
+          "Configure an active workspace AI provider in Settings."
+        ];
+        const isPolicyMessage = /^(Provider|Model) "[^"]+" is restricted by platform policy\.$/.test(msg);
+        return json({error:safe.includes(msg) || isPolicyMessage ? msg : "AI request failed."},409);
       }
     }
     if (action === "import-leads") {
@@ -238,7 +249,7 @@ export async function POST(req,{params}) {
       }
       if (!LEAD_STATUSES.includes(input.status) || typeof input.notes !== "string" || input.notes.length > 4000) return json({error:"Invalid lead update."},400);
       if (input.assignee) {
-        const member = await db.collection("organization_memberships").findOne({...scope,userId:input.assignee,status:"Active"});
+        const member = await db.collection("organization_memberships").findOne({...scope,userId:input.assignee,status:/^active$/i});
         if (!member) return json({error:"Assignee is not an active workspace member."},400);
       }
       let followUpAt = null;

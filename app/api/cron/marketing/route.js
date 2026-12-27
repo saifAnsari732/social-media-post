@@ -3,6 +3,8 @@ import clientPromise from "@/lib/mongodb";
 import { localDayAndHour } from "@/lib/marketingIntelligence.mjs";
 import { runWorkspaceAgent } from "@/lib/marketingRuns";
 import { hasPermission, PERMISSIONS } from "@/lib/security/rbac";
+import { getWorkspaceBillingUser } from "@/lib/security/session";
+import { workspaceAccess } from "@/lib/billing/accessPolicy.mjs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 export async function GET(req) {
@@ -35,13 +37,17 @@ export async function GET(req) {
       if (!job) continue;
       try {
         const [member,user,org]=await Promise.all([
-          db.collection("organization_memberships").findOne({organizationId:control.organizationId,userId:control.updatedBy,status:"Active"}),
+          db.collection("organization_memberships").findOne({organizationId:control.organizationId,userId:control.updatedBy,status:/^active$/i}),
           db.collection("users").findOne({userId:control.updatedBy}),
-          db.collection("organizations").findOne({organizationId:control.organizationId})
+          db.collection("organizations").findOne({organizationId:control.organizationId,status:/^active$/i})
         ]);
-        if (!member || !user || !org || /^suspended$/i.test(org.status || "") || /^(suspended|disabled|deleted)$/i.test(user.status || "") ||
-            !await hasPermission({user,orgRole:member.role,organizationId:control.organizationId},PERMISSIONS.MANAGE_INTEGRATIONS))
+        const authCtx={userId:control.updatedBy,user,orgRole:member?.role,organizationId:control.organizationId,organization:org};
+        if (!member || !user || !org || /^(suspended|blocked|disabled|deleted)$/i.test(user.status || "") ||
+            !await hasPermission(authCtx,PERMISSIONS.MANAGE_INTEGRATIONS))
           throw new Error("Schedule owner no longer has access.");
+        const billingUser=await getWorkspaceBillingUser(authCtx);
+        if (!workspaceAccess(billingUser).allowed)
+          throw new Error("Workspace subscription expired.");
         const result=await runWorkspaceAgent(db,control.organizationId,control.updatedBy,"market","Daily market research for the business. Include current sources and actionable opportunities.");
         await jobs.updateOne({_id:id},{$set:{status:"completed",runId:result.runId,finishedAt:new Date()},$unset:{leaseUntil:""}});
         completed++;

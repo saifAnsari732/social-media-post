@@ -1,5 +1,5 @@
 import PostsClient from "./PostsClient";
-import { getServerUserId, getSsrPosts } from "@/lib/ssr";
+import { getServerSessionContext, getSsrPosts } from "@/lib/ssr";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +9,7 @@ export const metadata = {
 };
 
 export default async function PostsPage() {
-  const userId = await getServerUserId();
-  const initialPosts = await getSsrPosts(userId);
+  const ctx = await getServerSessionContext();
+  const initialPosts = ctx ? await getSsrPosts(ctx.userId, ctx.organizationId) : [];
   return <PostsClient initialPosts={initialPosts} />;
 }

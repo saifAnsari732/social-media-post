@@ -9,6 +9,7 @@ import { assertSafeExternalUrlWithDns } from "@/lib/security/crypto";
 import { upsertAccount } from "@/lib/db";
 import clientPromise from "@/lib/mongodb";
 import { disconnectMetaDestination } from "@/lib/social/disconnect.mjs";
+import { metaLeadFields } from "@/lib/metaLeadWebhook.mjs";
 import { serverCache } from "@/lib/cache";
 
 export const runtime = "nodejs";
@@ -78,7 +79,7 @@ async function handle(req, { params }) {
     const origin = publicOrigin(req);
     if (req.method === "GET") {
       if (path === "oauth/start") {
-        const { state, url: oauthUrl } = await MetaOAuthService.start(auth);
+        const { state, url: oauthUrl } = await MetaOAuthService.start(auth, origin);
         const res = NextResponse.redirect(oauthUrl);
         res.cookies.set("social_oauth_state", state, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/api/social/oauth", maxAge: 600 });
         return res;
@@ -97,7 +98,7 @@ async function handle(req, { params }) {
           res.cookies.set("social_oauth_state", "", { path: "/api/social/oauth", maxAge: 0 });
           return res;
         }
-        const ticket = await MetaOAuthService.finish(auth, state, url.searchParams.get("code"));
+        const ticket = await MetaOAuthService.finish(auth, state, url.searchParams.get("code"), origin);
         const res = NextResponse.redirect(new URL(`/social?ticket=${encodeURIComponent(ticket)}`, origin));
         res.cookies.set("social_oauth_state", "", { path: "/api/social/oauth", maxAge: 0 });
         return res;
@@ -312,13 +313,16 @@ async function handle(req, { params }) {
         return json({ queued: true });
       }
       if (path === "subscribe") {
-        const r = await graph(`${a.page_id}/subscribed_apps`, open(a.token), {
+        const pageToken = open(a.token);
+        const existingFields = await metaLeadFields({ id: String(a.page_id), access_token: pageToken }, process.env.META_APP_ID, graph);
+        const mergedFields = [...new Set([...existingFields, "feed", "messages", "messaging_postbacks"])];
+        const r = await graph(`${a.page_id}/subscribed_apps`, pageToken, {
           method: "POST",
-          params: { subscribed_fields: "feed,messages,messaging_postbacks" }
+          params: { subscribed_fields: mergedFields.join(",") }
         });
         if (!r.success) throw new Error("Subscription failed");
-        await audit(tenant, auth.userId, "account.subscribed", { platform: b.platform, id: b.account });
-        return json({ success: true });
+        await audit(tenant, auth.userId, "account.subscribed", { platform: b.platform, id: b.account, subscribedFields: mergedFields });
+        return json({ success: true, subscribedFields: mergedFields });
       }
       if (path === "comment") {
         if (!ident(b.id) || !["reply", "hide", "unhide", "delete"].includes(b.action)) return json({ error: "Invalid comment action" }, 400);

@@ -199,6 +199,7 @@ export default function SuperAdminControlPanel() {
     if (res.ok) setSelectedUserDetail(await res.json());
   };
 
+
   const handleUserAction = async (targetUserId, action) => {
     setBusy(true);
     try {
@@ -632,6 +633,9 @@ export default function SuperAdminControlPanel() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800">
+                  {usersData.length === 0 && (
+                    <tr><td colSpan={5} className="p-6 text-center text-slate-400">No users found for the current filter.</td></tr>
+                  )}
                   {usersData.map((u) => (
                     <tr key={u.userId} className="hover:bg-slate-800/40">
                       <td className="p-3.5">

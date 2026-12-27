@@ -39,7 +39,7 @@ export async function POST(req) {
   }
   let rule;
   try { rule=leadRule(input); } catch(e) { return json({error:e.message},400); }
-  if (rule.action==="assign" && !await db.collection("organization_memberships").findOne({...scope,userId:rule.assignee,status:"Active"}))
+  if (rule.action==="assign" && !await db.collection("organization_memberships").findOne({...scope,userId:rule.assignee,status:/^active$/i}))
     return json({error:"Assignee must be an active workspace member."},400);
   if (await db.collection("lead_automation_rules").countDocuments(scope)>=100) return json({error:"Workspace rule limit reached."},409);
   const now=new Date();
