@@ -73,6 +73,12 @@ function applySecurityHeaders(res, isApi = false) {
 
 export function middleware(req) {
   const { pathname } = req.nextUrl;
+  if (["/register", "/signup"].includes(pathname) && ["GET", "HEAD"].includes(req.method)) {
+    const url = req.nextUrl.clone();
+    url.pathname = process.env.FIREBASE_PROJECT_ID && process.env.FIREBASE_WEB_API_KEY ? "/firebase-login" : "/login";
+    url.searchParams.set("mode", "signup");
+    return NextResponse.redirect(url);
+  }
   if (pathname === "/login" && req.method === "GET" && process.env.FIREBASE_PROJECT_ID &&
       process.env.FIREBASE_WEB_API_KEY && !req.nextUrl.search) {
     const url=req.nextUrl.clone();

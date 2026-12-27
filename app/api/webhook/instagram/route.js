@@ -1,3 +1,4 @@
+import { persistWebhookEvent } from "@/lib/social/webhookLease.mjs";
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import clientPromise from "@/lib/mongodb";
@@ -7,6 +8,7 @@ import { matchRule } from "@/lib/automation/rule-matcher";
 import { sendReply } from "@/lib/automation/reply-sender";
 import { timingSafeEqualStr } from "@/lib/security/crypto";
 import { normalizeTimestamp } from "@/lib/social/sync.mjs";
+import { messagingWindow } from "@/lib/social/meta.mjs";
 
 export async function GET(req) {
   const verifyToken = process.env.META_WEBHOOK_VERIFY_TOKEN || "";
@@ -50,27 +52,9 @@ export async function POST(req) {
     await processInstagramEvent(data);
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {
-    console.error("Instagram webhook error:", error?.message);
+    console.error("Instagram webhook processing failed");
     return new NextResponse("Internal Server Error", { status: 500 });
   }
-}
-
-async function claimEvent(db, eventKey) {
-  try {
-    const res = await db.collection("webhook_event_dedup").updateOne(
-      { _id: eventKey },
-      { $setOnInsert: { createdAt: new Date() } },
-      { upsert: true }
-    );
-    return res.upsertedCount === 1;
-  } catch (err) {
-    if (err?.code === 11000) return false;
-    throw err;
-  }
-}
-
-async function releaseEvent(db, eventKey) {
-  await db.collection("webhook_event_dedup").deleteOne({ _id: eventKey }).catch(() => {});
 }
 
 async function processInstagramEvent(data) {
@@ -92,6 +76,7 @@ async function processInstagramEvent(data) {
       const tenantUserId = acc.userId || null;
       const tenantOrgId = acc.organizationId || null;
       if (!tenantUserId) continue;
+      const scope = tenantOrgId ? { organizationId: tenantOrgId } : { userId: tenantUserId, organizationId: null };
       const ruleAccountIds = [accountId, acc.linkedPageId, acc._id?.toString()].filter(Boolean);
 
       if (Array.isArray(entry.messaging)) {
@@ -99,27 +84,18 @@ async function processInstagramEvent(data) {
           if (!event.message || event.message.is_echo || !event.sender?.id || String(event.sender.id) === accountId) continue;
           const mid = event.message.mid || `${event.sender.id}:${event.timestamp || ""}:${crypto.createHash("sha256").update(String(event.message.text || "")).digest("hex").slice(0, 16)}`;
           const dedupKey = `ig:dm:${tenantOrgId || tenantUserId}:${accountId}:${crypto.createHash("sha256").update(String(mid)).digest("hex").slice(0, 32)}`;
-          if (!(await claimEvent(db, dedupKey))) continue;
-
-          try {
+          if (!(await persistWebhookEvent(db, dedupKey, async () => {
             const msgTs = normalizeTimestamp(event.timestamp) || new Date().toISOString();
             await logWebhookEvent({
               platform: "instagram",
               eventType: "dm",
               organizationId: tenantOrgId,
               account: accountId,
-              payload: event,
-              processed: true,
               receivedAt: new Date().toISOString()
             });
 
             const accKey = acc._id?.toString() || accountId;
-            const convScope = tenantOrgId
-              ? { platform: "instagram", recipientId: event.sender.id, $and: [
-                  { $or: [{ organizationId: tenantOrgId }, { userId: tenantUserId, organizationId: { $exists: false } }] },
-                  { $or: [{ accountId: accKey }, { accountId }, { externalId: `ig_dm_${accountId}_${event.sender.id}` }] }
-                ] }
-              : { userId: tenantUserId, platform: "instagram", recipientId: event.sender.id, $or: [{ accountId: accKey }, { accountId }, { externalId: `ig_dm_${accountId}_${event.sender.id}` }] };
+            const convScope = { ...scope, platform: "instagram", recipientId: event.sender.id, $or: [{ accountId: accKey }, { accountId }, { externalId: `ig_dm_${accountId}_${event.sender.id}` }] };
             const existingConv = await db.collection("conversations").findOne(convScope);
             const externalId = existingConv?.externalId || `ig_dm_${accountId}_${event.sender.id}`;
             const isNewer = !existingConv?.lastMessageAt || new Date(msgTs).getTime() >= new Date(existingConv.lastMessageAt).getTime();
@@ -132,7 +108,7 @@ async function processInstagramEvent(data) {
             };
             const alreadyHasMsg = Array.isArray(existingConv?.messages) && existingConv.messages.some((m) => m?.id === newMsg.id);
             await db.collection("conversations").updateOne(
-              existingConv?._id ? { _id: existingConv._id } : { userId: tenantUserId, externalId },
+              existingConv?._id ? { ...scope, _id: existingConv._id } : { ...scope, externalId },
               {
                 $set: {
                   userId: existingConv?.userId || tenantUserId,
@@ -156,12 +132,9 @@ async function processInstagramEvent(data) {
               },
               { upsert: !existingConv?._id }
             );
-          } catch (persistErr) {
-            await releaseEvent(db, dedupKey);
-            throw persistErr;
-          }
+          }))) continue;
 
-          if (event.message.text) {
+          if (event.message.text && messagingWindow(normalizeTimestamp(event.timestamp))) {
             const rule = await matchRule(ruleAccountIds, "instagram", "dm", event.message.text, tenantUserId, tenantOrgId);
             if (rule) {
               await sendReply(rule, event.sender.id, event.message.text, "instagram", "dm", acc);
@@ -181,28 +154,22 @@ async function processInstagramEvent(data) {
           // Hash comment text so >900-byte comments never exceed MongoDB's 1024-byte _id index key limit.
           const textDigest = crypto.createHash("sha256").update(String(v.text || "")).digest("hex").slice(0, 32);
           const dedupKey = `ig:cmt:${tenantOrgId || tenantUserId}:${accountId}:${commentId}:${textDigest}`;
-          if (!(await claimEvent(db, dedupKey))) continue;
           if (isSelfComment) continue;
-
-          try {
+          if (!(await persistWebhookEvent(db, dedupKey, async () => {
             const commentTs = normalizeTimestamp(v.timestamp || entry.time) || new Date().toISOString();
             await logWebhookEvent({
               platform: "instagram",
               eventType: "comment",
               organizationId: tenantOrgId,
               account: accountId,
-              payload: v,
-              processed: true,
               receivedAt: new Date().toISOString()
             });
 
             const existingCmt = await db.collection("comments").findOne(
-              tenantOrgId
-                ? { id: `ig_cmt_${commentId}`, $or: [{ organizationId: tenantOrgId }, { userId: tenantUserId, organizationId: { $exists: false } }] }
-                : { userId: tenantUserId, id: `ig_cmt_${commentId}` }
+              { ...scope, id: `ig_cmt_${commentId}` }
             );
             await db.collection("comments").updateOne(
-              existingCmt?._id ? { _id: existingCmt._id } : { userId: tenantUserId, id: `ig_cmt_${commentId}` },
+              existingCmt?._id ? { ...scope, _id: existingCmt._id } : { ...scope, id: `ig_cmt_${commentId}` },
               {
                 $set: {
                   id: `ig_cmt_${commentId}`,
@@ -224,10 +191,7 @@ async function processInstagramEvent(data) {
               },
               { upsert: !existingCmt?._id }
             );
-          } catch (persistErr) {
-            await releaseEvent(db, dedupKey);
-            throw persistErr;
-          }
+          }))) continue;
 
           if (v.text) {
             const rule = await matchRule(ruleAccountIds, "instagram", "comment", v.text, tenantUserId, tenantOrgId);

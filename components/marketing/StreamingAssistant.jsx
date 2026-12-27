@@ -21,7 +21,7 @@ export default function StreamingAssistant() {
     const c = new AbortController(); controller.current = c;
     setBusy(true); setText(""); setError("");
     try {
-      const r = await fetch("/api/ai-stream", { method: "POST", headers: { "Content-Type": "application/json" },
+      const r = await fetch("/api/ai-stream", { method: "POST", headers: { "Content-Type": "application/json", "X-Idempotency-Key": crypto.randomUUID() },
         body: JSON.stringify({ prompt }), signal: c.signal });
       if (!r.ok || !r.body) throw new Error("AI request failed. Check provider settings.");
       const reader = r.body.getReader(), decoder = new TextDecoder();

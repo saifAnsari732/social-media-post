@@ -1,175 +1,85 @@
 "use client";
-import { FileTerminal, RefreshCw, Zap, X } from "lucide-react";
-import { useEffect, useState } from "react";
-import toast from "react-hot-toast";
+import { FileTerminal, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export default function WebhookLogsPage() {
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [showSimulator, setShowSimulator] = useState(false);
-  const [simText, setSimText] = useState("how much is this?");
-  const [simType, setSimType] = useState("dm");
-  const [simAccount, setSimAccount] = useState("");
-  const [accounts, setAccounts] = useState([]);
+  const [error, setError] = useState("");
+  const [updated, setUpdated] = useState("");
+  const [channel, setChannel] = useState("");
+  const active = useRef(null);
 
-  const fetchLogs = async () => {
+  const refresh = useCallback(async () => {
+    if (active.current || document.hidden) return;
+    const controller = new AbortController();
+    active.current = controller;
+    setLoading(true);
     try {
-      const res = await fetch("/api/webhook-logs");
-      if (res.ok) {
-        const data = await res.json();
-        setLogs(data.logs || []);
-      }
-    } catch (err) {
-      toast.error("Failed to fetch logs");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchAccounts = async () => {
-    try {
-      const userStr = localStorage.getItem("yt_user");
-      if (!userStr) return;
-      const { userId } = JSON.parse(userStr);
-      const res = await fetch("/api/accounts", { headers: { "x-user-id": userId } });
+      const res = await fetch("/api/webhook-logs", { cache: "no-store", signal: controller.signal });
+      if (!res.ok) throw new Error(res.status === 403 ? "Administrator access is required." :
+        res.status === 401 ? "Sign in to view webhook activity." : "Could not load webhook activity.");
       const data = await res.json();
-      setAccounts(data.accounts || []);
-      if (data.accounts?.length > 0) setSimAccount(data.accounts[0]._id);
-    } catch (err) {}
-  };
-
-  useEffect(() => {
-    fetchLogs();
-    fetchAccounts();
-    const interval = setInterval(fetchLogs, 5000); // Poll every 5s
-    return () => clearInterval(interval);
+      setLogs(data.logs || []);
+      setUpdated(new Date().toLocaleTimeString());
+      setError("");
+    } catch (err) {
+      if (!controller.signal.aborted) {
+        setLogs([]);
+        setError(err.message || "Could not load webhook activity.");
+      }
+    } finally {
+      if (active.current === controller) {
+        setLoading(false);
+        active.current = null;
+      }
+    }
   }, []);
 
-  const simulateWebhook = async () => {
-    if (!simAccount) return toast.error("Select an account to simulate");
-    
-    // Create mock Meta webhook payload
-    const mockPayload = {
-      object: "instagram",
-      entry: [{
-        id: simAccount,
-        time: Date.now(),
-        ...(simType === 'dm' ? {
-          messaging: [{
-            sender: { id: "test_user_123" },
-            recipient: { id: simAccount },
-            timestamp: Date.now(),
-            message: { mid: "mid.$cAA...", text: simText }
-          }]
-        } : {
-          changes: [{
-            field: "comments",
-            value: {
-              id: "comment_123",
-              text: simText,
-              from: { id: "test_user_123", username: "tester" }
-            }
-          }]
-        })
-      }]
+  useEffect(() => {
+    refresh();
+    const timer = setInterval(refresh, 15000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      active.current?.abort();
+      active.current = null;
     };
+  }, [refresh]);
 
-    toast.loading("Simulating webhook...", { id: 'sim' });
-    try {
-      const response = await fetch("/api/webhook/instagram", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(mockPayload)
-      });
-      if (!response.ok) throw new Error("Webhook rejected");
-      toast.success("Webhook processed!", { id: 'sim' });
-      setShowSimulator(false);
-      fetchLogs();
-    } catch (e) {
-      toast.error("Simulation failed", { id: 'sim' });
-    }
-  };
-
-  return (
-    <div className="max-w-5xl mx-auto py-8">
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-2xl font-bold text-[#0F172A] tracking-tight">Webhook Logs</h1>
-          <p className="text-[#64748B] text-sm mt-1">Live feed of incoming webhooks from Meta for debugging.</p>
-        </div>
-        <div className="flex gap-3">
-          {process.env.NODE_ENV !== "production" && <button onClick={() => setShowSimulator(true)} className="bg-[#1E1B4B] text-white px-4 py-2 rounded-lg font-medium shadow-sm hover:bg-[#2E1065] transition-colors flex items-center gap-2">
-            <Zap className="w-4 h-4" /> Simulator
-          </button>}
-          <button onClick={fetchLogs} className="bg-white border border-[#E2E8F0] text-[#0F172A] px-4 py-2 rounded-lg font-medium shadow-sm hover:bg-[#F8FAFC] transition-colors flex items-center gap-2">
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
-          </button>
-        </div>
+  const items = logs.filter(log => !channel || log.platform === channel);
+  return <div className="mx-auto max-w-5xl space-y-6 py-6">
+    <header className="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Webhook logs</h1>
+        <p className="mt-1 text-sm text-slate-600">Last 50 Meta inbox and comment events across workspaces</p>
       </div>
-
-      {showSimulator && (
-        <div className="mb-8 p-6 bg-white rounded-xl border border-[#E2E8F0] shadow-sm relative">
-          <button onClick={() => setShowSimulator(false)} className="absolute top-4 right-4 text-[#94A3B8] hover:text-[#0F172A]">
-            <X className="w-5 h-5" />
-          </button>
-          <h3 className="font-bold text-[#0F172A] mb-4 flex items-center gap-2"><Zap className="w-4 h-4 text-[#7C3AED]" /> Test Automation Rule Locally</h3>
-          <div className="grid grid-cols-3 gap-4 mb-4">
-            <div>
-              <label className="block text-xs font-medium text-[#64748B] mb-1">Target Account ID</label>
-              <select className="w-full text-sm p-2 border rounded-md" value={simAccount} onChange={e => setSimAccount(e.target.value)}>
-                {accounts.map(a => <option key={a._id} value={a._id}>{a.name} ({a.platform})</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-[#64748B] mb-1">Trigger Type</label>
-              <select className="w-full text-sm p-2 border rounded-md" value={simType} onChange={e => setSimType(e.target.value)}>
-                <option value="dm">Direct Message (DM)</option>
-                <option value="comment">Post Comment</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-[#64748B] mb-1">Incoming Message Text</label>
-              <input type="text" className="w-full text-sm p-2 border rounded-md" value={simText} onChange={e => setSimText(e.target.value)} />
-            </div>
-          </div>
-          <button onClick={simulateWebhook} className="bg-[#7C3AED] text-white px-4 py-2 rounded-md font-medium text-sm">Fire Webhook</button>
-        </div>
-      )}
-
-      <div className="bg-[#0F172A] rounded-xl border border-[#334155] p-6 font-mono text-sm shadow-sm overflow-x-auto min-h-[500px] max-h-[700px] overflow-y-auto">
-        <div className="flex items-center gap-2 text-[#94A3B8] mb-4 pb-4 border-b border-[#334155] sticky top-0 bg-[#0F172A]">
-          <FileTerminal className="w-4 h-4" />
-          <span>Listening for incoming webhooks on /api/webhook/...</span>
-          <div className="ml-auto flex items-center gap-2">
-            <span className="relative flex h-3 w-3">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#10B981] opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-3 w-3 bg-[#10B981]"></span>
-            </span>
-            <span className="text-xs">Live</span>
-          </div>
-        </div>
-        
-        {logs.length === 0 && !loading && (
-          <div className="text-[#64748B]">
-            No webhooks received in this session.
-          </div>
-        )}
-
-        <div className="space-y-4 flex flex-col-reverse">
-          {logs.map((log) => (
-            <div key={log._id} className="border-l-2 border-[#7C3AED] pl-4 py-1">
-              <div className="flex gap-4 text-[#94A3B8] text-xs mb-1">
-                <span>[{new Date(log.receivedAt).toLocaleTimeString()}]</span>
-                <span className="text-[#E2E8F0] uppercase font-bold">{log.platform}</span>
-                <span className="text-[#38BDF8]">Event: {log.eventType}</span>
-              </div>
-              <pre className="text-[#E2E8F0] whitespace-pre-wrap">
-                {JSON.stringify(log.payload, null, 2)}
-              </pre>
-            </div>
-          ))}
-        </div>
+      <div className="flex flex-wrap gap-2">
+        <select value={channel} onChange={event => setChannel(event.target.value)} aria-label="Filter webhook channel"
+          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800">
+          <option value="">Both channels</option><option value="facebook">Facebook</option><option value="instagram">Instagram</option>
+        </select>
+        <button type="button" disabled={loading} onClick={refresh}
+          className="flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60">
+          <RefreshCw aria-hidden="true" size={16} className={loading ? "motion-safe:animate-spin" : ""} />Refresh
+        </button>
       </div>
-    </div>
-  );
+    </header>
+    <section aria-busy={loading} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-5 py-4 text-sm text-slate-600">
+        <span className="flex items-center gap-2"><FileTerminal size={18} aria-hidden="true" />Checks every 15 seconds while visible</span>
+        {updated && !error && <span>Last checked {updated}</span>}
+      </div>
+      {error ? <p role="alert" className="p-5 text-red-700">{error}</p> :
+        !items.length ? <p role="status" className="p-8 text-center text-slate-600">{loading ? "Checking for events…" : "No matching events in recent activity."}</p> :
+        <ul className="divide-y divide-slate-100">{items.map(log => <li key={log._id}
+          className="grid gap-2 break-all px-5 py-4 text-sm text-slate-600 md:grid-cols-[1fr_2fr_1fr]">
+          <div><span className="font-semibold capitalize text-slate-900">{log.platform}</span>
+            <p>{log.eventType === "dm" ? "Direct message" : "Comment"}</p></div>
+          <div><p>Account {log.account}</p><p>Workspace {log.organizationId || "Legacy"}</p></div>
+          <time dateTime={log.receivedAt}>{new Date(log.receivedAt).toLocaleString()}</time>
+        </li>)}</ul>}
+    </section>
+  </div>;
 }

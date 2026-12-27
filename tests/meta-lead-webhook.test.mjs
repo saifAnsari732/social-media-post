@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { metaLeadEvents, metaConnectedLeadPages, subscribeMetaLeadPage, ingestMetaLeadEvent } from "../lib/metaLeadWebhook.mjs";
+import { metaLeadEvents, metaConnectedLeadPages, subscribeMetaLeadPage, ingestMetaLeadEvent, metaLeadFields } from "../lib/metaLeadWebhook.mjs";
 
 test("extracts only matching Page lead notifications", () => {
   assert.deepEqual(metaLeadEvents({ object: "page", entry: [{ id: "123", changes: [
@@ -20,11 +20,15 @@ test("subscription preserves existing fields and ingestion respects connected wo
     let link, lead, sentFields, crm;
     const db = { collection(name) {
       if (name === "meta_lead_page_links") return {
-        updateOne: async (_, update) => { link = { ...link, ...update.$set }; },
-        find: () => ({ toArray: async () => [link] })
+        updateOne: async (key, update) => { link = { ...link, ...key, ...update.$set }; },
+        findOne: async () => link,
+        find: filter => { assert.equal(filter.state, "subscribed"); return { toArray: async () => [link] }; }
       };
-      if (name === "ad_accounts") return { findOne: async () => ({ accountId: "act_1" }) };
-      if (name === "meta_ads_leads") return { updateOne: async (_, update) => { lead ||= update.$setOnInsert; } };
+      if (name === "ad_accounts") return { find: filter => {
+        assert.deepEqual(filter, { organizationId: "org_1", accountId: { $in: ["act_1"] } });
+        return { toArray: async () => [{ accessToken: "user-token" }] };
+      } };
+      if (name === "meta_ads_leads") return { findOne: async () => lead, findOneAndUpdate: async (_, update) => lead ||= update.$setOnInsert };
       if (name === "crm_leads") return { updateOne: async (_, update) => { crm ||= update.$setOnInsert; } };
       throw new Error("Unexpected collection");
     } };
@@ -34,14 +38,38 @@ test("subscription preserves existing fields and ingestion respects connected wo
       return { data: [{ id: "789", subscribed_fields: ["feed"] }] };
     });
     assert.equal(sentFields, "feed,leadgen");
-    assert.notEqual(link.token, "page-token");
-    const request = async (id, token) => { assert.equal(token, "page-token"); return { id, field_data: [] }; };
+    assert.equal(link.token, undefined);
+    let calls = 0;
+    const request = async (id, token) => {
+      calls++;
+      if (id === "123") {
+        assert.equal(token, "user-token");
+        return { id, access_token: "current-page-token" };
+      }
+      assert.equal(token, "current-page-token");
+      return { id, field_data: [] };
+    };
     await ingestMetaLeadEvent(db, { pageId: "123", leadId: "456" }, request);
     await ingestMetaLeadEvent(db, { pageId: "123", leadId: "456" }, request);
+    assert.equal(calls, 2, "Duplicate delivery should use the stored lead");
     assert.ok(lead.payload);
     assert.equal(crm.id, "Meta:org_1:456");
   } finally {
     if (previous === undefined) delete process.env.ENCRYPTION_MASTER_KEY;
     else process.env.ENCRYPTION_MASTER_KEY = previous;
   }
+});
+
+test("paginated subscriptions preserve existing fields, ambiguous or failed requests do not create a link", async () => {
+  const page = { id: "123", sourceAccountIds: ["act_1"], access_token: "test" };
+  const first = { data: [], paging: { next: "not-followed", cursors: { after: "two" } } };
+  const list = async (_, __, { params }) => params.after === "two"
+    ? { data: [{ id: "789", subscribed_fields: ["messages", "feed"] }] } : first;
+  assert.deepEqual(await metaLeadFields(page, "789", list), ["messages", "feed"]);
+  await assert.rejects(metaLeadFields(page, "789", async () => first), /verified/);
+  let writes = 0;
+  const db = { collection: () => ({ updateOne: () => writes++ }) };
+  await assert.rejects(subscribeMetaLeadPage(db, "org", page, "789", async (_, __, opts) =>
+    opts.method === "POST" ? { success: false } : { data: [] }), /confirm/);
+  assert.equal(writes, 0);
 });

@@ -8,6 +8,7 @@ import { access } from "node:fs/promises";
 import { MongoClient } from "mongodb";
 import { MongoMemoryServer } from "mongodb-memory-server-core";
 import { googleLeadWebhookKey } from "../lib/googleLeadWebhook.mjs";
+import { persistWebhookEvent } from "../lib/social/webhookLease.mjs";
 
 await access((process.env.POSTFLY_BUILD_DIR || ".next") + "/BUILD_ID");
 
@@ -96,6 +97,19 @@ try {
   client = new MongoClient(mongoUri);
   await client.connect();
   const db = client.db("postfly");
+  const receipts = db.collection("webhook_event_dedup");
+  await receipts.insertMany([
+    { _id: "old-receipt", createdAt: new Date() },
+    { _id: "stale-lease", state: "processing", leaseUntil: new Date(0), lease: "old" }
+  ]);
+  let persisted = 0;
+  const store = async () => { persisted++; };
+  assert.equal(await persistWebhookEvent(db, "old-receipt", store), false);
+  assert.equal(await persistWebhookEvent(db, "stale-lease", store), true);
+  await assert.rejects(persistWebhookEvent(db, "retryable", async () => { throw Error("temporary"); }), /temporary/);
+  const raced = await Promise.all(Array.from({ length: 5 }, () => persistWebhookEvent(db, "retryable", store)));
+  assert.equal(raced.filter(Boolean).length, 1);
+  assert.equal(persisted, 2);
 
   // Import ESM social modules directly
   const { seal } = await import("../lib/social/meta.mjs");
@@ -264,7 +278,7 @@ try {
   console.log("PASS Part 1: social sync/jobs MongoDB checks");
 
   // ── Part 2: Start rebuilt production Next.js server for HTTP E2E tests ──
-  server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", String(port)], { env, stdio: "pipe" });
+  server = spawn(process.execPath, ["--require", "./tests/release-provider-mock.cjs", "node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", String(port)], { env, stdio: "pipe" });
   for (let i = 0; i < 90; i++) {
     if (server.exitCode !== null) throw new Error("Server exited early");
     if (await fetch(base + "/login").then(r => r.ok).catch(() => false)) break;
@@ -290,6 +304,7 @@ try {
   assert.equal(readinessBody.firebaseAdmin, "not_configured");
   assert.equal(readinessBody.smtp, "not_configured");
   const webhookOrg = "org_webhook_test", webhookCustomer = "1234567890";
+  await db.collection("organizations").insertOne({ organizationId: webhookOrg, status: "Active" });
   const webhookUrl = `${base}/api/google-lead-webhook/${webhookOrg}/${webhookCustomer}`;
   const webhookKey = googleLeadWebhookKey(webhookOrg, webhookCustomer, env);
   const sendWebhook = body => fetch(webhookUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -300,6 +315,14 @@ try {
   assert.equal((await sendWebhook(webhookLead)).status, 200);
   assert.equal(await db.collection("google_ads_leads").countDocuments({ organizationId: webhookOrg }), 1);
   assert.equal(await db.collection("crm_leads").countDocuments({ organizationId: webhookOrg }), 1);
+  const otherCustomer = "9876543210";
+  const otherDelivery = await fetch(webhookUrl.replace(webhookCustomer, otherCustomer), {
+    method: "POST", body: JSON.stringify({ ...webhookLead, google_key: googleLeadWebhookKey(webhookOrg, otherCustomer, env) })
+  });
+  assert.equal(otherDelivery.status, 200);
+  assert.equal(await db.collection("crm_leads").countDocuments({ organizationId: webhookOrg }), 2);
+  await db.collection("organizations").deleteOne({ organizationId: webhookOrg });
+  assert.equal((await sendWebhook(webhookLead)).status, 404);
   const challenge = await fetch(base + "/api/webhook/facebook?hub.mode=subscribe&hub.verify_token=meta_verify_test_token&hub.challenge=123");
   assert.equal(challenge.status, 200);
   assert.equal(await challenge.text(), "123");
@@ -309,6 +332,26 @@ try {
   });
   assert.equal((await metaWebhook("sha256=bad")).status, 401);
   assert.equal((await metaWebhook(signMeta(metaBody))).status, 200);
+  const links = db.collection("meta_lead_page_links");
+  for (const org of ["stale", "pending", "good"]) {
+    await links.insertOne({ _id: org + ":123", organizationId: org, pageId: "123", sourceAccountIds: ["act_test"],
+      state: org === "pending" ? "pending" : "subscribed", updatedAt: new Date() });
+    await db.collection("ad_accounts").insertOne({ organizationId: org, accountId: "act_test",
+      accessToken: org === "stale" ? "expired-token" : "local-meta-access" });
+  }
+  assert.ok((await metaWebhook(signMeta(metaBody))).status >= 500);
+  assert.equal(await db.collection("meta_ads_leads").countDocuments({ pageId: "123" }), 1);
+  const crmKey = { organizationId: "good", id: "Meta:good:456" };
+  assert.equal(await db.collection("crm_leads").countDocuments(crmKey), 1);
+  await db.collection("crm_leads").deleteOne(crmKey); // Simulate a crash between the source and CRM writes.
+  await db.collection("ad_accounts").deleteOne({ organizationId: "stale" });
+  const retries = await Promise.all([metaWebhook(signMeta(metaBody)), fetch(base + "/api/webhook/meta", {
+    method: "POST", headers: { "x-hub-signature-256": signMeta(metaBody) }, body: metaBody
+  })]);
+  assert.deepEqual(retries.map(r => r.status), [200, 200]);
+  assert.equal((await db.collection("crm_leads").findOne(crmKey)).pendingAutomation.length, 1);
+  assert.equal(await db.collection("crm_leads").countDocuments({ organizationId: "pending" }), 0);
+  console.log("PASS Signed Meta and Google webhooks, scoped retries, CRM recovery");
   assert.equal(typeof health.due, "number");
   const signupA = await fetch(`${base}/api/auth/signup`, {
     method: "POST",
@@ -343,6 +386,51 @@ try {
   const setupB = await (await fetch(base + "/api/onboarding", { headers: { Cookie: cookieB } })).json();
   assert.deepEqual(setupA.skipped, ["aiProviders"]);
   assert.deepEqual(setupB.skipped, []);
+  const api = (route, body, method = "POST", cookie = cookieA) =>
+    fetch(base + route, { method, headers: templateHeaders(cookie), body: JSON.stringify(body) });
+  assert.equal((await api("/api/ai-providers", { action: "save", mode: "workspace", provider: "openai",
+    model: "gpt-4.1-mini", enabled: true, key: "isolated-ai-fixture" })).status, 200);
+  const generate = () => fetch(base + "/api/generate-content", { method: "POST",
+    headers: { ...templateHeaders(cookieA), "X-Idempotency-Key": "isolated-generation-test" },
+    body: JSON.stringify({ topic: "Local business", platform: "Google Business Profile" }) });
+  const generated = await generate();
+  assert.equal(generated.status, 200);
+  assert.equal((await generate()).status, 409);
+  const usage = await db.collection("workspace_ai_usage").findOne({ organizationId: orgA });
+  assert.equal(usage.byokRequests, 1);
+  assert.equal(usage.platformRequests, 0);
+  const copy = await generated.json();
+  assert.equal(copy.description, "Generated draft");
+  assert.deepEqual(copy.hashtags, ["draft"]);
+  assert.deepEqual(copy.keywords, ["local"]);
+  assert.equal(copy.hook, "Visit us");
+  assert.equal(copy.altText, "");
+  const draft = await api("/api/post", { ...copy, publishMode: "draft", accountIds: [] });
+  assert.equal(draft.status, 200);
+  const postId = (await draft.json()).post._id;
+  const failedUpload = await api("/api/post", { publishMode: "draft", postId, mediaUrl: "data:image/png;base64,YQ==" });
+  assert.equal(failedUpload.status, 503);
+  assert.equal((await db.collection("posts").findOne({ organizationId: orgA, title: copy.title })).description, copy.description);
+  const account = await db.collection("accounts").insertOne({ organizationId: orgA, userId: userA,
+    platform: "gmb", accessToken: "local-business-token", providerAccountId: "101" });
+  const accountDbId = String(account.insertedId);
+  await db.collection("gmb_locations").insertOne({ accountDbId, organizationId: orgA, accountId: "accounts/101", locationId: "locations/202", verified: true });
+  const schedule = { action: "update_draft", status: "Scheduled", postId, accountIds: [accountDbId],
+    description: "Edited by the author", scheduledAt: new Date(Date.now() + 3600000).toISOString() };
+  assert.ok([403, 404].includes((await api("/api/post", schedule, "PUT", cookieB)).status));
+  assert.equal((await api("/api/post", { ...schedule, gmbOptions: { locationId: "locations/999" } }, "PUT")).status, 409);
+  const scheduled = await api("/api/post", schedule, "PUT");
+  assert.equal(scheduled.status, 200, await scheduled.text());
+  await db.collection("posts").updateOne({ organizationId: orgA, title: copy.title }, { $set: { scheduledDispatchAt: new Date(0) } });
+  const dispatch = () => fetch(base + "/api/post", { method: "POST", headers: {
+    "x-postflyr-job": "schedule", authorization: "Bearer " + env.SCHEDULE_DISPATCH_SECRET
+  } }).then(r => r.json());
+  const attempts = await Promise.all([dispatch(), dispatch()]);
+  assert.equal(attempts.filter(r => r.claimed).length, 1);
+  assert.equal(attempts.find(r => r.claimed).status, "Published", JSON.stringify(attempts));
+  assert.equal(await db.collection("gmb_posts").countDocuments({ organizationId: orgA, locationId: "locations/202" }), 1);
+  assert.equal((await dispatch()).claimed, false);
+  console.log("PASS Workspace AI, draft, failed media, manual edit, GMB text schedule, single mocked dispatch");
   assert.equal((await setupUpdate(cookieA, { step: "checkConnection", accountId: "missing-account" })).status, 404);
   assert.equal((await setupUpdate(cookieA, { step: "aiProviders", skipped: false })).status, 200);
   const saveTemplate = (cookie, body) => fetch(base + "/api/templates", {
@@ -526,6 +614,29 @@ try {
   })).status, 401);
 
   // Concurrent duplicate FB DM returns [200, 200] & fans out to both orgs isolated
+  for (const platform of ["facebook", "instagram"]) {
+    const id = "shared_" + platform;
+    const changes = platform === "facebook"
+      ? [{ field: "feed", value: { item: "comment", verb: "add", comment_id: id, message: "test" } }]
+      : [{ field: "comments", value: { id, text: "test" } }];
+    for (const organizationId of [orgA, orgB]) {
+      await db.collection("accounts").insertOne({ organizationId, userId: userA, platform, providerAccountId: id });
+    }
+    const body = JSON.stringify({ object: platform === "facebook" ? "page" : platform, entry: [{ id, changes,
+      messaging: [{ sender: { id: "visitor" }, message: { mid: id, text: "private fixture" } }] }] });
+    const send = () => fetch(base + "/api/webhook/" + platform, {
+      method: "POST", headers: { "x-hub-signature-256": signMeta(body) }, body
+    });
+    assert.equal((await send()).status, 200);
+    assert.equal((await send()).status, 200);
+    for (const organizationId of [orgA, orgB]) {
+      const scope = { platform, organizationId, userId: userA };
+      const thread = await db.collection("conversations").findOne({ ...scope, recipientId: "visitor" });
+      assert.equal(thread?.messages.length, 1);
+      assert.equal(await db.collection("comments").countDocuments({ ...scope, externalCommentId: id }), 1);
+    }
+    assert.equal(await db.collection("webhook_logs").countDocuments({ account: id, payload: { $exists: true } }), 0);
+  }
   const fbPayload = JSON.stringify({
     object: "page",
     entry: [{
@@ -620,12 +731,14 @@ try {
   assert.equal(expRaw.includes("SECRET_AD_TOKEN"), false);
   assert.equal(expRaw.includes("ENC_DETAILS"), false);
 
+  await links.insertOne({ organizationId: orgA, pageId: "1234", state: "subscribed" });
   const delRes = await fetch(`${base}/api/tenant/delete`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: base, Cookie: cookieA },
     body: JSON.stringify({ password: "StrongPassword!A1", confirmationPhrase: "DELETE MY ORGANIZATION" })
   });
   assert.equal(delRes.status, 200);
+  assert.equal(await links.countDocuments({ organizationId: orgA }), 0);
   assert.equal(await db.collection("social_accounts").countDocuments({ tenant: orgA }), 0);
   assert.equal(await db.collection("crm_leads").countDocuments({ organizationId: orgA }), 0);
   assert.equal(await db.collection("ad_accounts").countDocuments({ organizationId: orgA }), 0);
@@ -1024,7 +1137,11 @@ try {
     ]);
   }
 
+  await db.collection("accounts").insertOne({ userId: tdSharedUser, name: "personal legacy account" });
+  await links.insertOne({ organizationId: tdOrgA, pageId: "12345", token: "fixture-secret", state: "subscribed" });
   const exportedA = await exportOrganizationData(tdOrgA, tdSharedUser);
+  assert.equal(exportedA.data.socialAccounts.some(a => a.name === "personal legacy account"), false);
+  assert.deepEqual(exportedA.data.metaLeadPages, [{ pageId: "12345", state: "subscribed" }]);
   for (const field of [
     "contentSafetyReports",
     "contentSafetyBrands",
@@ -1055,6 +1172,7 @@ try {
   }
 
   const delResA = await deleteOrganizationData(tdOrgA, { actorUserId: tdSharedUser, reason: "Regression test" });
+  assert.equal(await db.collection("accounts").countDocuments({ userId: tdSharedUser, name: "personal legacy account" }), 1);
   for (const collection of ["onboarding_progress", "business_profiles"]) {
     assert.equal(await db.collection(collection).countDocuments({ organizationId: tdOrgA }), 0);
     assert.equal(await db.collection(collection).countDocuments({ organizationId: tdOrgB }), 1);
@@ -1062,6 +1180,7 @@ try {
   assert.equal(await db.collection("workspace_templates").countDocuments({ organizationId: tdOrgA }), 0);
   assert.equal(await db.collection("workspace_templates").countDocuments({ organizationId: tdOrgB }), 1);
   const expectedDelFields = [
+    "metaLeadPages", "workspaceTemplates", "onboardingProgress", "businessProfiles", "sessions", "refreshTokens",
     "contentSafetyReports",
     "contentSafetyBrands",
     "workspaceAiSettings",

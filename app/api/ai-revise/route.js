@@ -1,3 +1,4 @@
+import { guardAIRequest } from "@/lib/ai/requestGuard.mjs";
 import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
 import { isTrustedAppOrigin } from "@/lib/security/origin";
@@ -19,12 +20,9 @@ export async function POST(req) {
     return fail("Invalid revision request.", 400);
   try {
     const db = (await clientPromise).db("postfly");
+    const denied = await guardAIRequest(db, auth, "revision", req.headers);
+    if (denied) return Response.json({ error: denied.error }, { status: denied.status });
     const ai = await resolveWorkspaceAI(db, auth.organizationId, "composer");
-    const bucket = Math.floor(Date.now() / 60000);
-    const limit = await db.collection("ai_request_limits").findOneAndUpdate(
-      { _id: auth.organizationId + ":revision:" + bucket }, { $inc: { count: 1 }, $setOnInsert: { expiresAt: new Date((bucket + 2) * 60000) } },
-      { upsert: true, returnDocument: "after" });
-    if (limit.count > 10) return fail("Workspace rate limit reached.", 429);
     const profile = await db.collection("business_profiles").findOne({ organizationId: auth.organizationId, approved: true });
     const result = await generateWithProvider({ ...ai, signal: req.signal, json: true, prompt: JSON.stringify({
       instruction: b.variants

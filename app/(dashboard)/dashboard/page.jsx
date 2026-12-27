@@ -534,7 +534,7 @@ export default function DashboardPage() {
     try {
       const res = await fetch("/api/generate-content", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-Idempotency-Key": crypto.randomUUID() },
         body: JSON.stringify({ 
           topic: `${aiPrompt} (Tone: ${selectedTone}, Platform: ${selectedChannel})`,
           platform: selectedChannel === "all" ? "instagram" : selectedChannel

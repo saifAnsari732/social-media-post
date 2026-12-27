@@ -1,4 +1,6 @@
 import crypto from "node:crypto";
+import clientPromise from "@/lib/mongodb";
+import { ingestMetaLeadBatch } from "@/lib/metaLeadWebhook.mjs";
 import { verifySignature } from "@/lib/social/meta.mjs";
 import { collection, enqueue } from "@/lib/social/store.mjs";
 
@@ -28,6 +30,7 @@ export async function POST(req) {
       for (const a of rows) await enqueue(a.tenant,"event",{ platform:a.platform,account:a.id,entry },
         `event:${a.tenant}:${a.platform}:${a.id}:${digest}`);
     }
+    if (data.object === "page") await ingestMetaLeadBatch((await clientPromise).db("postfly"), data);
     return Response.json({ received:true });
   } catch { return new Response("Persistence unavailable",{ status:503 }); }
 }

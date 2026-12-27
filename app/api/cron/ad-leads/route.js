@@ -1,6 +1,8 @@
 import crypto from "node:crypto";
 import clientPromise from "@/lib/mongodb";
 import { runLeadSync } from "@/lib/adLeadSync";
+import { getWorkspaceBillingUser } from "@/lib/security/session";
+import { workspaceAccess } from "@/lib/billing/accessPolicy.mjs";
 import { hasPermission, PERMISSIONS } from "@/lib/security/rbac";
 
 export const dynamic = "force-dynamic";
@@ -44,11 +46,13 @@ export async function GET(req) {
             !await hasPermission({ user, orgRole: membership.role, organizationId: job.organizationId }, PERMISSIONS.MANAGE_INTEGRATIONS)) {
           throw new Error("Schedule owner no longer has access.");
         }
+        const owner = await getWorkspaceBillingUser({ user, organization, userId: job.userId, organizationId: job.organizationId });
+        if (!workspaceAccess(owner).allowed) throw new Error("Workspace subscription expired.");
         const imported = await runLeadSync(db, job);
         result = { success: true, imported };
         completed++;
       } catch {
-        result = { success: false, message: "Sync failed. Check provider access and configuration." };
+        result = { success: false, message: "Sync failed. Check billing, permissions and provider access." };
         failed++;
       }
       await schedules.updateOne({ _id: job._id, lease }, {

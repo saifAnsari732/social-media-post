@@ -154,6 +154,9 @@ export default function PublisherPage() {
   const [creativeBrief, setCreativeBrief] = useState({});
   const [aiImage, setAiImage] = useState(null);
   const [selectedTone, setSelectedTone] = useState("viral"); // 'viral' | 'professional' | 'story' | 'promo' | 'educational'
+  const [writingTips, setWritingTips] = useState(null);
+  const latestCopy = useRef({});
+  useEffect(() => { latestCopy.current = { title, description, tags, topic }; }, [title, description, tags, topic]);
   const [generating, setGenerating] = useState(false);
   const [posting, setPosting] = useState(false);
   const [results, setResults] = useState(null);
@@ -181,7 +184,8 @@ export default function PublisherPage() {
   const [instagramShareToFeed, setInstagramShareToFeed] = useState(true);
   const [facebookPlacement, setFacebookPlacement] = useState("reels_video"); // 'reels_video' | 'feed'
   const [gmbLocations, setGmbLocations] = useState([]);
-  const [gmbLocationId, setGmbLocationId] = useState("");
+  const [gmbTargets, setGmbTargets] = useState({});
+  const [gmbLocationError, setGmbLocationError] = useState("");
   const [gmbTopicType, setGmbTopicType] = useState("STANDARD"); // 'STANDARD' | 'EVENT' | 'OFFER'
   const [gmbCtaType, setGmbCtaType] = useState("");
   const [gmbCtaUrl, setGmbCtaUrl] = useState("");
@@ -364,6 +368,16 @@ export default function PublisherPage() {
     setInstagramPlacement(post.instagramPlacement || "reels");
     setInstagramShareToFeed(post.instagramShareToFeed !== false);
     setFacebookPlacement(post.facebookPlacement || "reels_video");
+    const options = post.gmbOptions || {};
+    setGmbTargets(options.locationIds || (options.locationId
+      ? Object.fromEntries((post.accountIds || []).map(id => [id, options.locationId])) : {}));
+    setGmbTopicType(options.topicType || "STANDARD");
+    setGmbCtaType(options.callToAction?.actionType || "");
+    setGmbCtaUrl(options.callToAction?.url || "");
+    setGmbEventStartDate(options.event?.schedule?.startDate || "");
+    setGmbEventEndDate(options.event?.schedule?.endDate || "");
+    setGmbCouponCode(options.offer?.couponCode || "");
+    setWritingTips(null);
     setFile(null);
     if (post.mediaUrl) {
       setFilePreview(post.mediaUrl);
@@ -381,7 +395,8 @@ export default function PublisherPage() {
 
     let deleteFromChannels = false;
     if (isPublished) {
-      deleteFromChannels = confirm("This post was published to social media channels.\n\nClick OK to DELETE from social channels (Facebook, YouTube, X, etc.) AND PostFly.\n\nClick CANCEL to only remove from PostFly (keeping it live on social channels).");
+      deleteFromChannels = confirm("Also delete the published post from connected channels? Choose Cancel to keep the remote post and review local removal.");
+      if (!deleteFromChannels && !confirm("Remove only the Postflyr record? The published post will stay online.")) return;
     } else {
       if (!confirm("Are you sure you want to delete this post/draft?")) return;
     }
@@ -628,6 +643,7 @@ export default function PublisherPage() {
   }
 
   async function handleEnhancePrompt() {
+    if (enhancingPrompt || generating) return;
     const rawInput = topic.trim();
     if (!rawInput) {
       toast("Please enter a rough idea or keywords to enhance first!", { icon: "💡" });
@@ -638,7 +654,7 @@ export default function PublisherPage() {
     try {
       const res = await fetch("/api/generate-content", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-user-id": user?.userId || "" },
+        headers: { "Content-Type": "application/json", "X-Idempotency-Key": crypto.randomUUID() },
         body: JSON.stringify({
           topic: rawInput,
           type: "enhance_prompt",
@@ -648,6 +664,7 @@ export default function PublisherPage() {
       const data = await res.json().catch(() => ({}));
 
       if (res.ok && data?.enhancedPrompt) {
+        if (latestCopy.current.topic !== topic) return toast("Your idea changed. The current text was kept.");
         setTopic(data.enhancedPrompt);
         setEnhanceCount(c => c + 1);
         toast.success("Prompt enhanced! Review or click Generate AI.");
@@ -662,6 +679,7 @@ export default function PublisherPage() {
   }
 
   async function handleGenerate(customTopic, overrideLength, overrideType, overrideHashtags) {
+    if (generating || enhancingPrompt) return;
     const allowed = checkPlanAccess({ action: "ai_generator", router, toast });
     if (!allowed) return;
     const promptToUse = customTopic || topic || title || "High Growth Social Strategy";
@@ -673,7 +691,7 @@ export default function PublisherPage() {
     try {
       const res = await fetch("/api/generate-content", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-user-id": user?.userId || "" },
+        headers: { "Content-Type": "application/json", "X-Idempotency-Key": crypto.randomUUID() },
         body: JSON.stringify({
           topic: promptToUse,
           platform: previewTab,
@@ -689,6 +707,12 @@ export default function PublisherPage() {
         throw new Error(data?.error || `AI content generation failed (HTTP ${res.status})`);
       }
 
+      if (Object.entries({ title, description, tags, topic }).some(([field, value]) => latestCopy.current[field] !== value)) {
+        toast("Your draft changed while AI was working. Your edits were kept.");
+        return;
+      }
+      setWritingTips([["Hook", data.hook], ["Call to action", data.callToAction],
+        ["Keywords", data.keywords?.join(", ")], ["Image alt text", data.altText]].filter(([, value]) => value));
       let gotData = false;
       if (data.title && overrideType !== "description" && overrideType !== "hashtags") {
         setTitle(data.title);
@@ -1043,6 +1067,25 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
       return;
     }
 
+    if (uploadingMedia) return toast.error("Wait for the media upload to finish.");
+    if (effectiveMode !== "draft" && gmbAccounts.some(a => !selectedGmbLocation(a._id)))
+      return toast.error("Select a synced location for each Google Business account.");
+    const gmbOptions = hasGmbSelected ? {
+      locationIds: Object.fromEntries(gmbAccounts.map(a => [a._id, selectedGmbLocation(a._id)])),
+      topicType: gmbTopicType,
+      ...(gmbCtaType
+        ? { callToAction: gmbCtaType === "CALL" ? { actionType: "CALL" } : { actionType: gmbCtaType, url: gmbCtaUrl } }
+        : {}),
+      ...((gmbTopicType === "EVENT" || gmbTopicType === "OFFER") && gmbEventStartDate
+        ? {
+            event: {
+              title: (title || "Local Business Update").slice(0, 58),
+              schedule: { startDate: gmbEventStartDate, endDate: gmbEventEndDate || gmbEventStartDate }
+            }
+          }
+        : {}),
+      ...(gmbTopicType === "OFFER" && gmbCouponCode ? { offer: { couponCode: gmbCouponCode } } : {})
+    } : null;
     setPosting(true);
     setProcessingAction(effectiveMode === "draft" ? "draft" : (effectiveMode === "schedule" ? "schedule" : "publish"));
     setResults(null);
@@ -1050,7 +1093,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
       const activeUserId = user?.userId || getStoredUser()?.userId;
 
       // Determine final mediaUrl and mediaType
-      let finalMediaUrl = filePreview || editingPost?.mediaUrl || null;
+      let finalMediaUrl = filePreview || null;
       let finalMediaType = isVideo ? "video" : (filePreview ? "image" : (editingPost?.mediaType || null));
 
       // UPDATE EXISTING DRAFT / POST
@@ -1080,7 +1123,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
             youtubeCategory,
             instagramPlacement,
             instagramShareToFeed: Boolean(instagramShareToFeed),
-            facebookPlacement
+            facebookPlacement, gmbOptions
           })
         });
         const data = await res.json();
@@ -1143,26 +1186,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
             instagramPlacement,
             instagramShareToFeed: Boolean(instagramShareToFeed),
             facebookPlacement,
-            ...(hasGmbSelected
-              ? {
-                  gmbOptions: {
-                    locationId: gmbLocationId || undefined,
-                    topicType: gmbTopicType,
-                    ...(gmbCtaType
-                      ? { callToAction: gmbCtaType === "CALL" ? { actionType: "CALL" } : { actionType: gmbCtaType, url: gmbCtaUrl } }
-                      : {}),
-                    ...((gmbTopicType === "EVENT" || gmbTopicType === "OFFER") && gmbEventStartDate
-                      ? {
-                          event: {
-                            title: (title || "Local Business Update").slice(0, 58),
-                            schedule: { startDate: gmbEventStartDate, endDate: gmbEventEndDate || gmbEventStartDate }
-                          }
-                        }
-                      : {}),
-                    ...(gmbTopicType === "OFFER" && gmbCouponCode ? { offer: { couponCode: gmbCouponCode } } : {})
-                  }
-                }
-              : {})
+            gmbOptions
           })
         });
       } else {
@@ -1186,27 +1210,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
         form.append("instagramPlacement", instagramPlacement);
         form.append("instagramShareToFeed", String(instagramShareToFeed));
         form.append("facebookPlacement", facebookPlacement);
-        if (hasGmbSelected) {
-          form.append(
-            "gmbOptions",
-            JSON.stringify({
-              locationId: gmbLocationId || undefined,
-              topicType: gmbTopicType,
-              ...(gmbCtaType
-                ? { callToAction: gmbCtaType === "CALL" ? { actionType: "CALL" } : { actionType: gmbCtaType, url: gmbCtaUrl } }
-                : {}),
-              ...((gmbTopicType === "EVENT" || gmbTopicType === "OFFER") && gmbEventStartDate
-                ? {
-                    event: {
-                      title: (title || "Local Business Update").slice(0, 58),
-                      schedule: { startDate: gmbEventStartDate, endDate: gmbEventEndDate || gmbEventStartDate }
-                    }
-                  }
-                : {}),
-              ...(gmbTopicType === "OFFER" && gmbCouponCode ? { offer: { couponCode: gmbCouponCode } } : {})
-            })
-          );
-        }
+        if (gmbOptions) form.append("gmbOptions", JSON.stringify(gmbOptions));
 
         const formHeaders = { "x-user-id": activeUserId || "" };
         if (effectiveMode === "now") {
@@ -1392,22 +1396,33 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
   const hasYouTubeSelected = accounts.some(a => selectedIds.includes(a._id) && a.platform === "youtube");
   const hasInstagramSelected = accounts.some(a => selectedIds.includes(a._id) && a.platform === "instagram");
   const hasFacebookSelected = accounts.some(a => selectedIds.includes(a._id) && a.platform === "facebook");
-  const hasGmbSelected = accounts.some(a => selectedIds.includes(a._id) && a.platform === "gmb");
-
+  const gmbAccounts = accounts.filter(a => selectedIds.includes(a._id) && a.platform === "gmb");
+  const hasGmbSelected = gmbAccounts.length > 0;
+  function selectedGmbLocation(id) {
+    const choices = gmbLocations.filter(loc => loc.accountDbId === id);
+    const saved = gmbTargets[id];
+    if (saved) return choices.find(loc => loc.locationId === saved || loc.locationId === "locations/" + saved)?.locationId || "";
+    return choices.length === 1 ? choices[0].locationId : "";
+  }
+  const gmbLocationId = hasGmbSelected ? selectedGmbLocation(gmbAccounts[0]._id) : "";
   useEffect(() => {
-    if (!hasGmbSelected || gmbLocations.length > 0) return;
-    fetch("/api/gmb/accounts", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (Array.isArray(data?.locations)) {
-          setGmbLocations(data.locations);
-          if (!gmbLocationId && data.locations[0]?.locationId) {
-            setGmbLocationId(data.locations[0].locationId);
-          }
-        }
+    if (!hasGmbSelected) return;
+    const controller = new AbortController();
+    setGmbLocationError("");
+    fetch("/api/gmb/accounts", { cache: "no-store", signal: controller.signal })
+      .then(async r => {
+        if (!r.ok) throw new Error();
+        const data = await r.json();
+        if (!controller.signal.aborted) setGmbLocations(data.locations || []);
       })
-      .catch(() => {});
-  }, [hasGmbSelected, gmbLocations.length, gmbLocationId]);
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setGmbLocations([]);
+          setGmbLocationError("Could not load locations. Check Google Business access and sync again.");
+        }
+      });
+    return () => controller.abort();
+  }, [hasGmbSelected]);
 
   return (
     <div className="space-y-7 max-w-[1600px] w-full mx-auto px-3 sm:px-6 lg:px-8 font-sans">
@@ -1431,6 +1446,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
               setDescription("");
               setTags("");
               setTopic("");
+              setWritingTips(null);
               setCreativeBrief({});
               setAiImage(null);
               setYoutubeFormat("auto");
@@ -1512,6 +1528,18 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
 
           {/* Studio Content Engine Box with Configurable Controls & Tone Selector */}
           <CreativeBrief value={creativeBrief} onChange={setCreativeBrief} image={aiImage} onImageChange={setAiImage}/>
+          {!!writingTips?.length && <details className="rounded-xl border border-slate-200 bg-white p-4 text-sm">
+            <summary className="cursor-pointer font-semibold text-slate-900">AI suggestions for this draft</summary>
+            <p className="mt-2 text-slate-600">Review before using. Suggestions are not automatically published.</p>
+            {writingTips.map(([label, value]) => <div key={label} className="mt-3 border-t border-slate-100 pt-3">
+              <div className="flex items-center justify-between gap-2">
+                <strong>{label}</strong>
+                <button type="button" aria-label={`Copy ${label}`} className="rounded-lg px-3 py-2 font-semibold text-blue-700 hover:bg-blue-50"
+                  onClick={async () => { try { await navigator.clipboard.writeText(value); toast.success("Copied"); }
+                    catch { toast.error("Select the text to copy it manually."); } }}>Copy</button>
+              </div><p className="break-words text-slate-700">{value}</p>
+            </div>)}
+          </details>}
           <CaptionRevision values={{ title, description, tags }} onApply={(field, value) => {
             if (field === "title") setTitle(value);
             if (field === "description") setDescription(value);
@@ -2936,22 +2964,21 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div className="space-y-1">
-                          <label className="text-[11px] font-semibold text-slate-700">Target Location</label>
-                          <select aria-label="Google Business target location"
-                            value={gmbLocationId}
-                            onChange={(e) => setGmbLocationId(e.target.value)}
-                            className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-blue-600 focus:outline-none"
-                          >
-                            {gmbLocations.length === 0 ? (
-                              <option value="">Default synced location</option>
-                            ) : (
-                              gmbLocations.map((loc) => (
-                                <option key={loc.locationId} value={loc.locationId}>
+                          {gmbLocationError && <p role="alert" className="text-xs text-red-700">{gmbLocationError}</p>}
+                          {gmbAccounts.map(account => {
+                            const locations = gmbLocations.filter(loc => loc.accountDbId === account._id);
+                            return <label key={account._id} className="block text-xs font-semibold text-slate-700">
+                              Location for {account.name || account._id}
+                              <select value={selectedGmbLocation(account._id)}
+                                onChange={e => setGmbTargets(prev => ({ ...prev, [account._id]: e.target.value }))}
+                                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800">
+                                <option value="" disabled>{locations.length ? "Select a location" : "Sync a location first"}</option>
+                                {locations.map(loc => <option key={loc.locationId} value={loc.locationId}>
                                   {loc.title}{loc.city ? ` (${loc.city})` : ""}
-                                </option>
-                              ))
-                            )}
-                          </select>
+                                </option>)}
+                              </select>
+                            </label>;
+                          })}
                         </div>
 
                         <div className="space-y-1">

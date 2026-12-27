@@ -24,6 +24,8 @@ try {
     NEXT_PUBLIC_APP_URL:base,NEXT_PUBLIC_BASE_URL:base,APP_URL:base,
     SESSION_SIGNING_SECRET:randomBytes(32).toString("hex"), ENCRYPTION_MASTER_KEY:randomBytes(32).toString("hex"),
     SCHEDULE_DISPATCH_SECRET:randomBytes(32).toString("hex"),
+    RAZORPAY_WEBHOOK_SECRET:randomBytes(32).toString("hex"),
+    RAZORPAY_KEY_ID:"rzp_test_fixture",RAZORPAY_KEY_SECRET:randomBytes(32).toString("hex"),
     FIREBASE_PROJECT_ID:"",FIREBASE_WEB_API_KEY:"",RESEND_API_KEY:"",SMTP_USER:"",SMTP_PASS:"",
     EMAIL_USER:"",EMAIL_PASS:"",GEMINI_API_KEY:"",CRON_SECRET:randomBytes(32).toString("hex"),CORS_ALLOWED_ORIGINS:base};
   async function run(args,environment=env){
@@ -43,9 +45,16 @@ try {
     if(i===89)throw Error("Local server readiness timeout.");
     await delay(500);
   }
+  for (const path of ["/register", "/signup"]) {
+    const redirect = await fetch(base + path, { redirect: "manual" });
+    const target = new URL(redirect.headers.get("location"), base);
+    if (redirect.status !== 307 || target.pathname !== (firebase ? "/firebase-login" : "/login") ||
+        target.searchParams.get("mode") !== "signup") throw Error("Registration handoff failed.");
+  }
   await run(["--test",firebase?"tests/firebase-emulator.mjs":"tests/security.test.mjs"],{
     ...env,DATABASE_URL:"",TEST_MONGO_URL:mongo.getUri("postfly")
   });
+  if (!firebase) await run(["--test","tests/razorpay.test.mjs"],{...env,DATABASE_URL:"",TEST_MONGO_URL:mongo.getUri("postfly")});
   if (!firebase) await run(["--test","tests/trial-http.test.mjs"],{...env,DATABASE_URL:"",TEST_MONGO_URL:mongo.getUri("postfly")});
   if (!firebase) await run(["--test","tests/ai-providers-http.test.mjs"],{...env,DATABASE_URL:"",TEST_MONGO_URL:mongo.getUri("postfly")});
   if (!firebase) await run(["--test","tests/workspace-http.test.mjs"],{...env,DATABASE_URL:"",TEST_MONGO_URL:mongo.getUri("postfly")});

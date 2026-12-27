@@ -1,3 +1,5 @@
+import { bindGmbLocations } from "@/lib/gmbPostTargets.mjs";
+import { mediaUploadError, allowsTextOnly } from "@/lib/postMedia.mjs";
 import { NextResponse } from "next/server";
 import { getAccounts, addPost, getPosts, updatePost, deletePost, getPostById, getUserById } from "@/lib/db";
 import { serverCache } from "@/lib/cache";
@@ -419,6 +421,7 @@ async function publishPost(req,{ auth:scheduledAuth,claimed } = {}) {
     if (json.gmbOptions && typeof json.gmbOptions === "object") {
       gmbOptions = json.gmbOptions;
     }
+    if (json.mediaUrl && typeof json.mediaUrl !== "string") return NextResponse.json({ error: "Invalid media URL." }, { status: 400 });
     if (json.mediaUrl) {
       mediaUrl = json.mediaUrl;
       mediaType = json.mediaType || (json.mediaUrl.includes("video") ? "video" : "image");
@@ -453,6 +456,7 @@ async function publishPost(req,{ auth:scheduledAuth,claimed } = {}) {
     if (gmbOptionsRaw) {
       try { gmbOptions = JSON.parse(String(gmbOptionsRaw)); } catch {}
     }
+    if (mediaUrlFromForm && typeof mediaUrlFromForm !== "string") return NextResponse.json({ error: "Invalid media URL." }, { status: 400 });
     if (!file && mediaUrlFromForm) {
       mediaUrl = mediaUrlFromForm;
       mediaType = mediaTypeFromForm || (mediaUrlFromForm.includes("video") ? "video" : "image");
@@ -466,6 +470,8 @@ async function publishPost(req,{ auth:scheduledAuth,claimed } = {}) {
     return NextResponse.json({ error:"Select at least one publishing account." },{ status:400 });
   }
   selectedAccountIds = [...new Set(selectedAccountIds.map(String))];
+  const uploadError = mediaUploadError(file, mediaUrl);
+  if (uploadError) return NextResponse.json({ error: uploadError.error }, { status: uploadError.status });
   let existing = claimed;
   if (postId && !claimed) {
     existing = await findWorkspacePost(postId,auth);
@@ -493,8 +499,14 @@ async function publishPost(req,{ auth:scheduledAuth,claimed } = {}) {
     return NextResponse.json({ error:"A selected destination is no longer supported. Edit the post and select an available channel." },{ status:409 });
   }
   const results = {};
-  if (dispatchAt && selectedAccountIds.some(id=>!accounts.some(account=>String(account._id) === id)))
+  if (publishMode !== "draft" && selectedAccountIds.some(id=>!accounts.some(account=>String(account._id) === id)))
     return NextResponse.json({ error:"One or more selected channels are unavailable." },{ status:400 });
+
+  if (publishMode !== "draft" && accounts.some(a => a.platform === "gmb" && selectedAccountIds.includes(String(a._id)))) {
+    const db = (await clientPromise).db("postfly");
+    try { gmbOptions = await bindGmbLocations(db, auth.organizationId, accounts, selectedAccountIds, gmbOptions); }
+    catch { return NextResponse.json({ error: "Check the selected Google Business locations and your posting access." }, { status: 409 }); }
+  }
 
   // Upload file or base64 to ImageKit to store clean CDN URL
   if (file && typeof file === "object" && file.size > 0) {
@@ -515,11 +527,10 @@ async function publishPost(req,{ auth:scheduledAuth,claimed } = {}) {
           (err, res) => (err ? reject(err) : resolve(res))
         );
       });
-      if (ikRes && ikRes.url) {
-        mediaUrl = ikRes.url;
-      }
-    } catch (e) {
-      console.error("ImageKit upload error in post route:", e);
+      if (!ikRes?.url) throw new Error("Missing upload URL");
+      mediaUrl = ikRes.url;
+    } catch {
+      return NextResponse.json({ error: "Media upload failed. The post was not saved or published. Please retry." }, { status: 502 });
     }
   } else if (mediaUrl && mediaUrl.startsWith("data:")) {
     try {
@@ -535,22 +546,16 @@ async function publishPost(req,{ auth:scheduledAuth,claimed } = {}) {
           (err, res) => (err ? reject(err) : resolve(res))
         );
       });
-      if (ikRes && ikRes.url) {
-        mediaUrl = ikRes.url;
-      }
-    } catch (e) {
-      console.error("ImageKit base64 upload error in post route:", e);
+      if (!ikRes?.url) throw new Error("Missing upload URL");
+      mediaUrl = ikRes.url;
+    } catch {
+      return NextResponse.json({ error: "Media upload failed. The post was not saved or published. Please retry." }, { status: 502 });
     }
   }
 
   // If user is saving as draft or scheduling for future
   if (publishMode === "schedule" || publishMode === "draft") {
-    const selectedForSchedule = selectedAccountIds
-      .map((id) => accounts.find((a) => a._id.toString() === id))
-      .filter(Boolean);
-    const scheduleAllowsTextOnly =
-      selectedForSchedule.length > 0 && selectedForSchedule.every((a) => a.platform === "gmb");
-    if (dispatchAt && (mediaUrl || !scheduleAllowsTextOnly)) {
+    if (dispatchAt && (mediaUrl || !allowsTextOnly(accounts, selectedAccountIds))) {
       try { approvedMediaUrl(mediaUrl,process.env.IMAGEKIT_URL_ENDPOINT || process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT); }
       catch { return NextResponse.json({ error:"Upload your media to ImageKit before scheduling." },{ status:400 }); }
     }
@@ -604,13 +609,7 @@ async function publishPost(req,{ auth:scheduledAuth,claimed } = {}) {
     return NextResponse.json({ success: true, post: savedPost, results });
   }
 
-  const selectedAccountsList = selectedAccountIds
-    .map((id) => accounts.find((a) => a._id.toString() === id))
-    .filter(Boolean);
-  const allTargetsAllowTextOnly =
-    selectedAccountsList.length > 0 && selectedAccountsList.every((a) => a.platform === "gmb");
-
-  if (!file && !mediaUrl && !allTargetsAllowTextOnly) {
+  if (!file && !mediaUrl && !allowsTextOnly(accounts, selectedAccountIds)) {
     return NextResponse.json({ error: "Media file is required for publishing" }, { status: 400 });
   }
 
@@ -630,17 +629,31 @@ async function publishPost(req,{ auth:scheduledAuth,claimed } = {}) {
     }
     try {
       const mediaRes = await fetch(safeMediaUrl, { redirect: "error", signal: AbortSignal.timeout(20000) });
-      if (mediaRes.ok) {
-        const arrayBuffer = await mediaRes.arrayBuffer();
-        buffer = Buffer.from(arrayBuffer);
-        const fetchedContentType = mediaRes.headers.get("content-type") || "";
-        if (fetchedContentType.startsWith("video/") || mediaType === "video" || safeMediaUrl.match(/\.(mp4|mov|webm|avi|m4v|mkv)/i)) {
-          isVideo = true;
-          mediaType = "video";
+      if (!mediaRes.ok || !mediaRes.body) throw new Error("Media unavailable");
+      const reader = mediaRes.body.getReader();
+      const chunks = [];
+      let bytes = 0;
+      try {
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          bytes += value.byteLength;
+          if (bytes > 100 * 1024 * 1024) {
+            await reader.cancel();
+            return NextResponse.json({ error: "Media exceeds the 100 MB limit." }, { status: 413 });
+          }
+          chunks.push(value);
         }
+      } finally { reader.releaseLock(); }
+      if (!bytes) throw new Error("Empty media");
+      buffer = Buffer.concat(chunks, bytes);
+      const fetchedContentType = mediaRes.headers.get("content-type") || "";
+      if (fetchedContentType.startsWith("video/") || mediaType === "video" || safeMediaUrl.match(/\.(mp4|mov|webm|avi|m4v|mkv)/i)) {
+        isVideo = true;
+        mediaType = "video";
       }
-    } catch (fetchErr) {
-      console.error("Error fetching media buffer from CDN:", fetchErr?.message);
+    } catch {
+      return NextResponse.json({ error: "The attached media could not be downloaded. Check the file and retry." }, { status: 502 });
     }
   }
 
@@ -671,7 +684,7 @@ async function publishPost(req,{ auth:scheduledAuth,claimed } = {}) {
     if (data.status === "Awaiting confirmation") {
       data = { ...data,organizationId:auth.organizationId,confirmationStartedAt:new Date(),confirmationDueAt:new Date() };
     }
-    data={...data,campaignName,organizationId:auth.organizationId,userId:existing?.userId || userId};
+    data={...data,campaignName,gmbOptions,organizationId:auth.organizationId,userId:existing?.userId || userId};
     if (!dispatch) return postId ? updatePost(postId,data,existing?.userId || userId) : addPost(data);
     const result = await publishCollection.findOneAndUpdate(
       { _id:dispatch._id,userId:dispatch.userId,status:"Publishing",dispatchToken:dispatch.dispatchToken },
@@ -970,6 +983,11 @@ export async function PUT(req) {
       const updatePayload = {
         updatedAt: new Date().toISOString()
       };
+      if (body.gmbOptions !== undefined) {
+        if (body.gmbOptions !== null && (typeof body.gmbOptions !== "object" || Array.isArray(body.gmbOptions)))
+          return NextResponse.json({ error: "Invalid Google Business settings." }, { status: 400 });
+        updatePayload.gmbOptions = body.gmbOptions;
+      }
       if (body.title !== undefined) updatePayload.title = body.title;
       if (typeof body.campaignName==="string") updatePayload.campaignName=body.campaignName.trim().slice(0,120);
       if (body.description !== undefined) updatePayload.description = body.description;
@@ -1003,8 +1021,6 @@ export async function PUT(req) {
         const dispatchAt = futureDate(pending.scheduledAt);
         if (!dispatchAt || !auth.organizationId || !process.env.DATABASE_URL)
           return NextResponse.json({ error:"Scheduling requires a workspace and a future time with a time zone." },{ status:400 });
-        try { approvedMediaUrl(pending.mediaUrl,process.env.IMAGEKIT_URL_ENDPOINT || process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT); }
-        catch { return NextResponse.json({ error:"Upload your media to ImageKit before scheduling." },{ status:400 }); }
         if (!Array.isArray(pending.accountIds) || !pending.accountIds.length)
           return NextResponse.json({ error:"Select at least one publishing account." },{ status:400 });
         const accounts = await getAccounts(userId,auth.organizationId);
@@ -1012,6 +1028,13 @@ export async function PUT(req) {
           return NextResponse.json({ error:"A selected destination is no longer supported. Choose an available channel." },{ status:409 });
         if (pending.accountIds.some(id=>!accounts.some(account=>String(account._id) === String(id))))
           return NextResponse.json({ error:"One or more selected channels are unavailable." },{ status:400 });
+        if (pending.mediaUrl || !allowsTextOnly(accounts, pending.accountIds)) {
+          try { approvedMediaUrl(pending.mediaUrl,process.env.IMAGEKIT_URL_ENDPOINT || process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT); }
+          catch { return NextResponse.json({ error:"Upload your media to ImageKit before scheduling." },{ status:400 }); }
+        }
+        const db = (await clientPromise).db("postfly");
+        try { updatePayload.gmbOptions = await bindGmbLocations(db, auth.organizationId, accounts, pending.accountIds.map(String), pending.gmbOptions); }
+        catch { return NextResponse.json({ error: "Check the selected Google Business locations and your posting access." }, { status: 409 }); }
         updatePayload.organizationId = auth.organizationId;
         updatePayload.scheduledBy = userId;
         updatePayload.scheduledDispatchAt = dispatchAt;

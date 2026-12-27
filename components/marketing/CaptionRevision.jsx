@@ -21,7 +21,7 @@ export default function CaptionRevision({ values, onApply }) {
     try {
       const r = await fetch("/api/ai-revise", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-Idempotency-Key": crypto.randomUUID() },
         body: JSON.stringify({ field, action, instruction, text: original, variants })
       });
       const d = await r.json();

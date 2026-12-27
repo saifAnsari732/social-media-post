@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
+import { MongoClient } from "mongodb";
 import { computeServerOrderPricing } from "../lib/billing/plans.js";
 import {
   verifyRazorpayPaymentSignature,
@@ -71,6 +72,8 @@ test("Razorpay payment and webhook HMAC-SHA256 signature verification", () => {
 });
 
 liveTest("Live Razorpay webhook rejects invalid signatures, processes payment.captured idempotently, and handles refunds", async () => {
+  assert.match(BASE_URL, /^http:\/\/127\.0\.0\.1:\d+$/);
+  assert.match(process.env.TEST_MONGO_URL || "", /^mongodb:\/\/127\.0\.0\.1:\d+\//);
   const statusRes = await fetch(`${BASE_URL}/api/webhook/razorpay`);
   assert.equal(statusRes.status, 200);
   const statusJson = await statusRes.json();
@@ -117,6 +120,14 @@ liveTest("Live Razorpay webhook rejects invalid signatures, processes payment.ca
   const eventId = `evt_${ts}`;
   const orderId = `order_${ts}`;
   const paymentId = `pay_${ts}`;
+  // A signed event alone is insufficient. A local server-created order must exist.
+  const client = await MongoClient.connect(process.env.TEST_MONGO_URL);
+  try {
+    await client.db("postfly").collection("razorpay_orders").insertOne({
+      orderId, userId, organizationId: signupData.user.organizationId, planName: "Growth", billingCycle: "monthly",
+      currency: "INR", originalAmount: 4999, discountAmount: 0, finalAmount: 4999, amountPaisa: 499900, status: "created"
+    });
+  } finally { await client.close(); }
 
   const capturePayload = JSON.stringify({
     event: "payment.captured",

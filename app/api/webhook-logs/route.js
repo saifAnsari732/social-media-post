@@ -15,12 +15,12 @@ export async function GET(req) {
 
     // Fetch the 50 most recent webhook logs
     const logs = await db.collection("webhook_logs")
-      .find({})
+      .find({}, { projection: { platform: 1, eventType: 1, account: 1, receivedAt: 1, organizationId: 1 } })
       .sort({ receivedAt: -1 })
       .limit(50)
       .toArray();
 
-    return NextResponse.json({ logs });
+    return NextResponse.json({ logs }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Webhook Logs Error:", error);
     return NextResponse.json({ error: "Failed to fetch logs" }, { status: 500 });

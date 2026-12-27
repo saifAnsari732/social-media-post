@@ -1,5 +1,6 @@
 "use client";
 
+import { leadScheduleRows } from "@/lib/leadSchedules.mjs";
 import Link from "next/link";
 import MetaLeadWebhookPanel from "@/components/MetaLeadWebhookPanel";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -50,6 +51,7 @@ function LeadCard({ lead, onSave }) {
   const [status, setStatus] = useState(lead.status || "New");
   const [notes, setNotes] = useState(lead.notes || "");
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const [savedFlag, setSavedFlag] = useState(false);
 
   useEffect(() => {
@@ -61,10 +63,13 @@ function LeadCard({ lead, onSave }) {
     e.preventDefault();
     setSaving(true);
     setSavedFlag(false);
+    setSaveError("");
     try {
       await onSave({ id: lead.id, source: lead.source, status, notes });
       setSavedFlag(true);
       setTimeout(() => setSavedFlag(false), 2000);
+    } catch (error) {
+      setSaveError(error.message || "Could not save this lead.");
     } finally {
       setSaving(false);
     }
@@ -122,6 +127,7 @@ function LeadCard({ lead, onSave }) {
         </div>
       )}
 
+      {saveError && <p role="alert" className="mt-3 text-sm text-red-700">{saveError}</p>}
       <form onSubmit={handleSubmit} className="mt-4 grid gap-3 sm:grid-cols-12 items-end">
         <div className="sm:col-span-3">
           <label className="mb-1.5 block text-[12px] font-medium text-[#667085]">
@@ -251,20 +257,15 @@ export default function AdLeadsPage() {
       }
       if (gAccountsRes.ok) {
         const gData = await gAccountsRes.json();
-        const acctList = gData.items || [];
+        const acctList = (gData.items || []).filter(a => !a.manager);
         setAccounts(acctList);
-        if (acctList.length > 0) {
-          const initialCustomer = acctList[0].id;
-          setSelectedCustomer((prev) => prev || initialCustomer);
-        }
+        setSelectedCustomer(prev => acctList.some(a => a.id === prev) ? prev : acctList[0]?.id || "");
       }
       if (metaRes.ok) {
         const mData = await metaRes.json();
         const pages = mData.pages || [];
         setMetaPages(pages);
-        if (pages.length > 0) {
-          setMetaForm((prev) => ({ ...prev, page: prev.page || pages[0].id }));
-        }
+        setMetaForm(prev => ({ ...prev, page: pages.some(page => page.id === prev.page) ? prev.page : pages[0]?.id || "" }));
       }
     } catch {
       // Non-blocking background metadata load
@@ -280,25 +281,23 @@ export default function AdLeadsPage() {
   }, [loadSchedulesAndSources]);
 
   useEffect(() => {
-    if (!selectedCustomer) {
-      setFormCampaigns([]);
-      return;
-    }
+    setFormCampaigns([]);
+    setGoogleForm(prev => ({ ...prev, campaign: "" }));
+    if (!selectedCustomer) return;
+    const controller = new AbortController();
     fetch(`/api/google-ads/form-campaigns?customer=${encodeURIComponent(selectedCustomer)}`, {
-      cache: "no-store",
-    })
-      .then((r) => (r.ok ? r.json() : { items: [] }))
-      .then((d) => {
-        const campList = d.items || [];
-        setFormCampaigns(campList);
-        if (campList.length > 0) {
-          setGoogleForm((prev) => ({
-            ...prev,
-            campaign: prev.campaign || campList[0]?.campaign?.id || "",
-          }));
-        }
-      })
-      .catch(() => setFormCampaigns([]));
+      cache: "no-store", signal: controller.signal,
+    }).then(async response => {
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not load Google Ads campaigns.");
+      if (controller.signal.aborted) return;
+      const campaigns = data.items || [];
+      setFormCampaigns(campaigns);
+      setGoogleForm(prev => ({ ...prev, campaign: campaigns[0]?.campaign?.id || "" }));
+    }).catch(error => {
+      if (!controller.signal.aborted) setErrorMsg(error.message);
+    });
+    return () => controller.abort();
   }, [selectedCustomer]);
 
   async function handleSyncMeta() {
@@ -345,6 +344,7 @@ export default function AdLeadsPage() {
 
   async function handleSaveLead(payload) {
     setErrorMsg("");
+    setStatusMsg("");
     const res = await fetch("/api/ad-leads", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -352,8 +352,7 @@ export default function AdLeadsPage() {
     });
     const data = await res.json();
     if (!res.ok) {
-      setErrorMsg(data.error || "Failed to update lead");
-      return;
+      throw new Error(data.error || "Failed to update lead");
     }
     setItems((prev) =>
       prev.map((item) =>
@@ -375,7 +374,7 @@ export default function AdLeadsPage() {
         body: JSON.stringify({
           provider,
           enabled: !currentEnabled,
-          customer: selectedCustomer,
+          customer: provider === "google" ? selectedCustomer : null,
         }),
       });
       const data = await res.json();
@@ -535,6 +534,7 @@ export default function AdLeadsPage() {
               <select
                 aria-label="Google Ads customer"
                 value={selectedCustomer}
+                disabled={!!savingSchedule || creatingGoogleForm || syncingGoogle}
                 onChange={(e) => setSelectedCustomer(e.target.value)}
                 className="w-full rounded-xl border border-[#DCE4F0] bg-[#F7F8FC] px-3 py-2 text-[13px] font-medium text-[#17172E] outline-none focus:border-[#1D4ED8] focus:bg-white"
               >
@@ -602,7 +602,7 @@ export default function AdLeadsPage() {
             <button
               type="button"
               onClick={handleSyncGoogle}
-              disabled={syncingGoogle}
+              disabled={syncingGoogle || !selectedCustomer}
               className="inline-flex items-center gap-2 rounded-xl border border-[#DCE4F0] bg-[#EFF6FF] px-4 py-2.5 text-[13px] font-semibold text-[#1D4ED8] transition hover:bg-[#DBEAFE] disabled:opacity-60 cursor-pointer"
             >
               {syncingGoogle ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
@@ -619,35 +619,29 @@ export default function AdLeadsPage() {
               <h2 className="text-[14px] font-semibold text-[#17172E]">Daily Automatic Sync</h2>
             </div>
             <span className="text-[11px] font-medium text-[#667085]">
-              {schedulerConfigured ? "Scheduler configured" : "Manual trigger mode"}
+              {schedulerConfigured ? "Schedule key configured" : "Daily sync unavailable"}
             </span>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            {(jobs.length > 0
-              ? jobs
-              : [
-                  { provider: "Meta", enabled: false },
-                  { provider: "Google Ads", enabled: false },
-                ]
-            ).map((job) => (
+            {leadScheduleRows(jobs, selectedCustomer).map((job) => (
               <div
                 key={job.provider}
                 className="flex items-center justify-between gap-3 rounded-xl border border-[#E9EAF3] bg-[#F7F8FC] px-4 py-3"
               >
                 <div className="min-w-0">
-                  <p className="text-[13px] font-semibold text-[#17172E]">{job.provider}</p>
+                  <p className="text-[13px] font-semibold text-[#17172E]">{job.label}{job.customer ? " · " + job.customer : ""}</p>
                   <p className="text-[12px] text-[#667085] truncate">
                     {job.lastRunAt
                       ? `Last run ${formatDate(job.lastRunAt)}${
-                          job.lastResult ? ` • ${job.lastResult.imported ?? 0} imported` : ""
+                          job.lastResult?.success === false ? " · Sync failed" : job.lastResult ? ` · ${job.lastResult.imported ?? 0} imported` : ""
                         }`
                       : "No scheduled run recorded yet"}
                   </p>
                 </div>
                 <button
                   type="button"
-                  disabled={savingSchedule === job.provider}
+                  disabled={!!savingSchedule || (!job.enabled && (!schedulerConfigured || (job.provider === "google" ? !job.customer : !metaPages.length)))}
                   onClick={() => handleToggleSchedule(job.provider, job.enabled)}
                   className={`shrink-0 rounded-lg px-3 py-1.5 text-[12px] font-semibold transition cursor-pointer ${
                     job.enabled
@@ -765,7 +759,7 @@ export default function AdLeadsPage() {
             <button
               type="submit"
               aria-label="Create Google lead form"
-              disabled={creatingGoogleForm}
+              disabled={creatingGoogleForm || !selectedCustomer || !googleForm.campaign}
               className="inline-flex items-center gap-2 rounded-xl bg-[#1D4ED8] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#1E40AF] disabled:opacity-60 cursor-pointer"
             >
               {creatingGoogleForm && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
@@ -825,7 +819,7 @@ export default function AdLeadsPage() {
             <button
               type="submit"
               aria-label="Create Meta lead form"
-              disabled={creatingMetaForm}
+              disabled={creatingMetaForm || !metaForm.page}
               className="inline-flex items-center gap-2 rounded-xl bg-[#1D4ED8] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#1E40AF] disabled:opacity-60 cursor-pointer"
             >
               {creatingMetaForm && <Loader2 className="h-3.5 w-3.5 animate-spin" />}

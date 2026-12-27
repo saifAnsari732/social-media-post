@@ -208,6 +208,13 @@ try {
       await send("Page.navigate", { url: base + path });
       try {
         await until(() => evaluate("location.pathname===" + JSON.stringify(path) + " && document.readyState==='complete' && !!document.querySelector('main h1')"), path + " heading", 120);
+        if (path === "/ad-leads") {
+          await until(() => evaluate("Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Manage webhooks')"), "webhook controls");
+          await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='Manage webhooks').click()");
+          await until(() => evaluate("document.body.innerText.includes('Connect a Meta Ads account with an accessible Page first.')"), "disconnected Meta state");
+          assert.equal(await evaluate("Array.from(document.querySelectorAll('button')).filter(b=>b.textContent.includes('Enable daily sync')&&b.disabled).length"), 2);
+          assert.equal(await evaluate("fetch('/api/webhook-logs').then(r=>r.status)"), 403, "logs require an admin");
+        }
         if (process.env.BROWSER_SMOKE_CONTROL_AUDIT) {
           const items = await evaluate(`Array.from(document.querySelectorAll('main button, main a[href], main input, main select, main textarea')).filter(el =>
             el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' &&
@@ -222,6 +229,10 @@ try {
           await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width === 360 });
           await delay(100);
           if (!await evaluate("document.documentElement.scrollWidth<=innerWidth")) issues.push(path + " overflow at " + width);
+          if (path === "/ad-leads" && [360, 1440].includes(width) && process.env.BROWSER_SMOKE_SCREENSHOT) {
+            const shot = await send("Page.captureScreenshot", { format: "png" });
+            await writeFile(process.env.BROWSER_SMOKE_SCREENSHOT.replace(".png", "-leads-" + width + ".png"), Buffer.from(shot.data, "base64"));
+          }
         }
       } catch (e) { issues.push(path + ": " + e.message); }
       await send("Emulation.clearDeviceMetricsOverride");
@@ -285,6 +296,20 @@ try {
   await until(() => evaluate("location.pathname==='/super-admin/ai-credits' && document.body.innerText.includes('AI Credit')"), "admin AI credits");
   await send("Page.navigate", { url: base + "/admin" });
   await until(() => evaluate("location.pathname==='/admin' && document.body.innerText.includes('System Admin Control Center')"), "server-authorized admin dashboard");
+  await send("Page.navigate", { url: base + "/webhook-logs" });
+  await until(() => evaluate("document.body.innerText.includes('No matching events in recent activity.')"), "admin webhook empty state");
+  await evaluate("document.querySelector('select[aria-label=\"Filter webhook channel\"]').focus()");
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowDown", windowsVirtualKeyCode: 40 });
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: "ArrowDown", windowsVirtualKeyCode: 40 });
+  assert.equal(await evaluate("document.querySelector('select[aria-label=\"Filter webhook channel\"]').value"), "facebook");
+  await evaluate("Array.from(document.querySelectorAll('main button')).find(b=>b.textContent.trim()==='Refresh').click()");
+  await until(() => evaluate("document.body.innerText.includes('Last checked') && !!document.querySelector('section[aria-busy=false]')"), "webhook refresh");
+  for (const width of [360, 768, 1024, 1440, 1920]) {
+    await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width === 360 });
+    await delay(150);
+    assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth"), "webhook log overflow at " + width);
+  }
+  console.log("Admin webhook logs, permission, keyboard filter and refresh passed.");
   console.log("Super admin navigation, responsive widths and AI credits passed.");
   assert.deepEqual(exceptions, [], "uncaught browser exceptions");
   console.log("Browser CRM submission passed.");

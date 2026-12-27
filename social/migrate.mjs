@@ -17,6 +17,7 @@ try {
     db.collection("business_profiles").createIndex({organizationId:1},{unique:true}),
     db.collection("marketing_controls").createIndex({organizationId:1},{unique:true}),
     db.collection("crm_leads").createIndex({organizationId:1,id:1},{unique:true}),
+    db.collection("meta_lead_page_links").createIndex({pageId:1,state:1}),
     db.collection("crm_leads").createIndex({organizationId:1,updatedAt:-1,id:1}),
     db.collection("crm_leads").createIndex({organizationId:1,followUpAt:1,id:1}),
     db.collection("crm_leads").createIndex({organizationId:1,emailHash:1}),

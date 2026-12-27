@@ -1,3 +1,4 @@
+import { persistWebhookEvent } from "@/lib/social/webhookLease.mjs";
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import clientPromise from "@/lib/mongodb";
@@ -7,7 +8,8 @@ import { matchRule } from "@/lib/automation/rule-matcher";
 import { sendReply } from "@/lib/automation/reply-sender";
 import { timingSafeEqualStr } from "@/lib/security/crypto";
 import { normalizeTimestamp } from "@/lib/social/sync.mjs";
-import { metaLeadEvents, ingestMetaLeadEvent } from "@/lib/metaLeadWebhook.mjs";
+import { messagingWindow } from "@/lib/social/meta.mjs";
+import { ingestMetaLeadBatch } from "@/lib/metaLeadWebhook.mjs";
 
 export async function GET(req) {
   const verifyToken = process.env.META_WEBHOOK_VERIFY_TOKEN || "";
@@ -48,36 +50,14 @@ export async function POST(req) {
       return new NextResponse("Invalid JSON", { status: 400 });
     }
 
-    const leadEvents = metaLeadEvents(data);
-    if (leadEvents.length) {
-      const db = (await clientPromise).db("postfly");
-      for (const event of leadEvents) await ingestMetaLeadEvent(db, event);
-    }
-    // Await durable processing before acknowledging so serverless runtimes do not drop events.
+    // Persist independent inbox updates even if a Page lead needs redelivery.
     await processFacebookEvent(data);
+    await ingestMetaLeadBatch((await clientPromise).db("postfly"), data);
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {
-    console.error("Facebook webhook error:", error?.message);
+    console.error("Facebook webhook processing failed");
     return new NextResponse("Internal Server Error", { status: 500 });
   }
-}
-
-async function claimEvent(db, eventKey) {
-  try {
-    const res = await db.collection("webhook_event_dedup").updateOne(
-      { _id: eventKey },
-      { $setOnInsert: { createdAt: new Date() } },
-      { upsert: true }
-    );
-    return res.upsertedCount === 1;
-  } catch (err) {
-    if (err?.code === 11000) return false;
-    throw err;
-  }
-}
-
-async function releaseEvent(db, eventKey) {
-  await db.collection("webhook_event_dedup").deleteOne({ _id: eventKey }).catch(() => {});
 }
 
 async function processFacebookEvent(data) {
@@ -99,6 +79,7 @@ async function processFacebookEvent(data) {
       const tenantUserId = acc.userId || null;
       const tenantOrgId = acc.organizationId || null;
       if (!tenantUserId) continue;
+      const scope = tenantOrgId ? { organizationId: tenantOrgId } : { userId: tenantUserId, organizationId: null };
       const ruleAccountIds = [pageId, acc._id?.toString()].filter(Boolean);
 
       if (Array.isArray(entry.messaging)) {
@@ -106,27 +87,18 @@ async function processFacebookEvent(data) {
           if (!event.message || event.message.is_echo || !event.sender?.id || String(event.sender.id) === pageId) continue;
           const mid = event.message.mid || `${event.sender.id}:${event.timestamp || ""}:${crypto.createHash("sha256").update(String(event.message.text || "")).digest("hex").slice(0, 16)}`;
           const dedupKey = `fb:dm:${tenantOrgId || tenantUserId}:${pageId}:${crypto.createHash("sha256").update(String(mid)).digest("hex").slice(0, 32)}`;
-          if (!(await claimEvent(db, dedupKey))) continue;
-
-          try {
+          if (!(await persistWebhookEvent(db, dedupKey, async () => {
             const msgTs = normalizeTimestamp(event.timestamp) || new Date().toISOString();
             await logWebhookEvent({
               platform: "facebook",
               eventType: "dm",
               organizationId: tenantOrgId,
               account: pageId,
-              payload: event,
-              processed: true,
               receivedAt: new Date().toISOString()
             });
 
             const accKey = acc._id?.toString() || pageId;
-            const convScope = tenantOrgId
-              ? { platform: "facebook", recipientId: event.sender.id, $and: [
-                  { $or: [{ organizationId: tenantOrgId }, { userId: tenantUserId, organizationId: { $exists: false } }] },
-                  { $or: [{ accountId: accKey }, { accountId: pageId }, { externalId: `fb_dm_${pageId}_${event.sender.id}` }] }
-                ] }
-              : { userId: tenantUserId, platform: "facebook", recipientId: event.sender.id, $or: [{ accountId: accKey }, { accountId: pageId }, { externalId: `fb_dm_${pageId}_${event.sender.id}` }] };
+            const convScope = { ...scope, platform: "facebook", recipientId: event.sender.id, $or: [{ accountId: accKey }, { accountId: pageId }, { externalId: `fb_dm_${pageId}_${event.sender.id}` }] };
             const existingConv = await db.collection("conversations").findOne(convScope);
             const externalId = existingConv?.externalId || `fb_dm_${pageId}_${event.sender.id}`;
             const isNewer = !existingConv?.lastMessageAt || new Date(msgTs).getTime() >= new Date(existingConv.lastMessageAt).getTime();
@@ -139,7 +111,7 @@ async function processFacebookEvent(data) {
             };
             const alreadyHasMsg = Array.isArray(existingConv?.messages) && existingConv.messages.some((m) => m?.id === newMsg.id);
             await db.collection("conversations").updateOne(
-              existingConv?._id ? { _id: existingConv._id } : { userId: tenantUserId, externalId },
+              existingConv?._id ? { ...scope, _id: existingConv._id } : { ...scope, externalId },
               {
                 $set: {
                   userId: existingConv?.userId || tenantUserId,
@@ -163,12 +135,9 @@ async function processFacebookEvent(data) {
               },
               { upsert: !existingConv?._id }
             );
-          } catch (persistErr) {
-            await releaseEvent(db, dedupKey);
-            throw persistErr;
-          }
+          }))) continue;
 
-          if (event.message.text) {
+          if (event.message.text && messagingWindow(normalizeTimestamp(event.timestamp))) {
             const rule = await matchRule(ruleAccountIds, "facebook", "dm", event.message.text, tenantUserId, tenantOrgId);
             if (rule) {
               await sendReply(rule, event.sender.id, event.message.text, "facebook", "dm", acc);
@@ -187,9 +156,7 @@ async function processFacebookEvent(data) {
           if (isSelfComment && v.verb === "add") continue;
 
           const dedupKey = `fb:cmt:${tenantOrgId || tenantUserId}:${pageId}:${crypto.createHash("sha256").update(`${commentId}:${v.verb || "add"}:${v.edited_time || v.created_time || ""}`).digest("hex").slice(0, 32)}`;
-          if (!(await claimEvent(db, dedupKey))) continue;
-
-          try {
+          if (!(await persistWebhookEvent(db, dedupKey, async () => {
             const parsedCreated = normalizeTimestamp(v.created_time);
             const fallbackTs = normalizeTimestamp(entry.time) || new Date().toISOString();
             await logWebhookEvent({
@@ -197,41 +164,33 @@ async function processFacebookEvent(data) {
               eventType: "comment",
               organizationId: tenantOrgId,
               account: pageId,
-              payload: v,
-              processed: true,
               receivedAt: new Date().toISOString()
             });
 
             if (v.verb === "remove") {
               await db.collection("comments").deleteOne(
-                tenantOrgId
-                  ? { id: `fb_cmt_${commentId}`, $or: [{ organizationId: tenantOrgId }, { userId: tenantUserId, organizationId: { $exists: false } }] }
-                  : { userId: tenantUserId, id: `fb_cmt_${commentId}` }
+                { ...scope, id: `fb_cmt_${commentId}` }
               );
-              continue;
+              return;
             }
 
             if (v.verb === "hide" || v.verb === "unhide") {
               await db.collection("comments").updateOne(
-                tenantOrgId
-                  ? { id: `fb_cmt_${commentId}`, $or: [{ organizationId: tenantOrgId }, { userId: tenantUserId, organizationId: { $exists: false } }] }
-                  : { userId: tenantUserId, id: `fb_cmt_${commentId}` },
+                { ...scope, id: `fb_cmt_${commentId}` },
                 { $set: { hidden: v.verb === "hide", updatedAt: new Date().toISOString() } }
               );
-              continue;
+              return;
             }
 
             if (v.verb === "add" || v.verb === "edited") {
               const existingCmt = await db.collection("comments").findOne(
-                tenantOrgId
-                  ? { id: `fb_cmt_${commentId}`, $or: [{ organizationId: tenantOrgId }, { userId: tenantUserId, organizationId: { $exists: false } }] }
-                  : { userId: tenantUserId, id: `fb_cmt_${commentId}` }
+                { ...scope, id: `fb_cmt_${commentId}` }
               );
               const commentTs = v.verb === "edited" && !parsedCreated && existingCmt?.createdAt
                 ? existingCmt.createdAt
                 : (parsedCreated || fallbackTs);
               await db.collection("comments").updateOne(
-                existingCmt?._id ? { _id: existingCmt._id } : { userId: tenantUserId, id: `fb_cmt_${commentId}` },
+                existingCmt?._id ? { ...scope, _id: existingCmt._id } : { ...scope, id: `fb_cmt_${commentId}` },
                 {
                   $set: {
                     id: `fb_cmt_${commentId}`,
@@ -254,10 +213,7 @@ async function processFacebookEvent(data) {
                 { upsert: !existingCmt?._id }
               );
             }
-          } catch (persistErr) {
-            await releaseEvent(db, dedupKey);
-            throw persistErr;
-          }
+          }))) continue;
 
           if (!isSelfComment && v.verb === "add" && v.message) {
             const rule = await matchRule(ruleAccountIds, "facebook", "comment", v.message, tenantUserId, tenantOrgId);

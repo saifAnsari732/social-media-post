@@ -1,3 +1,4 @@
+import { guardAIRequest } from "@/lib/ai/requestGuard.mjs";
 import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
 import { isTrustedAppOrigin } from "@/lib/security/origin";
@@ -24,12 +25,9 @@ export async function POST(req) {
   if (typeof body?.prompt !== "string" || !body.prompt.trim() || body.prompt.length > 12000) return fail("Invalid prompt.", 400);
   try {
     const db = (await clientPromise).db("postfly");
+    const denied = await guardAIRequest(db, auth, "stream", req.headers);
+    if (denied) return Response.json({ error: denied.error }, { status: denied.status });
     const ai = await resolveWorkspaceAI(db, auth.organizationId, "stream");
-    const bucket = Math.floor(Date.now() / 60000);
-    const limit = await db.collection("ai_request_limits").findOneAndUpdate(
-      { _id: auth.organizationId + ":stream:" + bucket }, { $inc: { count: 1 }, $setOnInsert: { expiresAt: new Date((bucket + 2) * 60000) } },
-      { upsert: true, returnDocument: "after" });
-    if (limit.count > 10) return fail("Workspace rate limit reached.", 429);
     const controller = new AbortController();
     const abort = () => controller.abort();
     req.signal.addEventListener("abort", abort, { once: true });

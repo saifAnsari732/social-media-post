@@ -1,5 +1,5 @@
 import clientPromise from "@/lib/mongodb";
-import { encryptSecret } from "@/lib/security/crypto";
+import { encryptSecret, decryptSecret } from "@/lib/security/crypto";
 import { googleLeadWebhookKey, validGoogleLeadKey, normalizeGoogleWebhookLead } from "@/lib/googleLeadWebhook.mjs";
 import { importAdLeadToCrm } from "@/lib/adLeadCrm.mjs";
 
@@ -33,18 +33,25 @@ export async function POST(req, { params }) {
   const lead = normalizeGoogleWebhookLead(payload);
   if (!lead) return reply({ message: "Invalid lead." }, 400);
   // Google sends synthetic data during its setup test. Do not put it in the real lead list.
-  if (lead.test) return reply({ received: true, test: true });
   try {
     const db = (await clientPromise).db("postfly");
-    const rowId = `${params.organizationId}:webhook:${lead.leadId}`;
-    await db.collection("google_ads_leads").updateOne({
-      _id: rowId, organizationId: params.organizationId
+    const { organizationId, customer } = params;
+    if (!await db.collection("organizations").findOne({ organizationId, status: /^active$/i }, { projection: { _id: 1 } }))
+      return reply({ message: "Workspace unavailable." }, 404);
+    if (lead.test) return reply({ received: true, test: true });
+    const leads = db.collection("google_ads_leads");
+    // Older deliveries used an unqualified key. Reuse only a matching customer.
+    const oldId = `${organizationId}:webhook:${lead.leadId}`;
+    const legacy = await leads.findOne({ _id: oldId, organizationId, customerId: customer }, { projection: { _id: 1 } });
+    const rowId = legacy ? oldId : `${organizationId}:webhook:${customer}:${lead.leadId}`;
+    const row = await leads.findOneAndUpdate({
+      _id: rowId, organizationId
     }, { $setOnInsert: {
       customerId: params.customer, campaign: lead.campaign, submittedAt: lead.submittedAt,
       payload: encryptSecret(JSON.stringify(lead.fields)), importedAt: new Date(), webhookLeadId: lead.leadId
-    } }, { upsert: true });
+    } }, { upsert: true, returnDocument: "after" });
     await importAdLeadToCrm(db, { organizationId: params.organizationId, source: "Google Ads", rowId,
-      payload: lead.fields, row: { campaign: lead.campaign } });
+      payload: JSON.parse(decryptSecret(row.payload)), row });
     return reply({ received: true });
   } catch { return reply({ message: "Lead storage unavailable." }, 503); }
 }

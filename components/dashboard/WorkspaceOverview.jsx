@@ -54,7 +54,7 @@ export default function WorkspaceOverview({ user }) {
     setGenerating(true);
     setAiError("");
     try {
-      const res = await fetch("/api/generate-content", { method: "POST", headers: { "Content-Type": "application/json" },
+      const res = await fetch("/api/generate-content", { method: "POST", headers: { "Content-Type": "application/json", "X-Idempotency-Key": crypto.randomUUID() },
         body: JSON.stringify({ topic: idea.trim(), platform: "instagram" }) });
       const result = await res.json();
       if (!res.ok) throw new Error(result.error || "Content generation failed.");
