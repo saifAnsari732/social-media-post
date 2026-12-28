@@ -68,6 +68,15 @@ async function connect(req,provider,origin) {
       ? rawReturnTo
       : null;
 
+  // Do not force Meta's re-consent flow for every new account. `rerequest`
+  // is intended for an explicit reconnect after a user previously declined a
+  // permission; forcing it on first-time users can surface Meta's temporary
+  // "Feature Unavailable" gate while an app review is in progress.
+  const reconnectRequested = ["1", "true", "yes"].includes(
+    String(req.nextUrl.searchParams.get("reconnect") || "").toLowerCase()
+  );
+  const metaAuthType = reconnectRequested ? "&auth_type=rerequest" : "";
+
   // Generate single-use server-side OAuth state + cryptographic PKCE S256 challenge
   const { stateToken: state, codeChallenge, codeChallengeMethod } = await createOAuthState({
     userId: auth.userId,
@@ -113,28 +122,31 @@ async function connect(req,provider,origin) {
       if (!clientId) {
         return `${origin}/accounts?error=${encodeURIComponent("YouTube / Google Client ID is not configured.")}`;
       }
+      // Keep first consent limited to channel discovery and publishing. Analytics is
+      // requested by its own feature only after the channel is connected.
+      const youtubeScopes = "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly openid profile email";
       return `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${encodeURIComponent(
         youtubeRedirectUri
       )}&response_type=code&access_type=offline&prompt=consent&state=${state}&code_challenge=${codeChallenge}&code_challenge_method=${codeChallengeMethod}&scope=${encodeURIComponent(
-        "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/youtube https://www.googleapis.com/auth/yt-analytics.readonly openid profile email"
-      )}`;
+        youtubeScopes
+      )}&include_granted_scopes=true`;
     },
     facebook: () => {
       if (!metaAppId) {
         return `${origin}/accounts?error=${encodeURIComponent("Meta App ID is not configured.")}`;
       }
-      return `https://www.facebook.com/${version()}/dialog/oauth?client_id=${metaAppId}&redirect_uri=${encodeURIComponent(metaRedirectUri)}&state=${state}&auth_type=rerequest&scope=${encodeURIComponent(fbScopes)}`;
+      return `https://www.facebook.com/${version()}/dialog/oauth?client_id=${metaAppId}&redirect_uri=${encodeURIComponent(metaRedirectUri)}&state=${state}${metaAuthType}&scope=${encodeURIComponent(fbScopes)}`;
     },
     meta_ads: () => {
       if (!metaAppId) return `${origin}/ads?error=${encodeURIComponent("Meta App ID is not configured.")}`;
       const scopes = "ads_read,ads_management,leads_retrieval,pages_show_list,pages_read_engagement,pages_manage_metadata";
-      return `https://www.facebook.com/${version()}/dialog/oauth?client_id=${metaAppId}&redirect_uri=${encodeURIComponent(metaRedirectUri)}&state=${state}&auth_type=rerequest&scope=${encodeURIComponent(scopes)}`;
+      return `https://www.facebook.com/${version()}/dialog/oauth?client_id=${metaAppId}&redirect_uri=${encodeURIComponent(metaRedirectUri)}&state=${state}${metaAuthType}&scope=${encodeURIComponent(scopes)}`;
     },
     instagram: () => {
       if (!metaAppId) {
         return `${origin}/accounts?error=${encodeURIComponent("Meta App ID is not configured.")}`;
       }
-      return `https://www.facebook.com/${version()}/dialog/oauth?client_id=${metaAppId}&redirect_uri=${encodeURIComponent(metaRedirectUri)}&state=${state}&auth_type=rerequest&scope=${encodeURIComponent(igScopes)}`;
+      return `https://www.facebook.com/${version()}/dialog/oauth?client_id=${metaAppId}&redirect_uri=${encodeURIComponent(metaRedirectUri)}&state=${state}${metaAuthType}&scope=${encodeURIComponent(igScopes)}`;
     },
     twitter: () => {
       const clientId = process.env.TWITTER_CLIENT_ID || "";

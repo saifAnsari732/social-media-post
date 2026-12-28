@@ -99,6 +99,7 @@ function AccountsContent({ initialAccounts = [] }) {
   const [errorNotice, setErrorNotice] = useState(null);
   const [warningNotice, setWarningNotice] = useState(null);
   const [checks, setChecks] = useState({});
+  const [providerConfig, setProviderConfig] = useState({});
   const router = useRouter();
   const searchParams = useSearchParams();
   const limits = getUserPlanLimits(user);
@@ -107,6 +108,8 @@ function AccountsContent({ initialAccounts = [] }) {
     const u = getStoredUser();
     setUser(u);
     fetchAccounts(u.userId);
+    fetch("/api/accounts/config", { cache: "no-store" }).then(r => r.ok ? r.json() : null)
+      .then(data => { if (data?.status) setProviderConfig(data.status); }).catch(() => {});
 
     // Sync live billing status from DB to ensure stored user is not stale
     syncUserBillingStatus(u.userId).then((synced) => {
@@ -203,7 +206,7 @@ function AccountsContent({ initialAccounts = [] }) {
     }
   };
 
-  const handleDirectConnect = async (platformId) => {
+  const handleDirectConnect = async (platformId, reconnect = false) => {
     // Sync live billing status before checking plan permissions
     const activeUser = (await syncUserBillingStatus(user?.userId)) || getStoredUser();
     setUser(activeUser);
@@ -215,7 +218,8 @@ function AccountsContent({ initialAccounts = [] }) {
     });
     if (allowed) {
       const provider = platformId === "twitter" ? "twitter" : platformId;
-      window.location.href = `/api/auth/connect/${provider}`;
+      const query = reconnect ? "?reconnect=1" : "";
+      window.location.href = `/api/auth/connect/${provider}${query}`;
     }
   };
 
@@ -421,6 +425,7 @@ function AccountsContent({ initialAccounts = [] }) {
           {SUPPORTED_PLATFORMS.map((platform) => {
             const connectedAccs = getConnectedAccForPlatform(platform.id);
             const isConnected = connectedAccs.length > 0;
+            const config = providerConfig[platform.id];
 
             if (isConnected) {
               return connectedAccs.map((acc) => (
@@ -531,7 +536,7 @@ function AccountsContent({ initialAccounts = [] }) {
                                 onClick={() => verifyAccount(acc._id)}>Check connection</button>
                               {["reconnect", "permission", "mismatch"].includes(status || acc.tokenStatus) && (
                                 <button type="button" className="font-semibold text-amber-700 hover:underline cursor-pointer"
-                                  onClick={() => handleDirectConnect(platform.id)}>Reconnect</button>
+                                  onClick={() => handleDirectConnect(platform.id, true)}>Reconnect</button>
                               )}
                             </div>
                             <p role="status" className="text-slate-600">{
@@ -570,7 +575,7 @@ function AccountsContent({ initialAccounts = [] }) {
                       <PlatformIcon platform={platform.id} className="w-9 h-9" />
                     </div>
                     <span className="text-[11px] font-medium text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full border border-slate-200">
-                      Available
+                      {config?.ready === false ? "Setup required" : "Not connected"}
                     </span>
                   </div>
 
@@ -580,6 +585,9 @@ function AccountsContent({ initialAccounts = [] }) {
                     <p className="text-xs text-slate-500 font-normal mt-1 leading-relaxed">
                       {platform.desc}
                     </p>
+                    {config?.ready === false && (
+                      <p className="text-[10px] text-rose-700 mt-2">Administrator setup required: {config.missing.join(", ")}</p>
+                    )}
                   </div>
                 </div>
 
@@ -587,7 +595,9 @@ function AccountsContent({ initialAccounts = [] }) {
                 <div className="pt-2">
                   <button
                     onClick={() => handleDirectConnect(platform.id)}
-                    className="w-full py-2 px-3 rounded-xl border border-slate-300 bg-white hover:bg-blue-700 hover:text-white hover:border-blue-700 text-slate-800 text-xs font-semibold shadow-2xs transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-[0.98] whitespace-nowrap"
+                    disabled={config?.ready === false}
+                    title={config?.ready === false ? `Missing: ${config.missing.join(", ")}` : "Start official OAuth connection"}
+                    className="w-full py-2 px-3 rounded-xl border border-slate-300 bg-white hover:bg-blue-700 hover:text-white hover:border-blue-700 text-slate-800 text-xs font-semibold shadow-2xs transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-[0.98] whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-white disabled:hover:text-slate-800"
                   >
                     <Plus className="w-3.5 h-3.5 shrink-0" />
                     <span>Connect Channel</span>
