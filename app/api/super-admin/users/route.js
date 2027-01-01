@@ -4,6 +4,9 @@ import { requireAuth, revokeAllUserSessions } from "@/lib/security/session";
 import { assertCanAssignRole, PERMISSIONS, recordPermissionChange } from "@/lib/security/rbac";
 import { logSecurityEvent } from "@/lib/security/rateLimit";
 import { sanitizeUser } from "@/lib/security/userSanitizer.mjs";
+import { clientDeletionPreview, deleteClient } from "@/lib/security/clientDeletion.mjs";
+import { firebaseAuth } from "@/lib/firebaseIdentity";
+import { deleteOrganizationData } from "@/lib/security/tenant";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +24,15 @@ export async function GET(req) {
   const query = (searchParams.get("q") || "").toLowerCase().trim();
   const statusFilter = (searchParams.get("status") || "").trim();
   const detailUserId = (searchParams.get("userId") || "").trim();
+
+  if (searchParams.get("deletionPreview") === "true") {
+    if (auth.role !== "super_admin") return NextResponse.json({ error: "Super Admin access required." }, { status: 403 });
+    try {
+      const { user, organizations } = await clientDeletionPreview(db, detailUserId, auth.userId);
+      return NextResponse.json({ user: { userId: user.userId, email: user.email, name: user.name },
+        firebaseLinked: Boolean(user.firebaseUid), organizations: organizations.map(o => ({ organizationId: o.organizationId, name: o.name })) });
+    } catch (error) { return NextResponse.json({ error: error.status ? error.message : "Unable to inspect deletion impact." }, { status: error.status || 503 }); }
+  }
 
   // Single-user detailed inspection (account details, active sessions, login history, activity)
   if (detailUserId) {
@@ -103,6 +115,7 @@ export async function PATCH(req) {
   if (!target) {
     return NextResponse.json({ error: "Target user not found." }, { status: 404 });
   }
+  if (target.deletionPending) return NextResponse.json({ error: "Deletion is pending. Retry deletion before changing this account." }, { status: 409 });
 
   const nowIso = new Date().toISOString();
 
@@ -111,10 +124,11 @@ export async function PATCH(req) {
       return NextResponse.json({ error: "You cannot suspend or block your own admin account." }, { status: 400 });
     }
     const newStatus = action === "activate" ? "Active" : action === "suspend" ? "Suspended" : "Blocked";
-    await db.collection("users").updateOne(
-      { userId: targetUserId },
+    const changed = await db.collection("users").updateOne(
+      { userId: targetUserId, deletionPending: { $ne: true } },
       { $set: { status: newStatus, updatedAt: nowIso } }
     );
+    if (!changed.matchedCount) return NextResponse.json({ error: "Account deletion is in progress." }, { status: 409 });
     let revokedSessions = 0;
     if (newStatus !== "Active") {
       revokedSessions = await revokeAllUserSessions(targetUserId);
@@ -156,10 +170,11 @@ export async function PATCH(req) {
       return NextResponse.json({ error: err.message }, { status: 403 });
     }
 
-    await db.collection("users").updateOne(
-      { userId: targetUserId },
+    const changed = await db.collection("users").updateOne(
+      { userId: targetUserId, deletionPending: { $ne: true } },
       { $set: { role, updatedAt: nowIso } }
     );
+    if (!changed.matchedCount) return NextResponse.json({ error: "Account deletion is in progress." }, { status: 409 });
     await recordPermissionChange({
       actorUserId: auth.userId,
       actorEmail: auth.user.email,
@@ -173,10 +188,11 @@ export async function PATCH(req) {
   }
 
   if (action === "update_restrictions") {
-    await db.collection("users").updateOne(
-      { userId: targetUserId },
+    const changed = await db.collection("users").updateOne(
+      { userId: targetUserId, deletionPending: { $ne: true } },
       { $set: { restrictions: restrictions || {}, updatedAt: nowIso } }
     );
+    if (!changed.matchedCount) return NextResponse.json({ error: "Account deletion is in progress." }, { status: 409 });
     await logSecurityEvent({
       type: "USER_RESTRICTIONS_UPDATED",
       severity: "INFO",
@@ -191,4 +207,19 @@ export async function PATCH(req) {
   }
 
   return NextResponse.json({ error: "Unsupported user management action." }, { status: 400 });
+}
+
+export async function DELETE(req) {
+  const auth = await requireAuth(req, { requireSuperAdmin: true, permission: PERMISSIONS.MANAGE_USERS });
+  if (auth.error) return auth.error;
+  if (auth.role !== "super_admin") return NextResponse.json({ error: "Super Admin access required." }, { status: 403 });
+  const input = await req.json().catch(() => null);
+  if (typeof input?.targetUserId !== "string") return NextResponse.json({ error: "Client ID is required." }, { status: 400 });
+  try {
+    const result = await deleteClient({ db: await getDb(), userId: input.targetUserId, actorId: auth.userId,
+      confirmation: input.confirmationPhrase, deleteFirebaseUser: uid => firebaseAuth().deleteUser(uid), deleteOrganization: deleteOrganizationData });
+    return NextResponse.json({ success: true, ...result });
+  } catch (error) {
+    return NextResponse.json({ error: error.status ? error.message : "Deletion could not be completed. Retry shortly." }, { status: error.status || 503 });
+  }
 }

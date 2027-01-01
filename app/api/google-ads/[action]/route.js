@@ -138,12 +138,17 @@ async function handle(req,action) {
       if (verified.organizationId !== auth.organizationId || verified.userId !== auth.userId) return json({error:"OAuth session mismatch."},403);
       const token = await googleAdsToken({grant_type:"authorization_code",code,redirect_uri:callback,code_verifier:verified.codeVerifier});
       if (!token.refresh_token) throw new Error("Google did not grant offline access. Reconnect and allow consent.");
-      const accounts = await adsRequest("customers:listAccessibleCustomers",token.access_token);
-      if (!accounts.resourceNames?.length) throw new Error("Google returned no accessible Ads customers for this Google account.");
       await collection.updateOne({ _id:`${auth.organizationId}:${auth.userId}`,...filter },{
         $set:{refreshToken:encryptSecret(token.refresh_token),connectedAt:new Date()}
       },{upsert:true});
-      const response = redirect(origin,"Google Ads connected.");
+      let message = "Google Ads authorized. Checking customer access.";
+      try {
+        const accounts = await adsRequest("customers:listAccessibleCustomers",token.access_token);
+        if (!accounts.resourceNames?.length) message = "Google authorization saved. No accessible Ads customers were returned.";
+      } catch (error) {
+        message = error.message?.startsWith("Google Ads") ? error.message : "Google authorization saved. Ads customer discovery is temporarily unavailable.";
+      }
+      const response = redirect(origin,message);
       response.cookies.set("google_ads_oauth","",{path:"/api/google-ads/callback",maxAge:0});
       return response;
     }
@@ -166,8 +171,8 @@ async function handle(req,action) {
               : isProjDenied
                 ? "api_access_denied"
                 : "temporarily_unavailable",
-          oauthConnected: !isReconnect,
-          apiAccessAvailable: !isProjDenied && !isDevRejected && !isReconnect,
+          oauthConnected: !federation && (isProjDenied || isDevRejected || code === "permission_denied"),
+          apiAccessAvailable: false,
           customerAccessible: false,
           developerTokenStatus: isDevRejected ? "rejected" : developerTokenStatus,
           reconnectRequired: isReconnect,

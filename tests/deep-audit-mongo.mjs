@@ -348,17 +348,38 @@ try {
     await db.collection("ad_accounts").insertOne({ organizationId: org, accountId: "act_test",
       accessToken: org === "stale" ? "expired-token" : "local-meta-access" });
   }
-  assert.ok((await metaWebhook(signMeta(metaBody))).status >= 500);
+  // Signed events are acknowledged after the durable enqueue. A failed workspace
+  // must retry independently, without making Meta resend to healthy workspaces.
+  const jobs = db.collection("meta_lead_jobs");
+  const runLeads = async () => {
+    const res = await fetch(base + "/api/cron/social", { headers: { authorization: "Bearer " + env.CRON_SECRET } });
+    assert.equal(res.status, 200);
+    return (await res.json()).leadsProcessed;
+  };
+  assert.equal((await metaWebhook(signMeta(metaBody))).status, 200);
+  assert.equal(await jobs.countDocuments({pageId:"123", status:"pending"}), 3);
+  assert.equal(await db.collection("meta_ads_leads").countDocuments({ pageId: "123" }), 0);
+  assert.equal((await fetch(base + "/api/cron/social")).status, 401);
+  assert.equal(await runLeads(), 3);
+  assert.equal(await jobs.countDocuments({organizationId:"stale", status:"pending", attempts:1}), 1);
+  assert.equal(await jobs.countDocuments({organizationId:"good", status:"completed", processed:1}), 1);
   assert.equal(await db.collection("meta_ads_leads").countDocuments({ pageId: "123" }), 1);
   assert.equal(await db.collection("crm_leads").countDocuments({ organizationId: "suspended_org" }), 0);
   const crmKey = { organizationId: "good", id: "Meta:good:456" };
   assert.equal(await db.collection("crm_leads").countDocuments(crmKey), 1);
+  const { decryptSecret } = await import("../lib/security/crypto.js");
+  const { attribution } = JSON.parse(decryptSecret((await db.collection("crm_leads").findOne(crmKey)).details));
+  assert.deepEqual(attribution, {leadId:"456", pageId:"123", formId:"7", campaignId:"812", adSetId:"813", adId:"814", submittedAt:null});
   await db.collection("crm_leads").deleteOne(crmKey); // Simulate a crash between the source and CRM writes.
+  await jobs.updateOne({organizationId:"good"}, {$set:{status:"running",leaseUntil:new Date(0)}});
   await db.collection("ad_accounts").deleteOne({ organizationId: "stale" });
   const retries = await Promise.all([metaWebhook(signMeta(metaBody)), fetch(base + "/api/webhook/meta", {
     method: "POST", headers: { "x-hub-signature-256": signMeta(metaBody) }, body: metaBody
   })]);
   assert.deepEqual(retries.map(r => r.status), [200, 200]);
+  assert.equal(await jobs.countDocuments({pageId:"123", organizationId:"good"}), 1);
+  assert.equal(await runLeads(), 1);
+  assert.equal(await db.collection("crm_leads").countDocuments(crmKey), 1);
   assert.equal((await db.collection("crm_leads").findOne(crmKey)).pendingAutomation.length, 1);
   assert.equal(await db.collection("crm_leads").countDocuments({ organizationId: "pending" }), 0);
   console.log("PASS Signed Meta and Google webhooks, scoped retries, CRM recovery");

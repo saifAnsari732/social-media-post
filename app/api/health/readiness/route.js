@@ -1,6 +1,6 @@
 import { dispatchAuthorized } from "@/lib/scheduledPublishing.mjs";
 import { firebaseAuth, hasFirebaseAdminCredentials } from "@/lib/firebaseIdentity";
-import { verifySmtpConnection } from "@/lib/email";
+import { verifySmtpConnection, emailTransport } from "@/lib/email";
 import { googleAdsClient } from "@/lib/googleAds.mjs";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +28,7 @@ export async function GET(req) {
   const [firebaseAdmin, smtp] = await Promise.all([firebaseCheck(), verifySmtpConnection()]);
   const ads = googleAdsClient();
   return reply({
-    firebaseAdmin, smtp,
+    firebaseAdmin, smtp, emailTransport: emailTransport(),
     // Google Ads API access is now managed by the OAuth Cloud project.
     googleAdsConfigured: Boolean(ads.clientId && ads.clientSecret),
     googleAdsServiceAccountConfigured: Boolean(process.env.GOOGLE_ADS_WIF_ORGANIZATION &&

@@ -113,7 +113,11 @@ export default function GoogleBusinessProfilePage() {
     }
     if (connected === "true") {
       if (statusParam === "no_profiles") {
-        toast.success("Google account connected! No existing Business Profiles found—use Create Business Profile.");
+        toast("Google account connected. No locations are visible. Check your account and manager access before creating a profile.");
+      } else if (statusParam === "permission_denied") {
+        toast.error("Google denied access to Business Profiles. Check your permissions and reconnect.");
+      } else if (statusParam === "sync_pending") {
+        toast("Google account connected. Location discovery is incomplete. Retry sync from Google Accounts.");
       } else if (statusParam === "approval_required") {
         toast("Google account connected, but Google Business API access approval is required in Cloud Console.");
       } else {

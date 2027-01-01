@@ -1,3 +1,4 @@
+import { googleChannelClient } from "@/lib/providerConfig.mjs";
 import { NextResponse } from "next/server";
 import { upsertAccount, upsertAdAccount } from "@/lib/db";
 import { getOrganizationContext } from "@/lib/security/tenant";
@@ -46,8 +47,7 @@ async function exchangeToken(provider, code, req, codeVerifier = null) {
   switch (provider) {
     case "gmb":
     case "google": {
-      const clientId = process.env.GOOGLE_CLIENT_ID || process.env.YOUTUBE_CLIENT_ID;
-      const clientSecret = process.env.GOOGLE_CLIENT_SECRET || process.env.YOUTUBE_CLIENT_SECRET;
+      const { clientId, clientSecret } = googleChannelClient("gmb");
       const redirectUri = resolveRedirectUri(process.env.GMB_REDIRECT_URI, requestOrigin, "/api/auth/callback/gmb");
       const params = {
         code,
@@ -65,8 +65,7 @@ async function exchangeToken(provider, code, req, codeVerifier = null) {
       return res.json();
     }
     case "youtube": {
-      const clientId = process.env.YOUTUBE_CLIENT_ID || process.env.GOOGLE_CLIENT_ID;
-      const clientSecret = process.env.YOUTUBE_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET;
+      const { clientId, clientSecret } = googleChannelClient("youtube");
       const redirectUri = youtubeRedirectUri;
       const params = {
         code,
@@ -549,10 +548,11 @@ export async function GET(req, { params }) {
           const discovered = await businessLocations(tokenData.access_token);
           accounts = discovered.accounts || [];
           locations = discovered.locations || [];
-          if (!accounts.length) {
-            connectionStatus = "no_profiles";
-          } else if (discovered.partialErrors?.length) {
+          if (discovered.partialErrors?.length) {
+            connectionStatus = "sync_pending";
             syncError = discovered.partialErrors[0]?.message || null;
+          } else if (!locations.length) {
+            connectionStatus = "no_profiles";
           }
         } catch (discErr) {
           if (discErr?.code === "approval_required" || discErr?.code === "permission_denied") {
@@ -698,7 +698,7 @@ export async function GET(req, { params }) {
           metadata: { email: accountEmail, connectionStatus, accountsCount: accounts.length, locationsCount: fetchedLocationsCount }
         });
 
-        return NextResponse.redirect(new URL(`/gmb?connected=true&email=${encodeURIComponent(accountEmail)}&count=${fetchedLocationsCount}`, requestOrigin));
+        return NextResponse.redirect(new URL(`/gmb?connected=true&status=${encodeURIComponent(connectionStatus)}&count=${fetchedLocationsCount}`, requestOrigin));
       } catch (gmbErr) {
         return NextResponse.redirect(new URL("/gmb?error=" + encodeURIComponent(gmbErr.message || "Failed to link Google account"), requestOrigin));
       }

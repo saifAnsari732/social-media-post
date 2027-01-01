@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import clientPromise from "@/lib/mongodb";
-import { ingestMetaLeadBatch } from "@/lib/metaLeadWebhook.mjs";
+import { enqueueMetaLeadBatch } from "@/lib/metaLeadQueue.mjs";
 import { verifySignature } from "@/lib/social/meta.mjs";
 import { collection, enqueue } from "@/lib/social/store.mjs";
 import { processFacebookEvent, processInstagramEvent } from "@/lib/social/legacyMetaWebhook";
@@ -33,8 +33,8 @@ export async function POST(req) {
     }
     // Forward verified events to legacy inbox/comments/automation (deduplicated via webhookLease)
     if (data.object === "page") {
+      await enqueueMetaLeadBatch((await clientPromise).db("postfly"), data);
       await processFacebookEvent(data);
-      await ingestMetaLeadBatch((await clientPromise).db("postfly"), data);
     } else if (data.object === "instagram") {
       await processInstagramEvent(data);
     }

@@ -123,7 +123,7 @@ export default function TenantsPage() {
           "Content-Type": "application/json",
           "x-user-id": user?.userId || "eb994f0c8e6f7fb4c2629561"
         },
-        body: JSON.stringify({ targetUserId, updates: { deleted: true, status: "Deleted" } })
+        body: JSON.stringify({ targetUserId, confirmationPhrase: window.prompt(`Type DELETE ${targetUserId} to permanently delete this client and exclusively owned workspaces.`) })
       });
       const data = await res.json();
       if (data.success) {

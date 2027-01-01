@@ -4,7 +4,7 @@ import { timingSafeEqualStr } from "@/lib/security/crypto";
 import { processInstagramEvent } from "@/lib/social/legacyMetaWebhook";
 
 export async function GET(req) {
-  const verifyToken = process.env.META_WEBHOOK_VERIFY_TOKEN || "";
+  const verifyToken = process.env.INSTAGRAM_WEBHOOK_VERIFY_TOKEN || process.env.META_WEBHOOK_VERIFY_TOKEN || "";
   const { searchParams } = new URL(req.url);
   const mode = searchParams.get("hub.mode");
   const token = searchParams.get("hub.verify_token");

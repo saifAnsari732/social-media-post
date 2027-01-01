@@ -120,10 +120,10 @@ export async function POST(req) {
         return json({ error: "Too many OTP requests. Please try again in 15 minutes." }, 429);
       }
       const otpSend = await issuePreSignupOtp(db, { email, name: input.name || "" });
-      if (!otpSend.ok) return json({ error: otpSend.error }, otpSend.status || 400);
+      if (!otpSend.ok || !otpSend.dispatched) return json({ error: otpSend.error || "OTP dispatch failed." }, otpSend.status || 502);
       return json({
         success: true,
-        otpDispatched: true,
+        otpDispatched: otpSend.dispatched,
         message: `6-digit OTP sent to ${email}`
       });
     }
@@ -269,11 +269,11 @@ export async function POST(req) {
             ? "A new 6-digit OTP and verification link were sent to your email."
             : "Verification request processed. Check your inbox."
         });
-      } catch {
+      } catch (error) {
         // Generic anti-enumeration message when account does not exist
+        if (error?.code !== "auth/user-not-found") return json({ error: "Verification is temporarily unavailable." }, 503);
         return json({
           success: true,
-          otpDispatched: true,
           message: "If an unverified account exists for that email, a 6-digit OTP has been sent."
         });
       }

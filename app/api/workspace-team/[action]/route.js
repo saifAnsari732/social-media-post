@@ -89,7 +89,7 @@ export async function POST(req,{params}) {
       },{$set:{status:"accepting"}},{returnDocument:"after"});
       if (!invite) return json({error:"Invitation expired or belongs to another account."},404);
       organizationId=invite.organizationId;
-      const org=await db.collection("organizations").findOne({organizationId,status:{$not:/^suspended$/i}});
+      const org=await db.collection("organizations").findOne({organizationId,status:{$not:/^suspended$/i},deletionPending:{$ne:true}});
       const workspace=await db.collection("workspaces").findOne({organizationId});
       if (!org || !workspace) {
         await db.collection("workspace_invites").updateOne({_id:invite._id},{$set:{status:"invalid"}});
@@ -102,6 +102,11 @@ export async function POST(req,{params}) {
       await db.collection("organization_memberships").updateOne({organizationId,userId:auth.userId},{$set:{
         organizationId,userId:auth.userId,workspaceId:workspace.workspaceId,role:invite.role,status:"Active",updatedAt:new Date().toISOString()
       },$setOnInsert:{membershipId:"mem_"+randomBytes(12).toString("hex"),createdAt:new Date().toISOString()}},{upsert:true});
+      const stillAvailable = await db.collection("organizations").findOne({organizationId,status:{$not:/^suspended$/i},deletionPending:{$ne:true}});
+      if (!stillAvailable) {
+        await db.collection("organization_memberships").deleteOne({organizationId,userId:auth.userId});
+        return json({error:"Workspace is being removed. Invitation cannot be accepted."},409);
+      }
       await db.collection("workspace_invites").updateOne({_id:invite._id},{$set:{status:"accepted",acceptedBy:auth.userId}});
     }
     const context=await getOrganizationContext(auth.userId,organizationId);

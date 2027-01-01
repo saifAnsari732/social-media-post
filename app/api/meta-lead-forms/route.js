@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/security/session";
 import { PERMISSIONS } from "@/lib/security/rbac";
 import { getAdAccounts } from "@/lib/db";
-import { graph, graphList, discoverMetaPages } from "@/lib/social/meta.mjs";
+import { graph, graphList } from "@/lib/social/meta.mjs";
+import { metaConnectedLeadPages } from "@/lib/metaLeadWebhook.mjs";
 import { isTrustedAppOrigin } from "@/lib/security/origin";
 
 export const dynamic = "force-dynamic";
@@ -10,15 +11,7 @@ const json = (body, status = 200) => NextResponse.json(body, { status, headers: 
 
 async function connectedPages(auth) {
   const accounts = await getAdAccounts(auth.userId, auth.organizationId);
-  const pages = new Map();
-  for (const token of new Set(accounts.map(account => account.accessToken).filter(Boolean))) {
-    const result = await discoverMetaPages(token, { fields: "id,name,access_token" });
-    if (result.truncated) throw new Error("Page list exceeds the supported limit.");
-    for (const page of result.pages) {
-      if (/^\d+$/.test(page.id) && page.access_token) pages.set(page.id, page);
-    }
-  }
-  return pages;
+  return metaConnectedLeadPages(accounts);
 }
 
 export async function GET(req) {

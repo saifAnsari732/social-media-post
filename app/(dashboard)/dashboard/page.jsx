@@ -193,7 +193,7 @@ export default function DashboardPage() {
         const data = await userRes.json();
         if (data.success && data.users) {
           const mapped = data.users.map((u, i) => {
-            const isAdmin = u.role === "admin" || (u.email && (u.email.includes("saif") || u.email.includes("ansari") || u.email.includes("admin")));
+            const isAdmin = ["admin", "super_admin"].includes(u.role);
             return {
               id: u.userId || `usr_${i}`,
               userId: u.userId,
@@ -201,8 +201,8 @@ export default function DashboardPage() {
               email: u.email,
               role: isAdmin ? "admin" : "user",
               plan: isAdmin ? "Super Admin (Unrestricted)" : (u.plan || "5-Day Trial"),
-              accounts: u.accountsCount || (isAdmin ? 4 : 2),
-              posts: u.postsCount || (isAdmin ? 128 : 12),
+              accounts: u.accountsCount ?? 0,
+              posts: u.postsCount ?? 0,
               status: u.status || "Active",
               createdAt: u.createdAt
             };
@@ -276,7 +276,7 @@ export default function DashboardPage() {
           "Content-Type": "application/json",
           "x-user-id": user?.userId || "eb994f0c8e6f7fb4c2629561"
         },
-        body: JSON.stringify({ targetUserId, updates: { deleted: true, status: "Deleted" } })
+        body: JSON.stringify({ targetUserId, confirmationPhrase: window.prompt(`Type DELETE ${targetUserId} to permanently delete this client and exclusively owned workspaces.`) })
       });
       const data = await res.json();
       if (data.success) {
@@ -618,7 +618,7 @@ export default function DashboardPage() {
               <div className="text-2xl font-black text-slate-950 tracking-tight">₹{adminInvoices.reduce((sum, inv) => sum + (inv.amountPaid || 0), 0).toLocaleString("en-IN")}</div>
             </div>
             <div className="flex items-center gap-1.5 mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-emerald-600 font-bold">
-              <TrendingUp className="w-3.5 h-3.5" /> +28% MoM Growth
+              <TrendingUp className="w-3.5 h-3.5" /> Recorded subscription revenue
             </div>
           </div>
 
@@ -636,7 +636,7 @@ export default function DashboardPage() {
               </div>
             </div>
             <div className="flex items-center gap-1.5 mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-blue-700 font-bold">
-              <span className="w-1.5 h-1.5 rounded-full bg-blue-700"></span> 100% Verified
+              <span className="w-1.5 h-1.5 rounded-full bg-blue-700"></span> Account status: Active
             </div>
           </div>
 
@@ -654,7 +654,7 @@ export default function DashboardPage() {
               </div>
             </div>
             <div className="flex items-center gap-1.5 mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-blue-600 font-bold">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Meta & YouTube Live
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Saved channel connections
             </div>
           </div>
 

@@ -290,6 +290,7 @@ export default function TechmineAuthScreen({ initialEngine = "firebase" }) {
   const handleEmailChange = (value) => {
     setEmail(value);
     if (otpSentTo && value.trim().toLowerCase() !== otpSentTo) {
+      setResendCooldown(0);
       setOtpSentTo("");
       setOtpInput("");
       setEmailVerified(false);
@@ -298,6 +299,7 @@ export default function TechmineAuthScreen({ initialEngine = "firebase" }) {
   };
 
   const handleSendSignupOtp = async () => {
+    if (otpBusy || otpVerifyBusy || resendCooldown > 0) return;
     setError("");
     setMessage("");
     const normalizedEmail = email.trim().toLowerCase();
@@ -335,7 +337,7 @@ export default function TechmineAuthScreen({ initialEngine = "firebase" }) {
           })
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Could not send verification OTP.");
+        if (!res.ok || data.otpDispatched !== true) throw new Error(data.error || "Could not send verification OTP.");
         setOtpSentTo(normalizedEmail);
         setOtpInput("");
         setEmailVerified(false);
@@ -350,6 +352,7 @@ export default function TechmineAuthScreen({ initialEngine = "firebase" }) {
   };
 
   const handleVerifySignupOtp = async () => {
+    if (otpBusy || otpVerifyBusy) return;
     setError("");
     setMessage("");
     const normalizedEmail = email.trim().toLowerCase();
@@ -388,7 +391,7 @@ export default function TechmineAuthScreen({ initialEngine = "firebase" }) {
           })
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Invalid or expired OTP.");
+        if (!res.ok || !data.emailVerified || !data.verificationToken) throw new Error(data.error || "Invalid or expired OTP.");
         setEmailVerified(true);
         setVerificationToken(data.verificationToken || "");
       }
@@ -1021,6 +1024,7 @@ export default function TechmineAuthScreen({ initialEngine = "firebase" }) {
                       placeholder="Email"
                       value={email}
                       onChange={(e) => handleEmailChange(e.target.value)}
+                      readOnly={otpBusy || otpVerifyBusy || busy}
                       className="w-full h-11 pl-10 pr-3 rounded-xl border border-[#D9DCEB] bg-white text-[14px] text-[#17172E] placeholder:text-[#98A2B3] focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15"
                       required
                     />
@@ -1035,7 +1039,7 @@ export default function TechmineAuthScreen({ initialEngine = "firebase" }) {
                       <button
                         type="button"
                         onClick={handleSendSignupOtp}
-                        disabled={otpBusy || resendCooldown > 0 || !email.trim().includes("@")}
+                        disabled={busy || otpBusy || otpVerifyBusy || resendCooldown > 0 || !email.trim().includes("@")}
                         className="h-11 px-4 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:bg-[#E2E5F1] disabled:text-[#8E96B0] text-white text-[13px] font-semibold whitespace-nowrap transition-colors shrink-0 inline-flex items-center gap-1.5"
                       >
                         {otpBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
@@ -1050,7 +1054,7 @@ export default function TechmineAuthScreen({ initialEngine = "firebase" }) {
                 {/* Inline Green OTP Status + 6-digit OTP Verify Row */}
                 {authEngine === "firebase" && otpSentTo && (
                   <>
-                    <div className="rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-3.5 py-2.5 text-[12.5px] font-medium text-[#047857] flex items-center gap-2">
+                    <div role="status" className="rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-3.5 py-2.5 text-[12.5px] font-medium text-[#047857] flex items-center gap-2">
                       <CheckCircle2 className="w-4 h-4 shrink-0 text-[#16A36A]" />
                       <span className="truncate">
                         {emailVerified
@@ -1066,6 +1070,8 @@ export default function TechmineAuthScreen({ initialEngine = "firebase" }) {
                           inputMode="numeric"
                           maxLength={6}
                           placeholder="Enter 6-digit OTP"
+                          autoComplete="one-time-code"
+                          readOnly={otpBusy || otpVerifyBusy}
                           value={otpInput}
                           onChange={(e) => setOtpInput(e.target.value.replace(/[^0-9]/g, ""))}
                           className="flex-1 min-w-0 h-11 px-3.5 rounded-xl border border-[#D9DCEB] bg-white text-[14px] font-mono tracking-[0.2em] text-[#17172E] placeholder:font-sans placeholder:tracking-normal placeholder:text-[#98A2B3] focus:outline-none focus:border-[#16A36A] focus:ring-2 focus:ring-[#16A36A]/15"
@@ -1073,7 +1079,7 @@ export default function TechmineAuthScreen({ initialEngine = "firebase" }) {
                         <button
                           type="button"
                           onClick={handleVerifySignupOtp}
-                          disabled={otpVerifyBusy || otpInput.length !== 6}
+                          disabled={otpBusy || otpVerifyBusy || otpInput.length !== 6}
                           className="h-11 px-4 rounded-xl bg-[#16A36A] hover:bg-[#15803D] disabled:bg-[#D1FAE5] disabled:text-[#047857] text-white text-[13px] font-semibold whitespace-nowrap transition-colors shrink-0 inline-flex items-center gap-1.5"
                         >
                           {otpVerifyBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}

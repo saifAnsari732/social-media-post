@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { getAllUsers, getAdminStats, adminUpdateUser, adminCreateUser, adminDeleteUser, addSystemLog } from "@/lib/db";
+import { getAllUsers, getAdminStats, adminUpdateUser, adminCreateUser, addSystemLog } from "@/lib/db";
+import { DELETE as deleteClientAccount } from "@/app/api/super-admin/users/route";
 import { requireAuth, revokeAllUserSessions } from "@/lib/security/session";
 import { assertCanAssignRole, PERMISSIONS, recordPermissionChange, normalizeRole, ROLES, ROLE_PERMISSIONS } from "@/lib/security/rbac";
 import { sanitizeUser, validateAdminUserUpdates } from "@/lib/security/userSanitizer.mjs";
@@ -127,33 +128,5 @@ export async function POST(req) {
 }
 
 export async function DELETE(req) {
-  try {
-    const auth = await requireAuth(req, { requirePlatformAdmin: true, permission: PERMISSIONS.MANAGE_USERS });
-    if (auth.error) return auth.error;
-
-    const body = await req.json();
-    const { targetUserId } = body;
-    if (!targetUserId) {
-      return NextResponse.json({ error: "targetUserId is required" }, { status: 400 });
-    }
-    if (targetUserId === auth.userId) {
-      return NextResponse.json({ error: "You cannot delete your own administrator account." }, { status: 400 });
-    }
-
-    await revokeAllUserSessions(targetUserId);
-    await adminDeleteUser(targetUserId);
-
-    await addSystemLog({
-      type: "TENANT_DELETED",
-      level: "WARNING",
-      source: "Super Admin Command",
-      message: `Tenant account deleted by ${auth.user.email}: ${targetUserId}`,
-      details: { targetUserId, actorUserId: auth.userId }
-    });
-
-    return NextResponse.json({ success: true, deleted: true });
-  } catch (error) {
-    console.error("Admin user delete error:", error);
-    return NextResponse.json({ error: "Failed to delete user" }, { status: 500 });
-  }
+  return deleteClientAccount(req);
 }

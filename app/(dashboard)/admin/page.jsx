@@ -540,7 +540,7 @@ export default function AdminPanelPage() {
           "Content-Type": "application/json",
           "x-user-id": activeUser?.userId || ""
         },
-        body: JSON.stringify({ targetUserId: userId })
+        body: JSON.stringify({ targetUserId: userId, confirmationPhrase: window.prompt(`Type DELETE ${userId} to permanently delete this client and exclusively owned workspaces.`) })
       });
       const data = await res.json();
       if (data.success) {

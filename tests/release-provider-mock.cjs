@@ -91,7 +91,8 @@ global.fetch = async (input, init = {}) => {
     if (url.pathname.endsWith("/123") && auth === "Bearer local-meta-access")
       return Response.json({ id: "123", access_token: "local-page-access" });
     if (url.pathname.endsWith("/456") && auth === "Bearer local-page-access")
-      return Response.json({ id: "456", form_id: "7", field_data: [{ name: "email", values: ["meta@example.test"] }] });
+      return Response.json({ id: "456", form_id: "7", campaign_id: "812", adset_id: "813", ad_id: "814",
+        field_data: [{ name: "email", values: ["meta@example.test"] }] });
     if (url.pathname.endsWith("/987654321/subscribed_apps") && auth === "Bearer local-subscribe-page-token") {
       if ((init.method || "GET").toUpperCase() === "POST") {
         const fields = (url.searchParams.get("subscribed_fields") || "").split(",").filter(Boolean);

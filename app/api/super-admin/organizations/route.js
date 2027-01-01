@@ -166,6 +166,7 @@ export async function PATCH(req) {
   if (!org) return NextResponse.json({ error: "Organization not found." }, { status: 404 });
 
   const nowIso = new Date().toISOString();
+  if (org.deletionPending) return NextResponse.json({ error: "Client deletion is pending. Resume it from User Management." }, { status: 409 });
 
   if (action === "edit") {
     const updateFields = { updatedAt: nowIso };

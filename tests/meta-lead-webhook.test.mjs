@@ -1,6 +1,28 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { metaLeadEvents, metaConnectedLeadPages, subscribeMetaLeadPage, ingestMetaLeadEvent, metaLeadFields } from "../lib/metaLeadWebhook.mjs";
+import { discoverLeadConnections, metaLeadEvents, metaConnectedLeadPages, subscribeMetaLeadPage, ingestMetaLeadEvent, metaLeadFields } from "../lib/metaLeadWebhook.mjs";
+
+test("expired or incomplete connections do not remove healthy Pages or attach unauthorized account IDs", async () => {
+  const accounts = ["expired", "good", "incomplete", "good"].map((accessToken, i) => ({accessToken,accountId:"act_"+i}));
+  const list = async (_,token) => {
+    if (token === "expired") throw Error("expired");
+    return {items:[{id:"342",access_token:"page"}],truncated:token === "incomplete"};
+  };
+  const { pages, failedConnections } = await discoverLeadConnections(accounts, list);
+  assert.equal(failedConnections, 2);
+  assert.deepEqual(pages.get("342").sourceAccountIds, ["act_1", "act_3"]);
+  await assert.rejects(metaConnectedLeadPages(accounts.slice(0,1),list), /verify/);
+});
+
+test("deduplicates notifications within a delivery and bounds changes", () => {
+  const change = { field: "leadgen", value: { leadgen_id: "456" } };
+  assert.deepEqual(metaLeadEvents({ object: "page", entry: [
+    { id: "123", changes: [change, change] }, { id: "123", changes: [change] }
+  ] }), [{ pageId: "123", leadId: "456" }]);
+  assert.throws(() => metaLeadEvents({ object: "page", entry: [
+    { id: "123", changes: Array(101).fill(change) }
+  ] }), /Too many webhook changes/);
+});
 
 test("extracts only matching Page lead notifications", () => {
   assert.deepEqual(metaLeadEvents({ object: "page", entry: [{ id: "123", changes: [
@@ -20,6 +42,7 @@ test("subscription preserves existing fields and ingestion respects connected wo
     let link, lead, sentFields, crm;
     let orgStatus = "Active";
     const db = { collection(name) {
+      if (name === "meta_lead_preferences") return { findOne: async () => null };
       if (name === "organizations") return {
         findOne: async (filter) => (filter.organizationId === "org_1" && filter.status instanceof RegExp && filter.status.test(orgStatus)) ? { _id: "org_1" } : null
       };
@@ -39,7 +62,7 @@ test("subscription preserves existing fields and ingestion respects connected wo
     await subscribeMetaLeadPage(db, "org_1", pages.get("123"), "789", async (_, token, options) => {
       assert.equal(token, "page-token");
       if (options.method === "POST") { sentFields = options.params.subscribed_fields; return { success: true }; }
-      return { data: [{ id: "789", subscribed_fields: ["feed"] }] };
+      return { data: [{ id: "789", subscribed_fields: sentFields ? sentFields.split(",") : ["feed"] }] };
     });
     assert.equal(sentFields, "feed,leadgen");
     assert.equal(link.token, undefined);
@@ -77,5 +100,7 @@ test("paginated subscriptions preserve existing fields, ambiguous or failed requ
   const db = { collection: () => ({ updateOne: () => writes++ }) };
   await assert.rejects(subscribeMetaLeadPage(db, "org", page, "789", async (_, __, opts) =>
     opts.method === "POST" ? { success: false } : { data: [] }), /confirm/);
+  await assert.rejects(subscribeMetaLeadPage(db, "org", page, "789", async (_, __, opts) =>
+    opts.method === "POST" ? { success: true } : { data: [] }), /confirm all/);
   assert.equal(writes, 0);
 });

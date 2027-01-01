@@ -88,6 +88,28 @@ export async function GET(req) {
   const nowIso = new Date().toISOString();
   const validActiveSessions = activeSessions.filter((s) => s.expiresAt > nowIso).length;
 
+  const dayKeys = Array.from({ length: 30 }, (_, index) => {
+    const date = new Date();
+    date.setUTCHours(0, 0, 0, 0);
+    date.setUTCDate(date.getUTCDate() - (29 - index));
+    return date.toISOString().slice(0, 10);
+  });
+  const registrationTrend = dayKeys.map((day) => ({
+    day,
+    users: users.filter((user) => String(user.createdAt || "").slice(0, 10) <= day && user.createdAt).length,
+    organizations: organizations.filter((org) => String(org.createdAt || "").slice(0, 10) <= day && org.createdAt).length
+  }));
+  const socialByPlatform = Object.entries(accounts.reduce((totals, account) => {
+    const platform = String(account.platform || account.provider || "Other").toLowerCase();
+    totals[platform] = (totals[platform] || 0) + 1;
+    return totals;
+  }, {})).map(([platform, count]) => ({ platform, count })).sort((a, b) => b.count - a.count);
+  const plans = Object.entries(organizations.reduce((totals, org) => {
+    const plan = String(org.plan || "Unassigned");
+    totals[plan] = (totals[plan] || 0) + 1;
+    return totals;
+  }, {})).map(([plan, count]) => ({ plan, count })).sort((a, b) => b.count - a.count);
+
   return NextResponse.json({
     success: true,
     metrics: {
@@ -109,9 +131,15 @@ export async function GET(req) {
       securityAlertsCount: recentAlerts.length
     },
     integrationHealth,
+    dashboard: {
+      registrationTrend,
+      socialByPlatform,
+      plans,
+      recentOrganizations: organizations.slice().sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))).slice(0, 5).map((org) => ({ organizationId: org.organizationId, name: org.name, plan: org.plan, createdAt: org.createdAt }))
+    },
     systemHealth: {
-      status: recentAlerts.some((a) => a.severity === "CRITICAL") ? "ATTENTION" : "HEALTHY",
-      databaseMode: process.env.DATABASE_URL ? "MongoDB Connected" : "In-Memory Fallback",
+      status: recentAlerts.some((a) => a.severity === "CRITICAL") || failedJobs > 0 ? "ATTENTION" : "CORE_RESPONDING",
+      databaseMode: process.env.DATABASE_URL ? "MongoDB query succeeded" : "Development memory store",
       uptimeSeconds: Math.floor(process.uptime()),
       memoryRssMb: Math.round(mem.rss / (1024 * 1024)),
       heapUsedMb: Math.round(mem.heapUsed / (1024 * 1024)),

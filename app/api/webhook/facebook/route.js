@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import crypto from "crypto";
 import clientPromise from "@/lib/mongodb";
 import { timingSafeEqualStr } from "@/lib/security/crypto";
-import { ingestMetaLeadBatch } from "@/lib/metaLeadWebhook.mjs";
+import { enqueueMetaLeadBatch } from "@/lib/metaLeadQueue.mjs";
 import { processFacebookEvent } from "@/lib/social/legacyMetaWebhook";
 
 export async function GET(req) {
@@ -45,8 +45,8 @@ export async function POST(req) {
     }
 
     // Persist independent inbox updates even if a Page lead needs redelivery.
+    await enqueueMetaLeadBatch((await clientPromise).db("postfly"), data);
     await processFacebookEvent(data);
-    await ingestMetaLeadBatch((await clientPromise).db("postfly"), data);
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {
     console.error("Facebook webhook processing failed");

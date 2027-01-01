@@ -8,11 +8,12 @@ import { MongoMemoryServer } from "mongodb-memory-server-core";
 import { MongoClient } from "mongodb";
 
 // Isolated local UI test using Chrome's debugging protocol and development storage.
-const base = "http://127.0.0.1:3221";
+const portNumber = String(Number(process.env.POSTFLYR_UI_TEST_PORT || 3221));
+const base = "http://127.0.0.1:" + portNumber;
 const chromePath = process.env.CHROME_PATH || "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
 const profile = await mkdtemp(join(tmpdir(), "postfly-browser-smoke-"));
 const mongo = await MongoMemoryServer.create({ instance: { ip: "127.0.0.1" } });
-const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", "3221"], {
+const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", portNumber], {
   env: { ...process.env, NODE_ENV: "production", DATABASE_URL: mongo.getUri("postfly"), FIREBASE_PROJECT_ID: "",
     FIREBASE_WEB_API_KEY: "", NEXT_PUBLIC_BASE_URL: base, NEXT_PUBLIC_APP_URL: base,
     SESSION_SIGNING_SECRET: "isolated-browser-test", ENCRYPTION_MASTER_KEY: "isolated-browser-test",
@@ -32,7 +33,7 @@ async function until(fn, label, attempts = 160) {
   throw new Error("Timed out: " + label);
 }
 try {
-  await until(async () => (await fetch(base + "/login")).ok, "local server");
+  await until(async () => (await fetch(base + "/login", { signal: AbortSignal.timeout(3000) })).ok, "local server");
   const signup = await fetch(base + "/api/auth/signup", { method: "POST",
     headers: { "Content-Type": "application/json", origin: base },
     body: JSON.stringify({ name: "Browser Tester", email: "browser@example.test", password: "RiverStone!2026" }) });
@@ -57,7 +58,14 @@ try {
   function send(method, params = {}) {
     const id = ++sequence;
     return new Promise((resolve, reject) => {
-      pending.set(id, { resolve, reject });
+      const timer = setTimeout(() => {
+        pending.delete(id);
+        reject(new Error("Browser did not respond to " + method));
+      }, 15000);
+      pending.set(id, {
+        resolve: value => { clearTimeout(timer); resolve(value); },
+        reject: error => { clearTimeout(timer); reject(error); }
+      });
       socket.send(JSON.stringify({ id, method, params }));
     });
   }

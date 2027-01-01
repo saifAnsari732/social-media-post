@@ -1,6 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
 import { scheduleSocial, runSocialJob } from "@/lib/social/jobs.mjs";
 import { scheduleGmbSync, runGmbSyncJob } from "@/lib/gmbSync.mjs";
+import clientPromise from "@/lib/mongodb";
+import { runMetaLeadJob } from "@/lib/metaLeadQueue.mjs";
+import { runSyncQueues } from "@/lib/runSyncQueues.mjs";
 export const dynamic="force-dynamic";
 export const maxDuration=300;
 export async function GET(req) {
@@ -8,17 +11,10 @@ export async function GET(req) {
   const provided=Buffer.from(req.headers.get("authorization") || "");
   if (!expected || expected.length!==provided.length || !timingSafeEqual(expected,provided))
     return Response.json({error:"Unauthorized."},{status:401});
-  await scheduleSocial();
-  await scheduleGmbSync().catch(()=>{});
-  let processed=0;
-  let gmbProcessed=0;
-  const deadline=Date.now()+220000;
-  while (Date.now()<deadline) {
-    const s = await runSocialJob();
-    if (s) processed++;
-    const g = await runGmbSyncJob().catch(()=>false);
-    if (g) gmbProcessed++;
-    if (!s && !g) break;
-  }
-  return Response.json({processed,gmbProcessed});
+  const result = await runSyncQueues({
+    leadsProcessed: { run: async () => runMetaLeadJob((await clientPromise).db("postfly")) },
+    processed: { schedule: scheduleSocial, run: runSocialJob },
+    gmbProcessed: { schedule: scheduleGmbSync, run: runGmbSyncJob }
+  }, Date.now() + 220000);
+  return Response.json(result, { status: result.failed.length ? 503 : 200 });
 }
