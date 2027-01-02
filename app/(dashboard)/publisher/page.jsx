@@ -2151,7 +2151,7 @@ Date: ${new Date().toLocaleDateString('en-GB')}`;
         </div>
 
         {/* COLUMN 2: LIVE PREVIEW STUDIO */}
-        <div className="lg:col-span-5 2xl:col-span-4 min-w-0 rounded-2xl border border-[#E9EAF3] bg-white p-5 shadow-2xs space-y-4">
+        <div className="lg:col-span-5 2xl:col-span-4 min-w-0 self-start lg:sticky lg:top-20 rounded-2xl border border-[#E9EAF3] bg-white p-5 shadow-sm space-y-4">
           
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E9EAF3] pb-3">
             <h2 className="text-sm font-semibold text-[#17172E]">2. Live Channel Preview</h2>

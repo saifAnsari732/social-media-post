@@ -3,9 +3,8 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { PlatformIcon } from "@/components/ui/SocialIcons";
 import BrandLogo from "@/components/ui/BrandLogo";
-import { Mail, Menu, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Mail, Menu, X } from "lucide-react";
 
 const NAV_LINKS = [
   { href: "/", label: "Home" },
@@ -17,35 +16,81 @@ const NAV_LINKS = [
   { href: "/faq", label: "FAQ" }
 ];
 
-export function PublicNavbar() {
+export function PublicNavbar({ variant = "light" }) {
   const pathname = usePathname();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  const isOverlayDark = variant === "overlay-dark";
 
   useEffect(() => {
     const userStr = localStorage.getItem("socialflow_user") || localStorage.getItem("yt_user");
     if (userStr) setIsLoggedIn(true);
   }, []);
 
+  useEffect(() => {
+    if (!isOverlayDark) return;
+    const checkScroll = () => {
+      const y = Math.max(window.scrollY || 0, document.documentElement.scrollTop || 0, document.body.scrollTop || 0);
+      setScrolled(y > 24);
+    };
+    checkScroll();
+    window.addEventListener("scroll", checkScroll, { passive: true, capture: true });
+    document.addEventListener("scroll", checkScroll, { passive: true, capture: true });
+    return () => {
+      window.removeEventListener("scroll", checkScroll, { capture: true });
+      document.removeEventListener("scroll", checkScroll, { capture: true });
+    };
+  }, [isOverlayDark]);
+
+  const headerClass = isOverlayDark
+    ? `fixed top-0 inset-x-0 z-40 px-4 sm:px-6 transition-all duration-200 ${
+        scrolled
+          ? "h-16 backdrop-blur-xl border-b border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.45)]"
+          : "h-20 border-b border-transparent"
+      }`
+    : "sticky top-0 z-40 bg-white/95 backdrop-blur-xl border-b border-slate-200/80 px-4 sm:px-6 h-16";
+
+  const headerStyle = isOverlayDark
+    ? { backgroundColor: scrolled ? "rgba(5, 8, 13, 0.92)" : "transparent" }
+    : undefined;
+
   return (
     <>
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xl border-b border-slate-200/80 px-4 sm:px-6 h-16 flex items-center">
+      <header
+        data-surface={isOverlayDark ? "dark" : "light"}
+        style={headerStyle}
+        className={`${headerClass} flex items-center`}
+      >
         <div className="max-w-7xl w-full mx-auto flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center no-underline group shrink-0">
-            <BrandLogo size="md" />
+            <BrandLogo size="md" dark={isOverlayDark} />
           </Link>
 
-          <nav className="hidden md:flex items-center gap-6 lg:gap-7 text-[13px] font-medium text-slate-600">
+          <nav
+            className={`hidden md:flex items-center gap-1 rounded-full px-1.5 py-1 text-[13px] font-medium transition-all ${
+              isOverlayDark
+                ? scrolled
+                  ? "bg-white/[0.04] border border-white/[0.08]"
+                  : "bg-white/[0.05] border border-white/[0.09] backdrop-blur-md"
+                : "text-slate-600"
+            }`}
+          >
             {NAV_LINKS.map((item) => {
               const isActive = pathname === item.href;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`transition-colors no-underline whitespace-nowrap pb-0.5 ${
-                    isActive
-                      ? "text-emerald-700 font-semibold border-b-2 border-emerald-600"
-                      : "hover:text-slate-950"
+                  className={`px-3.5 py-1.5 rounded-full transition-all duration-200 no-underline whitespace-nowrap ${
+                    isOverlayDark
+                      ? isActive
+                        ? "bg-white/[0.12] text-white font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
+                        : "text-slate-300 hover:text-white hover:bg-white/[0.06]"
+                      : isActive
+                      ? "bg-blue-50 text-blue-700 font-semibold"
+                      : "text-slate-600 hover:text-slate-950 hover:bg-slate-100/80"
                   }`}
                 >
                   {item.label}
@@ -58,23 +103,37 @@ export function PublicNavbar() {
             {isLoggedIn ? (
               <Link
                 href="/dashboard"
-                className="px-5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-xs transition-all no-underline whitespace-nowrap"
+                className={`group px-5 py-2 rounded-full font-semibold text-xs transition-all no-underline whitespace-nowrap inline-flex items-center gap-1.5 ${
+                  isOverlayDark
+                    ? "bg-gradient-to-r from-cyan-400 to-sky-500 text-slate-950 shadow-[0_0_24px_rgba(34,211,238,0.32)] hover:shadow-[0_0_32px_rgba(34,211,238,0.5)]"
+                    : "bg-blue-700 hover:bg-blue-800 text-white shadow-xs"
+                }`}
               >
-                Go to Dashboard →
+                Dashboard
+                <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
               </Link>
             ) : (
               <>
                 <Link
                   href="/login"
-                  className="hidden sm:inline-flex text-xs font-semibold text-slate-700 hover:text-slate-950 border border-slate-200 hover:border-slate-300 rounded-full transition-colors no-underline px-5 py-2 whitespace-nowrap"
+                  className={`hidden sm:inline-flex text-xs font-semibold rounded-full transition-all no-underline px-4 py-2 whitespace-nowrap ${
+                    isOverlayDark
+                      ? "text-slate-200 hover:text-white hover:bg-white/[0.08] border border-white/[0.12]"
+                      : "text-slate-700 hover:text-slate-950 border border-slate-200 hover:border-slate-300"
+                  }`}
                 >
                   Login
                 </Link>
                 <Link
                   href="/login"
-                  className="px-5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-xs transition-all no-underline whitespace-nowrap"
+                  className={`group px-5 py-2 rounded-full font-semibold text-xs transition-all no-underline whitespace-nowrap inline-flex items-center gap-1.5 ${
+                    isOverlayDark
+                      ? "bg-white text-slate-950 hover:bg-cyan-50 shadow-[0_0_24px_rgba(56,189,248,0.28)]"
+                      : "bg-blue-700 hover:bg-blue-800 text-white shadow-xs"
+                  }`}
                 >
-                  Get Started Free →
+                  Get Started Free
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                 </Link>
               </>
             )}
@@ -82,7 +141,11 @@ export function PublicNavbar() {
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label="Toggle navigation menu"
-              className="md:hidden p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer"
+              className={`md:hidden p-2 rounded-lg border cursor-pointer transition-colors ${
+                isOverlayDark
+                  ? "border-white/15 bg-white/5 text-white hover:bg-white/10"
+                  : "border-slate-200 text-slate-700 hover:bg-slate-50"
+              }`}
             >
               {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
@@ -91,118 +154,96 @@ export function PublicNavbar() {
       </header>
 
       {mobileMenuOpen && (
-        <div className="md:hidden bg-white border-b border-slate-200 px-6 py-4 space-y-2.5 text-sm font-medium text-slate-700 sticky top-16 z-30 shadow-sm">
+        <div
+          data-surface={isOverlayDark ? "dark" : "light"}
+          className={`md:hidden px-6 py-4 space-y-2 text-sm font-medium z-30 ${
+            isOverlayDark
+              ? "fixed top-16 inset-x-0 bg-[#070b12]/95 backdrop-blur-xl border-b border-white/10 text-slate-200 shadow-2xl"
+              : "sticky top-16 bg-white border-b border-slate-200 text-slate-700 shadow-sm"
+          }`}
+        >
           {NAV_LINKS.map((item) => (
             <Link
               key={item.href}
               href={item.href}
               onClick={() => setMobileMenuOpen(false)}
-              className="block py-1.5 hover:text-emerald-600 no-underline"
+              className={`block py-2 no-underline rounded-lg px-2 ${
+                isOverlayDark
+                  ? "hover:bg-white/5 hover:text-cyan-300"
+                  : "hover:bg-slate-50 hover:text-blue-700"
+              }`}
             >
               {item.label}
             </Link>
           ))}
+          {!isLoggedIn && (
+            <Link
+              href="/login"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`block mt-2 py-2.5 px-4 text-center rounded-full text-xs font-semibold no-underline ${
+                isOverlayDark
+                  ? "bg-white text-slate-950"
+                  : "bg-blue-700 text-white"
+              }`}
+            >
+              Login / Sign Up
+            </Link>
+          )}
         </div>
       )}
     </>
   );
 }
 
+const FOOTER_GROUPS = [
+  { title: "Explore", links: [
+    { href: "/features", label: "All features" }, { href: "/channels", label: "Supported channels" },
+    { href: "/automation", label: "Automation tools" }, { href: "/pricing", label: "Plans & pricing" }
+  ] },
+  { title: "Resources", links: [
+    { href: "/reviews", label: "Customer stories" }, { href: "/faq", label: "Help & FAQ" },
+    { href: "/login?mode=signup", label: "Create an account" }, { href: "/login", label: "Sign in" }
+  ] },
+  { title: "Company", links: [
+    { href: "/features", label: "About Postflyr" }, { href: "/faq", label: "Help & Contact" },
+    { href: "mailto:support@postfly.com", label: "Email support", external: true }
+  ] },
+  { title: "Legal", links: [
+    { href: "/privacy", label: "Privacy policy" }, { href: "/terms", label: "Terms of service" },
+    { href: "/privacy#data-retention", label: "Data deletion" },
+    { href: "/privacy#cookies", label: "Cookies & data" },
+    { href: "/terms#billing-plans", label: "Billing & refunds" }
+  ] }
+];
+
 export function PublicFooter() {
-  return (
-    <footer className="bg-white text-[#667085] border-t border-[#E9EAF3]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-16 pb-12">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-12">
-          {/* Brand Column */}
-          <div className="md:col-span-4 space-y-4">
-            <Link href="/" className="inline-flex items-center no-underline">
-              <BrandLogo showTagline size="md" />
-            </Link>
-            <p className="text-[13px] text-[#667085] leading-relaxed max-w-xs">
-              All-in-one social media management platform for scheduling, multi-channel publishing, unified inbox, and analytics.
-            </p>
-            <div className="flex items-center gap-2.5 pt-1">
-              {["instagram", "facebook", "linkedin", "youtube", "twitter"].map((network) => (
-                <Link
-                  key={network}
-                  href="/channels"
-                  aria-label={network}
-                  className="w-9 h-9 rounded-xl bg-[#F7F8FC] border border-[#E9EAF3] hover:border-[#1D4ED8]/40 hover:bg-[#EFF6FF] flex items-center justify-center transition-all"
-                >
-                  <PlatformIcon platform={network} className="w-4 h-4" />
-                </Link>
-              ))}
-            </div>
-          </div>
-
-          {/* Link Columns */}
-          <div className="md:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-8">
-            <div className="space-y-3.5">
-              <h5 className="text-[12px] font-semibold text-[#17172E] uppercase tracking-wider">
-                Product
-              </h5>
-              <ul className="space-y-2.5 text-[13px]">
-                <li><Link href="/features" className="text-[#667085] hover:text-[#1D4ED8] transition-colors no-underline">Features</Link></li>
-                <li><Link href="/channels" className="text-[#667085] hover:text-[#1D4ED8] transition-colors no-underline">Channels</Link></li>
-                <li><Link href="/automation" className="text-[#667085] hover:text-[#1D4ED8] transition-colors no-underline">Automation</Link></li>
-                <li><Link href="/pricing" className="text-[#667085] hover:text-[#1D4ED8] transition-colors no-underline">Pricing</Link></li>
-              </ul>
-            </div>
-
-            <div className="space-y-3.5">
-              <h5 className="text-[12px] font-semibold text-[#17172E] uppercase tracking-wider">
-                Resources
-              </h5>
-              <ul className="space-y-2.5 text-[13px]">
-                <li><Link href="/reviews" className="text-[#667085] hover:text-[#1D4ED8] transition-colors no-underline">Customer Reviews</Link></li>
-                <li><Link href="/faq" className="text-[#667085] hover:text-[#1D4ED8] transition-colors no-underline">Help &amp; FAQ</Link></li>
-                <li><Link href="/dashboard" className="text-[#667085] hover:text-[#1D4ED8] transition-colors no-underline">Dashboard</Link></li>
-                <li><Link href="/login" className="text-[#667085] hover:text-[#1D4ED8] transition-colors no-underline">Sign In</Link></li>
-              </ul>
-            </div>
-
-            <div className="space-y-3.5">
-              <h5 className="text-[12px] font-semibold text-[#17172E] uppercase tracking-wider">
-                Legal
-              </h5>
-              <ul className="space-y-2.5 text-[13px]">
-                <li><Link href="/privacy" className="text-[#667085] hover:text-[#1D4ED8] transition-colors no-underline">Privacy Policy</Link></li>
-                <li><Link href="/terms" className="text-[#667085] hover:text-[#1D4ED8] transition-colors no-underline">Terms of Service</Link></li>
-              </ul>
-            </div>
-
-            <div className="space-y-3.5">
-              <h5 className="text-[12px] font-semibold text-[#17172E] uppercase tracking-wider">
-                Contact
-              </h5>
-              <ul className="space-y-2.5 text-[13px] text-[#667085]">
-                <li>
-                  <a href="tel:+919511450914" className="hover:text-[#1D4ED8] transition-colors no-underline">
-                    +91 95114 50914
-                  </a>
-                </li>
-                <li className="break-all">postflyr.kisandigital.org</li>
-                <li className="text-[#98A2B3] text-xs">Razorpay INR &amp; Global Billing</li>
-              </ul>
-            </div>
-          </div>
+  return <footer data-surface="dark" className="relative overflow-hidden border-t border-white/10 bg-[#070a0f] text-slate-300">
+    <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-40 h-96 w-96 rounded-full bg-blue-600/15 blur-3xl" />
+    <div className="relative mx-auto max-w-7xl px-5 pb-8 pt-14 sm:px-8 sm:pt-16">
+      <div className="grid gap-12 border-b border-white/10 pb-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,2fr)] lg:gap-16">
+        <div className="max-w-sm space-y-5">
+          <Link href="/" className="inline-flex rounded-lg no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300" aria-label="Postflyr home"><BrandLogo showTagline size="lg" dark /></Link>
+          <p className="text-sm leading-7 text-slate-300">Plan, publish and manage your social presence from one workspace. Keep your channels, content and conversations together.</p>
+          <Link href="/login?mode=signup" className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-950 no-underline transition-colors hover:bg-blue-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300">Get started <ArrowRight size={16} aria-hidden="true" /></Link>
         </div>
+        <nav aria-label="Footer navigation" className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4">
+          {FOOTER_GROUPS.map(group=><div key={group.title}>
+            <h2 className="mb-4 text-sm font-bold tracking-wide text-white">{group.title}</h2>
+            <ul className="space-y-3">{group.links.map(link=><li key={link.href}>
+              {link.external ? <a href={link.href} className="text-sm leading-6 text-slate-300 no-underline transition-colors hover:text-white focus-visible:rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300">{link.label}</a> :
+                <Link href={link.href} className="text-sm leading-6 text-slate-300 no-underline transition-colors hover:text-white focus-visible:rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300">{link.label}</Link>}
+            </li>)}</ul>
+          </div>)}
+        </nav>
       </div>
-
-      {/* Bottom Copyright Bar */}
-      <div className="bg-[#F7F8FC] border-t border-[#E9EAF3]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px] text-[#667085]">
-          <p>© {new Date().getFullYear()} Postflyr. All rights reserved.</p>
-          <div className="flex items-center gap-6">
-            <Link href="/privacy" className="hover:text-[#17172E] transition-colors no-underline">
-              Privacy Policy
-            </Link>
-            <Link href="/terms" className="hover:text-[#17172E] transition-colors no-underline">
-              Terms of Service
-            </Link>
-          </div>
-        </div>
+      <div className="flex flex-col gap-5 border-b border-white/10 py-6 text-sm sm:flex-row sm:items-center sm:justify-between">
+        <div><p className="font-semibold text-white">Need help choosing a plan?</p><p className="mt-1 text-slate-400">Talk to us about your channels and workflow.</p></div>
+        <div className="flex flex-wrap gap-x-6 gap-y-2"><a href="mailto:support@postfly.com" className="inline-flex items-center gap-2 text-slate-200 no-underline hover:text-white"><Mail size={16} aria-hidden="true" /> support@postfly.com</a><a href="tel:+919511450914" className="text-slate-200 no-underline hover:text-white">+91 95114 50914</a></div>
       </div>
-    </footer>
-  );
+      <div className="flex flex-col gap-3 pt-6 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between">
+        <p>© {new Date().getFullYear()} Postflyr. All rights reserved.</p>
+        <div className="flex flex-wrap gap-x-5 gap-y-2"><Link href="/privacy" className="text-slate-400 no-underline hover:text-white">Privacy</Link><Link href="/terms" className="text-slate-400 no-underline hover:text-white">Terms</Link><Link href="/faq" className="inline-flex items-center gap-1 text-slate-400 no-underline hover:text-white">Help <ArrowUpRight size={13} aria-hidden="true" /></Link></div>
+      </div>
+    </div>
+  </footer>;
 }

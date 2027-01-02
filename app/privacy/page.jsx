@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import CustomCursor from "@/components/ui/CustomCursor";
 import ScrollProgressBar from "@/components/ui/ScrollProgressBar";
+import { PublicNavbar, PublicFooter } from "@/components/landing/PublicShell";
 import { PlatformIcon } from "@/components/ui/SocialIcons";
 import {
   Shield,
@@ -88,37 +89,7 @@ export default function PrivacyPolicyPage() {
       <CustomCursor />
       <ScrollProgressBar />
 
-      {/* ── Top Header ── */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-6 py-3 shadow-2xs">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <Link href="/" className="flex items-center no-underline group">
-            <img 
-              src="/postflyLOGO.png" 
-              alt="Postfly Logo" 
-              className="h-12 sm:h-14 w-auto max-w-[240px] sm:max-w-[280px] object-contain group-hover:scale-105 transition-transform" 
-            />
-          </Link>
-
-          <nav className="hidden md:flex items-center gap-7 text-xs font-semibold text-slate-600">
-            <Link href="/" className="hover:text-blue-700 transition-colors no-underline">Home</Link>
-            <Link href="/#features" className="hover:text-blue-700 transition-colors no-underline">Features</Link>
-            <Link href="/#pricing" className="hover:text-blue-700 transition-colors no-underline">Pricing</Link>
-            <Link href="/terms" className="hover:text-blue-700 transition-colors no-underline">Terms of Service</Link>
-          </nav>
-
-          <div className="flex items-center gap-3">
-            {isLoggedIn ? (
-              <Link href="/dashboard" className="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs shadow-xs transition-all no-underline">
-                Dashboard →
-              </Link>
-            ) : (
-              <Link href="/login" className="px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs shadow-xs transition-all no-underline">
-                Sign In
-              </Link>
-            )}
-          </div>
-        </div>
-      </header>
+      <PublicNavbar />
 
       {/* ── Hero Banner ── */}
       <section className="bg-gradient-to-b from-indigo-900 via-slate-900 to-[#0F172A] text-white py-16 sm:py-20 px-6 relative overflow-hidden">
@@ -128,7 +99,7 @@ export default function PrivacyPolicyPage() {
 
         <div className="max-w-5xl mx-auto relative z-10 text-center space-y-4">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-indigo-200 text-xs font-semibold">
-            <Shield className="w-3.5 h-3.5 text-indigo-400" /> Official Legal Document • Postfly Inc.
+            <Shield className="w-3.5 h-3.5 text-cyan-300" /> Official Legal Document • Postflyr
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white">
@@ -518,20 +489,7 @@ export default function PrivacyPolicyPage() {
         </div>
       </div>
 
-      {/* ── Footer ── */}
-      <footer className="bg-white text-slate-600 text-xs pt-12 pb-10 px-6 border-t border-slate-200">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <img src="/postflyLOGO.png" alt="Postfly" className="h-9 w-auto" />
-            <span className="text-slate-400 text-xs">© 2026 Postfly Inc. All rights reserved.</span>
-          </div>
-          <div className="flex items-center gap-6 font-semibold">
-            <Link href="/" className="hover:text-blue-700 transition-colors no-underline">Home</Link>
-            <Link href="/terms" className="hover:text-blue-700 transition-colors no-underline">Terms of Service</Link>
-            <Link href="/privacy" className="text-blue-700 font-bold no-underline">Privacy Policy</Link>
-          </div>
-        </div>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

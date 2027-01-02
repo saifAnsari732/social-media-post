@@ -233,8 +233,9 @@ button, input, select, textarea {
 }
 .workspace-topbar { box-shadow: 0 3px 14px rgba(35, 50, 90, .05); }
 .workspace-desktop-header { background: rgba(255,255,255,.97); border-bottom: 1px solid #dce4f0; }
-.workspace-search { border: 1px solid #dce4f0; background: #f5f7fc; border-radius: .8rem; }
-.workspace-search:focus-within { border-color: #1D4ED8; }
+.workspace-connect { color: #1E40AF; border: 1px solid #bfdbfe; background: #eff6ff; border-radius: .8rem; }
+.workspace-connect:hover { background: #dbeafe; border-color: #93c5fd; }
+.workspace-connect:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
 .workspace-search-results { background: white; border: 1px solid #dce4f0; border-radius: .9rem; box-shadow: 0 12px 30px #24336924; }
 .workspace-create {
   color: white; border-radius: .8rem;
@@ -260,21 +261,132 @@ button, input, select, textarea {
   100% { transform: translateX(260%); }
 }
 .pf-shimmer {
-  background: linear-gradient(90deg, #ECEEF7 25%, #F8F9FE 50%, #ECEEF7 75%);
+  background: linear-gradient(90deg, #e8edf5 25%, #f7f9fc 50%, #e8edf5 75%);
   background-size: 200% 100%;
-  animation: pfShimmer 1.5s ease-in-out infinite;
+  animation: pfShimmer 2s ease-in-out infinite;
 }
+.pf-skeleton-shell { animation: pfSkeletonEnter .22s ease-out both; }
+@keyframes pfSkeletonEnter { from { opacity: .5; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
 .animate-progress-shimmer {
   animation: progressShimmer 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .workspace-shell *, .workspace-shell *::before, .workspace-shell *::after,
-  .pf-shimmer, .animate-progress-shimmer {
+  .pf-shimmer, .pf-skeleton-shell, .animate-progress-shimmer,
+  .pf-hero-reveal, .pf-arc-glow, .pf-float-slow, .pf-btn-sheen::after {
     animation-duration: .01ms !important;
     transition-duration: .01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ── Flagship Landing Page Choreography & Interactive Effects ── */
+@keyframes pfHeroReveal {
+  0% { opacity: 0; transform: translate3d(0, 22px, 0) scale(0.985); filter: blur(6px); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+}
+
+@keyframes pfArcBreath {
+  0%, 100% { opacity: 0.92; transform: translate(-50%, 0) scale(1); }
+  50% { opacity: 1; transform: translate(-50%, -6px) scale(1.012); }
+}
+
+@keyframes pfFloatSlow {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -8px, 0); }
+}
+
+@keyframes pfStarTwinkle {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.85; }
+}
+
+@keyframes pfSheenSweep {
+  0% { transform: translateX(-140%) skewX(-18deg); }
+  100% { transform: translateX(260%) skewX(-18deg); }
+}
+
+.pf-hero-reveal {
+  opacity: 0;
+  animation: pfHeroReveal 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.pf-delay-1 { animation-delay: 80ms; }
+.pf-delay-2 { animation-delay: 190ms; }
+.pf-delay-3 { animation-delay: 300ms; }
+.pf-delay-4 { animation-delay: 420ms; }
+.pf-delay-5 { animation-delay: 540ms; }
+
+.pf-arc-glow {
+  transform: translate(-50%, 0);
+}
+
+.pf-float-slow {
+  animation: pfFloatSlow 6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.pf-hero-grid {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 68% 58% at 50% 42%, black 25%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 68% 58% at 50% 42%, black 25%, transparent 78%);
+}
+
+.pf-btn-sheen {
+  position: relative;
+  overflow: hidden;
+}
+.pf-btn-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.45) 50%, transparent 100%);
+  transform: translateX(-140%) skewX(-18deg);
+  pointer-events: none;
+}
+.pf-btn-sheen:hover::after {
+  animation: pfSheenSweep 0.78s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pf-spotlight-card {
+  position: relative;
+  isolation: isolate;
+}
+.pf-spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: radial-gradient(
+    420px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    rgba(14, 165, 233, 0.42),
+    transparent 58%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 280ms ease;
+  pointer-events: none;
+  z-index: 2;
+}
+.pf-spotlight-card:hover::before {
+  opacity: 1;
+}
+
+.pf-scroll-hidden {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  transition: opacity 460ms cubic-bezier(0.16, 1, 0.3, 1), transform 460ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.pf-scroll-visible {
+  opacity: 1 !important;
+  transform: translate3d(0, 0, 0) !important;
 }
 
 /* Shared workspace controls and overview surfaces */

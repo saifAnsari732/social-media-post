@@ -57,7 +57,7 @@ export default function BrandLogo({
               dark ? "text-white" : "text-[#0F172A]"
             }`}
           >
-            Post<span className="text-blue-700">flyr</span>
+            Post<span className={dark ? "text-cyan-400" : "text-blue-700"}>flyr</span>
           </span>
           {showTagline && (
             <span className="text-[10px] font-medium text-[#98A2B3] tracking-wide mt-1 whitespace-nowrap">
