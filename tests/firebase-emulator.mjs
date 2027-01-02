@@ -6,6 +6,7 @@ import { createHmac, randomUUID } from "node:crypto";
 import { MongoClient } from "mongodb";
 import { deleteApp as deleteClientApp, initializeApp as initializeClientApp } from "firebase/app";
 import { connectAuthEmulator, getAuth as getClientAuth, GoogleAuthProvider, signInWithCredential } from "firebase/auth";
+import { TRIAL_DURATION_MS, workspaceAccess } from "../lib/billing/accessPolicy.mjs";
 
 const origin=process.env.TEST_BASE_URL;
 assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
@@ -41,7 +42,22 @@ test("signup OTP is single-use and creates a verified Firebase session", async (
     const cookie = signup.headers.getSetCookie().map(c => c.split(";")[0]).join("; ");
     const me = await fetch(origin + "/api/auth/me", { headers: { cookie } });
     assert.equal(me.status, 200);
-    assert.equal((await me.json()).user.email, email);
+    const meUser = (await me.json()).user;
+    assert.equal(meUser.email, email);
+    assert.equal(meUser.plan, "5-Day Trial");
+    const dbUser = await mongo.db("postfly").collection("users").findOne({ email });
+    assert.equal(dbUser.plan, "5-Day Trial");
+    assert.equal(dbUser.isPaid, undefined);
+    assert.ok(Number.isFinite(Date.parse(dbUser.trialStartDate)));
+    assert.ok(Math.abs(Date.now() - Date.parse(dbUser.trialStartDate)) < 60_000);
+    assert.equal(workspaceAccess(dbUser, Date.parse(dbUser.trialStartDate) + TRIAL_DURATION_MS - 1).allowed, true);
+    assert.equal(workspaceAccess(dbUser, Date.parse(dbUser.trialStartDate) + TRIAL_DURATION_MS).allowed, false);
+    const billing = await fetch(origin + "/api/billing/status", { headers: { cookie } });
+    assert.equal(billing.status, 200);
+    const billingData = await billing.json();
+    assert.equal(billingData.currentPlan, "5-Day Trial");
+    assert.equal(billingData.isPaid, false);
+    assert.equal(billingData.trialStartDate, dbUser.trialStartDate);
     const login = await post("login", { password: "739251" });
     assert.equal(login.status, 200);
     const loginCookie = login.headers.getSetCookie().map(c => c.split(";")[0]).join("; ");
@@ -60,6 +76,7 @@ test("signup OTP is single-use and creates a verified Firebase session", async (
 test("Firebase Google sign-in creates a Postflyr session for the verified email", async () => {
   const app = initializeClientApp({ apiKey: "demo-key", projectId: "demo-postflyr" });
   const auth = getClientAuth(app);
+  const mongo = await MongoClient.connect(process.env.TEST_MONGO_URL);
   connectAuthEmulator(auth, "http://127.0.0.1:19099", { disableWarnings: true });
 
   try {
@@ -89,11 +106,21 @@ test("Firebase Google sign-in creates a Postflyr session for the verified email"
     const cookie = login.headers.getSetCookie().map(value => value.split(";")[0]).join("; ");
     const session = await fetch(origin + "/api/auth/me", { headers: { cookie } });
     assert.equal(session.status, 200);
-    assert.equal((await session.json()).user.email, email);
+    const account = (await session.json()).user;
+    assert.equal(account.email, email);
+    assert.equal(account.plan, "5-Day Trial");
+    const stored = await mongo.db("postfly").collection("users").findOne({ email });
+    assert.equal(stored.firebaseUid, user.uid);
+    assert.equal(stored.plan, "5-Day Trial");
+    assert.ok(Math.abs(Date.now() - Date.parse(stored.trialStartDate)) < 60_000);
     const repeat = await exchange(email);
     assert.equal(repeat.status, 200);
+    const afterRepeat = await mongo.db("postfly").collection("users").find({ email }).toArray();
+    assert.equal(afterRepeat.length, 1);
+    assert.equal(afterRepeat[0].trialStartDate, stored.trialStartDate);
   } finally {
     await deleteClientApp(app);
+    await mongo.close();
   }
 });
 
