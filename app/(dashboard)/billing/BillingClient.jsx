@@ -40,6 +40,12 @@ export default function BillingClient({ initialBilling = null }) {
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [couponLoading, setCouponLoading] = useState(false);
+  const [couponPlanId, setCouponPlanId] = useState("growth");
+
+  useEffect(() => {
+    setAppliedCoupon(null);
+    setCouponInput("");
+  }, [billingCycle, couponPlanId]);
 
   const refreshBillingStatus = useCallback(async (activeUserParam = null) => {
     setSyncingStatus(true);
@@ -125,8 +131,7 @@ export default function BillingClient({ initialBilling = null }) {
     }
     setCouponLoading(true);
     try {
-      const targetPlan = BILLING_PLANS.find((p) => p.popular) || BILLING_PLANS[0];
-      const previewPrice = getMonthlyRateForCycle(targetPlan, billingCycle) * (CYCLE_MONTHS[billingCycle] || 1);
+      const targetPlan = BILLING_PLANS.find((p) => p.id === couponPlanId) || BILLING_PLANS[0];
       const res = await fetch("/api/coupons/validate", {
         method: "POST",
         headers: {
@@ -134,7 +139,7 @@ export default function BillingClient({ initialBilling = null }) {
           "X-CSRF-Token": getCsrfToken()
         },
         credentials: "include",
-        body: JSON.stringify({ code, planName: targetPlan.name, billingCycle, planPrice: previewPrice })
+        body: JSON.stringify({ code, planName: targetPlan.name, billingCycle })
       });
       const data = await res.json();
       if (data.success && data.valid) {
@@ -166,7 +171,7 @@ export default function BillingClient({ initialBilling = null }) {
 
     let discountedTotalInr = totalBaseInr;
     const couponEligible = Boolean(
-      appliedCoupon && (!appliedCoupon.minAmount || totalBaseInr >= Number(appliedCoupon.minAmount))
+      appliedCoupon && plan.id === couponPlanId && (!appliedCoupon.minAmount || totalBaseInr >= Number(appliedCoupon.minAmount))
     );
     if (couponEligible) {
       if (appliedCoupon.type === "percentage") {
@@ -470,17 +475,20 @@ export default function BillingClient({ initialBilling = null }) {
                 </span>
               </div>
               <p className="text-xs text-[#667085] mt-0.5">
-                Apply a promo code before launching Razorpay Checkout.
+                Choose a plan, then apply a code before checkout. Discounts only appear on the selected plan.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <select aria-label="Coupon plan" value={couponPlanId} onChange={(event) => setCouponPlanId(event.target.value)} className="px-3 py-2 rounded-xl border border-[#DCE4F0] text-xs font-semibold text-[#17172E] bg-white">
+              {BILLING_PLANS.map((plan) => <option key={plan.id} value={plan.id}>{plan.name}</option>)}
+            </select>
             {appliedCoupon ? (
               <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold">
                 <Check className="w-4 h-4 text-emerald-600" />
                 <span>
-                  <strong>{appliedCoupon.code}</strong> ({appliedCoupon.discountLabel})
+                  <strong>{appliedCoupon.code}</strong> ({appliedCoupon.discountLabel} on {BILLING_PLANS.find((plan) => plan.id === couponPlanId)?.name})
                 </span>
                 <button
                   type="button"

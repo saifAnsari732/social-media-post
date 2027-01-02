@@ -33,6 +33,18 @@ test("Server-side plan pricing calculation rejects tampering and applies cycle/c
   assert.equal(growthYearly.finalAmount, Math.round(4499 * 12 * 0.5));
   assert.equal(growthYearly.couponCode, "HALF50");
 
+  const planScoped = await computeServerOrderPricing({
+    planName: "Starter",
+    billingCycle: "monthly",
+    couponCode: "GROWTHONLY",
+    validateCouponFn: async (_code, _total, planId, cycle) => ({
+      valid: planId === "growth" && cycle === "yearly",
+      error: "Coupon is not available for this plan and cycle."
+    })
+  });
+  assert.equal(planScoped.valid, false);
+  assert.match(planScoped.error, /not available/);
+
   const unknown = await computeServerOrderPricing({ planName: "FakeFreePlan" });
   assert.equal(unknown.valid, false);
 });

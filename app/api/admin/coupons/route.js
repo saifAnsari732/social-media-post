@@ -54,7 +54,11 @@ export async function PATCH(req) {
       return NextResponse.json({ error: "couponId and updates are required" }, { status: 400 });
     }
 
-    const updatedCoupon = await updateCoupon(couponId, updates);
+    if (!updates || !["active", "inactive"].includes(updates.status)) {
+      return NextResponse.json({ error: "Valid coupon status is required" }, { status: 400 });
+    }
+    const updatedCoupon = await updateCoupon(couponId, { status: updates.status });
+    if (!updatedCoupon) return NextResponse.json({ error: "Coupon not found" }, { status: 404 });
     return NextResponse.json({ success: true, coupon: updatedCoupon });
   } catch (error) {
     console.error("Admin coupon update error:", error);

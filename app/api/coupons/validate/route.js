@@ -16,22 +16,18 @@ export async function POST(req) {
       );
     }
 
-    const { code, planPrice, planName, billingCycle } = await req.json();
+    const { code, planName, billingCycle } = await req.json();
 
     if (!code) {
       return NextResponse.json({ success: false, error: "Please provide a coupon code" }, { status: 400 });
     }
 
-    let effectivePrice = Number(planPrice) || 0;
-    if (planName) {
-      const plan = findPlanByName(planName);
-      if (plan) {
-        const cycle = normalizeBillingCycle(billingCycle || "monthly");
-        effectivePrice = getMonthlyRateForCycle(plan, cycle) * (CYCLE_MONTHS[cycle] || 1);
-      }
-    }
+    const plan = findPlanByName(planName);
+    if (!plan) return NextResponse.json({ success: false, error: "Select a valid plan." }, { status: 400 });
+    const cycle = normalizeBillingCycle(billingCycle || "monthly");
+    const effectivePrice = getMonthlyRateForCycle(plan, cycle) * (CYCLE_MONTHS[cycle] || 1);
 
-    const result = await validateCoupon(code, effectivePrice);
+    const result = await validateCoupon(code, effectivePrice, plan.id, cycle);
 
     if (!result.valid) {
       return NextResponse.json({ success: false, error: result.error }, { status: 400 });

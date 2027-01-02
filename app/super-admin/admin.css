@@ -409,3 +409,41 @@
 .admin-credits input:focus-visible, .admin-credits button:focus-visible, .admin-credits a:focus-visible { outline: 3px solid #a78bfa; outline-offset: 2px; }
 .admin-credits button.bg-blue-700 { background: #713df0; }
 .admin-credits button.bg-blue-700:hover { background: #6131d3; }
+
+/* Billing and plan offers */
+.admin-billing-page { max-width: 1500px; gap: 20px; }
+.admin-billing-actions { display: flex; align-items: center; gap: 10px; }
+.admin-billing-actions .admin-primary-button, .admin-coupon-form-actions .admin-primary-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 39px; white-space: nowrap; }
+.admin-billing-metric { position: relative; min-height: 142px; padding-top: 19px; }
+.admin-billing-metric > span:nth-child(2) { margin-top: 13px; }
+.admin-billing-metric-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: #eee9ff; color: #6b3ad8 !important; }
+.admin-billing-metric:nth-child(2) .admin-billing-metric-icon { background: #eaf3ff; color: #2974c7 !important; }
+.admin-billing-metric:nth-child(3) .admin-billing-metric-icon { background: #fff2e6; color: #c36b28 !important; }
+.admin-billing-metric:nth-child(4) .admin-billing-metric-icon { background: #e9f8f0; color: #178658 !important; }
+.admin-billing-banner { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 20px 23px; border: 1px solid #dfd5f5; border-radius: 16px; background: linear-gradient(110deg, #f2ecff, #fff 78%); }
+.admin-billing-banner strong { display: block; color: #2d2152; font-size: 15px; font-weight: 800; }
+.admin-billing-banner p { margin-top: 4px; color: #665f78; font-size: 12px; }
+.admin-billing-banner button { flex: 0 0 auto; color: #6734d3; font-size: 12px; font-weight: 750; }
+.admin-billing-notice { padding: 12px 16px; border: 1px solid #bce8ce; border-radius: 10px; color: #146d42; background: #edfaf2; font-size: 12px; font-weight: 650; }
+.admin-billing-table-wrap { min-width: 0; }
+.admin-billing-table .admin-code { color: #382265; font-size: 12px; font-weight: 800; }
+.admin-billing-table td:last-child { white-space: nowrap; }
+.admin-billing-table .admin-row-inspect { min-width: 75px; }
+.admin-coupon-form { display: grid; gap: 19px; padding: 23px; border: 1px solid #dfd6f1; border-radius: 17px; background: #fff; box-shadow: 0 8px 25px #241b500a; }
+.admin-coupon-form .admin-panel-heading { margin: 0; }
+.admin-coupon-form .admin-panel-heading > span { color: #77728c; font-size: 12px; }
+.admin-coupon-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
+.admin-coupon-fields label { display: grid; align-content: start; gap: 7px; color: #37304d; font-size: 12px; font-weight: 700; }
+.admin-coupon-fields label small, .admin-coupon-form legend small { color: #8c889b; font-size: 10px; font-weight: 500; }
+.admin-coupon-fields input, .admin-coupon-fields select { width: 100%; height: 41px; padding: 0 12px; border: 1px solid #dedbea; border-radius: 9px; color: #282139; background: #fff; font-size: 12px; }
+.admin-coupon-fields input:focus, .admin-coupon-fields select:focus { border-color: #9b78e8; outline: 3px solid #eee7ff; }
+.admin-coupon-full { grid-column: 1 / -1; }
+.admin-coupon-form fieldset { border-top: 1px solid #eeebf5; padding-top: 14px; }
+.admin-coupon-form legend { color: #38304d; font-size: 12px; font-weight: 750; }
+.admin-coupon-choices { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 11px; }
+.admin-coupon-choices label { display: inline-flex; align-items: center; gap: 7px; min-height: 35px; padding: 7px 12px; border: 1px solid #e4dff0; border-radius: 9px; color: #463d5e; background: #faf9fd; font-size: 12px; font-weight: 650; cursor: pointer; text-transform: capitalize; }
+.admin-coupon-choices label:has(input:checked) { border-color: #ae90ed; color: #5f31c7; background: #f2edff; }
+.admin-coupon-choices input { accent-color: #713df0; }
+.admin-coupon-form-actions { display: flex; justify-content: flex-end; gap: 9px; }
+@media (max-width: 900px) { .admin-coupon-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 650px) { .admin-coupon-fields { grid-template-columns: 1fr; } .admin-billing-banner { flex-direction: column; align-items: flex-start; } .admin-billing-actions { width: 100%; } .admin-billing-actions button { flex: 1; } }

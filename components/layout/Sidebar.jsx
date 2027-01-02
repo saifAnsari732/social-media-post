@@ -163,7 +163,7 @@ export default function Sidebar({
     { name: "Admin Panel", href: "/admin", icon: ShieldCheck },
     { name: "Tenants", href: "/tenants", icon: Users },
     { name: "Revenue", href: "/revenue", icon: DollarSign },
-    { name: "Coupons", href: "/coupons", icon: Tag },
+    { name: "Coupons", href: "/super-admin?tab=coupons", icon: Tag },
     { name: "Ledger", href: "/ledger", icon: CreditCard },
     { name: "Webhook Logs", href: "/webhook-logs", icon: FileTerminal }
   ];

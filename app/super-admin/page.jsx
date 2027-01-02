@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import "./admin.css";
 import IntegrationChecks from "@/components/admin/IntegrationChecks";
 import DeleteClientDialog from "@/components/admin/DeleteClientDialog";
+import BillingCenter from "@/components/admin/BillingCenter";
 import {
   Activity,
   AlertTriangle,
@@ -35,7 +36,8 @@ import {
   Settings2,
   Bell,
   Send,
-  ChevronDown
+  ChevronDown,
+  TicketPercent
 } from "lucide-react";
 
 const TABS = [
@@ -47,6 +49,7 @@ const TABS = [
   { id: "posts", label: "Posts & schedules", icon: FileClock },
   { id: "analytics", label: "Analytics", icon: BarChart3 },
   { id: "billing", label: "Billing & payments", icon: CreditCard },
+  { id: "coupons", label: "Coupons & offers", icon: TicketPercent },
   { id: "support", label: "Support tickets", icon: LifeBuoy },
   { id: "health", label: "System health", icon: Activity },
   { id: "integrations", label: "Integrations", icon: Server },
@@ -74,6 +77,10 @@ export default function SuperAdminControlPanel() {
   const [mfaCode, setMfaCode] = useState("");
   const [mfaError, setMfaError] = useState("");
   const [activeTab, setActiveTab] = useState("overview");
+  useEffect(() => {
+    const requestedTab = new URLSearchParams(window.location.search).get("tab");
+    if (TABS.some((tab) => tab.id === requestedTab)) setActiveTab(requestedTab);
+  }, []);
   const [globalSearch, setGlobalSearch] = useState("");
   const [toast, setToast] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -523,7 +530,9 @@ export default function SuperAdminControlPanel() {
       <main className="admin-main p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto space-y-6">
         {/* PAGE 1: ADMIN OVERVIEW */}
         {activeTab === "integrations" && authState.role === "super_admin" && <IntegrationChecks />}
-        {["subscriptions", "social", "posts", "analytics", "billing", "support", "health", "settings"].includes(activeTab) && (
+        {activeTab === "billing" && <BillingCenter mode="billing" estimatedMrr={overview?.metrics?.monthlyRecurringRevenue || 0} onManagePlans={() => setActiveTab("organizations")} />}
+        {activeTab === "coupons" && <BillingCenter mode="coupons" />}
+        {["subscriptions", "social", "posts", "analytics", "support", "health", "settings"].includes(activeTab) && (
           <section className="admin-detail-section">
             <div className="admin-detail-heading"><div><h1>{TABS.find((item) => item.id === activeTab)?.label}</h1><p>Platform-wide information and controls</p></div><button className="admin-refresh" onClick={loadOverview}><RefreshCw className="w-4 h-4" /> Refresh</button></div>
             {overviewError && <div className="admin-fetch-error" role="alert">{overviewError} <button onClick={loadOverview}>Retry</button></div>}
@@ -532,7 +541,6 @@ export default function SuperAdminControlPanel() {
               {activeTab === "social" && <div className="admin-panel"><h2>Connected channels</h2><strong className="admin-feature-number">{compactNumber(overview.metrics.totalSocialConnections)}</strong>{overview.dashboard?.socialByPlatform?.map((item) => <div className="admin-health-row" key={item.platform}><span>{item.platform}</span><strong>{compactNumber(item.count)}</strong></div>)}<button className="admin-text-link" onClick={() => setActiveTab("integrations")}>Check integration health →</button></div>}
               {activeTab === "posts" && <div className="admin-panel"><h2>Publishing activity</h2><div className="admin-detail-stats"><span><strong>{compactNumber(overview.metrics.totalPosts)}</strong>Total posts</span><span><strong>{compactNumber(overview.metrics.totalPublishedPosts)}</strong>Published posts</span><span><strong>{compactNumber(overview.metrics.failedJobs)}</strong>Failed jobs</span></div><p>Use the tenant app to review individual posts and schedules.</p><Link className="admin-text-link" href="/dashboard">Open tenant app →</Link></div>}
               {activeTab === "analytics" && <div className="admin-panel"><h2>Registration trend · last 30 days</h2><GrowthChart points={overview.dashboard?.registrationTrend} /><div className="admin-detail-stats"><span><strong>{compactNumber(overview.metrics.totalRegisteredUsers)}</strong>Users</span><span><strong>{compactNumber(overview.metrics.totalOrganizations)}</strong>Organizations</span><span><strong>{compactNumber(overview.metrics.apiRequests)}</strong>API requests</span></div></div>}
-              {activeTab === "billing" && <div className="admin-panel"><h2>Billing snapshot</h2><strong className="admin-feature-number">₹{compactNumber(overview.metrics.monthlyRecurringRevenue)}</strong><p>Estimated monthly recurring revenue from current plans. This is not settled payment revenue.</p><button className="admin-text-link" onClick={() => setActiveTab("organizations")}>Review organization plans →</button></div>}
               {activeTab === "support" && <div className="admin-panel"><h2>Support tickets</h2><p>Ticket management is not configured in this application yet. No ticket count is shown until a ticket store and workflow are connected.</p></div>}
               {activeTab === "health" && <><div className="admin-panel"><h2>Service health</h2><div className="admin-health-row"><span>Overall</span><strong>{overview.systemHealth.status}</strong></div><div className="admin-health-row"><span>Database</span><strong>{overview.systemHealth.databaseMode}</strong></div><div className="admin-health-row"><span>Node runtime</span><strong>{overview.systemHealth.nodeVersion}</strong></div><div className="admin-health-row"><span>Uptime</span><strong>{overview.systemHealth.uptimeSeconds}s</strong></div><div className="admin-health-row"><span>Memory</span><strong>{overview.systemHealth.memoryRssMb} MB</strong></div><div className="admin-health-row"><span>Encryption</span><strong>{overview.systemHealth.encryption?.algorithm || "Unavailable"}</strong></div><button className="admin-text-link" onClick={() => setActiveTab("integrations")}>Inspect integrations →</button></div>{authState.role === "super_admin" && <div className="admin-panel"><h2>Firebase Realtime Database</h2><p>{firebaseCheck?.error || (firebaseCheck?.status === "connected" ? "Read and write verified." : firebaseCheck?.status === "readable" ? "Read access verified." : "Checking connection…")}</p><button disabled={busy} className="admin-primary-button" onClick={checkFirebase}>Sync & test</button></div>}</>}
               {activeTab === "settings" && <div className="admin-panel"><h2>Platform settings</h2><p>Manage access, integration health and AI credit policy from the existing controls.</p><div className="admin-overview-actions"><button onClick={() => setActiveTab("security")}>Security center</button><button onClick={() => setActiveTab("integrations")}>Integrations</button><Link href="/super-admin/ai-credits">AI credit policy</Link></div></div>}
