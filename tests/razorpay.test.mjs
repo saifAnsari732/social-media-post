@@ -83,6 +83,38 @@ test("Razorpay payment and webhook HMAC-SHA256 signature verification", () => {
   );
 });
 
+liveTest("Plan scoped coupons reject other plans and cycles at client validation", async () => {
+  assert.match(BASE_URL, /^http:\/\/127\.0\.0\.1:\d+$/);
+  assert.match(process.env.TEST_MONGO_URL || "", /^mongodb:\/\/127\.0\.0\.1:\d+\//);
+  const client = await MongoClient.connect(process.env.TEST_MONGO_URL);
+  const db = client.db("postfly");
+  const code = `PLANONLY${Date.now()}`;
+  try {
+    await db.collection("coupons").insertOne({
+      couponId: `cpn_${Date.now()}`, code, type: "percentage", value: 25,
+      allowedPlans: ["growth"], allowedCycles: ["yearly"], minAmount: 0,
+      maxUses: 2, usedCount: 0, status: "active", expiryDate: null
+    });
+    const validate = async (planName, billingCycle) => {
+      const response = await fetch(`${BASE_URL}/api/coupons/validate`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, planName, billingCycle, planPrice: 1 })
+      });
+      return { status: response.status, body: await response.json() };
+    };
+    assert.equal((await validate("Starter", "yearly")).status, 400);
+    assert.equal((await validate("Growth", "monthly")).status, 400);
+    const accepted = await validate("Growth", "yearly");
+    assert.equal(accepted.status, 200);
+    assert.equal(accepted.body.coupon.finalPrice, Math.round(4499 * 12 * .75));
+    await db.collection("coupons").updateOne({ code }, { $set: { status: "inactive" } });
+    assert.equal((await validate("Growth", "yearly")).status, 400);
+  } finally {
+    await db.collection("coupons").deleteOne({ code });
+    await client.close();
+  }
+});
+
 liveTest("Live Razorpay webhook rejects invalid signatures, processes payment.captured idempotently, and handles refunds", async () => {
   assert.match(BASE_URL, /^http:\/\/127\.0\.0\.1:\d+$/);
   assert.match(process.env.TEST_MONGO_URL || "", /^mongodb:\/\/127\.0\.0\.1:\d+\//);
