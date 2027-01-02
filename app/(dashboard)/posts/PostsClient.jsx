@@ -26,7 +26,8 @@ import {
   AlertTriangle,
   Minus,
   Info,
-  X
+  X,
+  Rocket
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { TableSkeleton } from "@/components/ui/Skeletons";
@@ -35,6 +36,7 @@ import { PlatformIcon } from "@/components/ui/SocialIcons";
 import { useRouter } from "next/navigation";
 import { getStoredUser, checkPlanAccess } from "@/lib/user";
 import MediaPreviewModal from "@/components/modals/MediaPreviewModal";
+import BoostPostModal from "@/components/modals/BoostPostModal";
 
 export default function PostsClient({ initialPosts = [] }) {
   const [posts, setPosts] = useState(initialPosts);
@@ -45,6 +47,7 @@ export default function PostsClient({ initialPosts = [] }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [previewMedia, setPreviewMedia] = useState(null);
   const [selectedPostForReport, setSelectedPostForReport] = useState(null);
+  const [postToBoost, setPostToBoost] = useState(null);
   const [postToDelete, setPostToDelete] = useState(null);
   const [isDeletingRemotely, setIsDeletingRemotely] = useState(false);
   const [deleteProgressMessage, setDeleteProgressMessage] = useState("");
@@ -458,6 +461,20 @@ export default function PostsClient({ initialPosts = [] }) {
                         <div className="flex items-center justify-end gap-1">
                           {/* Channel Report Button */}
                           <button
+                            onClick={() => setPostToBoost({
+                              id: post._id || post.id,
+                              providerId: post.results?.facebook?.id || post.results?.instagram?.id || post.platformPostId || post.providerId || "",
+                              platform: post.platforms?.includes("instagram") && !post.platforms?.includes("facebook") ? "instagram" : "facebook",
+                              caption: post.caption || post.content || "",
+                            })}
+                            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-bold text-[11px] transition-all cursor-pointer shadow-2xs"
+                            title="Boost this post on Facebook & Instagram via Meta Ads"
+                          >
+                            <Rocket className="w-3.5 h-3.5" />
+                            <span>Boost</span>
+                          </button>
+
+                          <button
                             onClick={() => setSelectedPostForReport(post)}
                             className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-bold text-[11px] transition-all cursor-pointer shadow-2xs"
                             title="View channel delivery report & error details"
@@ -842,6 +859,12 @@ export default function PostsClient({ initialPosts = [] }) {
         mediaType={previewMedia?.type}
         title={previewMedia?.title}
         description={previewMedia?.description}
+      />
+
+      <BoostPostModal
+        isOpen={Boolean(postToBoost)}
+        onClose={() => setPostToBoost(null)}
+        post={postToBoost}
       />
 
     </div>
