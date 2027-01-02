@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AGENTS } from "@/lib/marketingConstants.mjs";
+import "../admin.css";
 
 export default function CreditsAdmin() {
   const [data, setData] = useState(null);
@@ -68,12 +69,13 @@ export default function CreditsAdmin() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl space-y-5 p-6 font-sans">
+    <main className="admin-credits min-h-screen space-y-5 p-6 font-sans">
       <div className="flex items-center justify-between">
         <div>
           <Link href="/super-admin" className="text-xs font-semibold text-blue-700 hover:underline">
             ← Back to Super Admin
           </Link>
+          <span className="admin-eyebrow mt-4">AI GOVERNANCE</span>
           <h1 className="text-2xl font-bold text-slate-900 mt-1">AI Credits &amp; BYOK Governance</h1>
         </div>
       </div>

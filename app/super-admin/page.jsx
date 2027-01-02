@@ -83,11 +83,17 @@ export default function SuperAdminControlPanel() {
   const [overviewError, setOverviewError] = useState("");
   const [overviewLoading, setOverviewLoading] = useState(false);
   const [usersData, setUsersData] = useState([]);
+  const [usersLoading, setUsersLoading] = useState(false);
+  const [usersError, setUsersError] = useState("");
   const [userSearch, setUserSearch] = useState("");
   const [userStatusFilter, setUserStatusFilter] = useState("ALL");
   const [selectedUserDetail, setSelectedUserDetail] = useState(null);
 
   const [orgsData, setOrgsData] = useState([]);
+  const [orgsLoading, setOrgsLoading] = useState(false);
+  const [orgsError, setOrgsError] = useState("");
+  const [orgSearch, setOrgSearch] = useState("");
+  const [orgStatusFilter, setOrgStatusFilter] = useState("ALL");
   const [selectedOrgDetail, setSelectedOrgDetail] = useState(null);
   const [newOrgName, setNewOrgName] = useState("");
   const [newOrgPlan, setNewOrgPlan] = useState("Pro Unlimited");
@@ -177,22 +183,30 @@ export default function SuperAdminControlPanel() {
   }, []);
 
   const loadUsers = useCallback(async () => {
+    setUsersLoading(true);
+    setUsersError("");
     const qs = new URLSearchParams();
     if (userSearch) qs.set("q", userSearch);
     if (userStatusFilter !== "ALL") qs.set("status", userStatusFilter);
-    const res = await fetch(`/api/super-admin/users?${qs.toString()}`, { credentials: "include" });
-    if (res.ok) {
+    try {
+      const res = await fetch(`/api/super-admin/users?${qs.toString()}`, { credentials: "include", cache: "no-store" });
       const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Unable to load users.");
       setUsersData(data.users || []);
-    }
+    } catch (error) { setUsersError(error.message || "Unable to load users."); }
+    finally { setUsersLoading(false); }
   }, [userSearch, userStatusFilter]);
 
   const loadOrganizations = useCallback(async () => {
-    const res = await fetch("/api/super-admin/organizations", { credentials: "include" });
-    if (res.ok) {
+    setOrgsLoading(true);
+    setOrgsError("");
+    try {
+      const res = await fetch("/api/super-admin/organizations", { credentials: "include", cache: "no-store" });
       const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Unable to load organizations.");
       setOrgsData(data.organizations || []);
-    }
+    } catch (error) { setOrgsError(error.message || "Unable to load organizations."); }
+    finally { setOrgsLoading(false); }
   }, []);
 
   const loadSecurity = useCallback(async () => {
@@ -551,42 +565,27 @@ export default function SuperAdminControlPanel() {
         )}
         {/* PAGE 2: USER MANAGEMENT */}
         {activeTab === "users" && (
-          <section className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-xl font-semibold text-white">Clients & users</h2>
-                <p className="text-sm text-slate-400">Inspect accounts, manage access and delete eligible clients from the Actions column.</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="relative">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-                  <input
-                    type="text"
-                    value={userSearch}
-                    onChange={(e) => setUserSearch(e.target.value)}
-                    placeholder="Search name, email, ID..."
-                    className="pl-9 pr-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"
-                  />
-                </div>
-                <select
-                  value={userStatusFilter}
-                  onChange={(e) => setUserStatusFilter(e.target.value)}
-                  className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"
-                >
-                  <option value="ALL">All Statuses</option>
-                  <option value="Active">Active</option>
-                  <option value="Suspended">Suspended</option>
-                  <option value="Blocked">Blocked</option>
-                </select>
-                <button onClick={loadUsers} className="px-3 py-2 rounded-lg bg-blue-700 hover:bg-blue-700 text-xs text-white">
-                  Filter
-                </button>
-              </div>
+          <section className="admin-management-page">
+            <div className="admin-management-heading">
+              <div><span className="admin-eyebrow">PEOPLE & ACCESS</span><h1>Clients & users</h1><p>Review accounts, sessions and access from one place.</p></div>
+              <button type="button" className="admin-refresh" onClick={loadUsers}><RefreshCw className="w-4 h-4" /> Refresh users</button>
             </div>
+            <div className="admin-summary-grid">
+              <div className="admin-summary-card"><span>Total accounts</span><strong>{compactNumber(usersData.length)}</strong><small>Current view</small></div>
+              <div className="admin-summary-card"><span>Active</span><strong>{compactNumber(usersData.filter((u) => /^active$/i.test(u.status || "Active")).length)}</strong><small>Available accounts</small></div>
+              <div className="admin-summary-card"><span>Platform admins</span><strong>{compactNumber(usersData.filter((u) => ["admin", "super_admin", "platform_security_admin", "support_admin", "billing_admin"].includes(String(u.role || "").toLowerCase())).length)}</strong><small>Protected accounts</small></div>
+              <div className="admin-summary-card"><span>Sessions</span><strong>{compactNumber(usersData.reduce((sum, u) => sum + Number(u.activeSessionsCount || 0), 0))}</strong><small>Active in current view</small></div>
+            </div>
+            <div className="admin-directory-toolbar">
+              <div className="admin-directory-title"><strong>Account directory</strong><span>{compactNumber(usersData.length)} results</span></div>
+              <div className="admin-directory-filters"><label className="admin-filter-search"><Search className="w-4 h-4" /><input aria-label="Search users by name, email or ID" type="search" value={userSearch} onChange={(e) => setUserSearch(e.target.value)} placeholder="Search name, email or ID" /></label><select aria-label="Filter users by status" value={userStatusFilter} onChange={(e) => setUserStatusFilter(e.target.value)}><option value="ALL">All statuses</option><option value="Active">Active</option><option value="Suspended">Suspended</option><option value="Blocked">Blocked</option></select></div>
+            </div>
+            {usersError && <div className="admin-fetch-error" role="alert">{usersError}<button onClick={loadUsers}>Retry</button></div>}
+            {usersLoading && <div className="admin-loading-line" role="status">Loading accounts…</div>}
 
-            <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-950 text-slate-400 uppercase text-[11px]">
+            <div className="admin-directory-surface">
+              <table className="admin-directory-table">
+                <thead>
                   <tr>
                     <th className="p-3.5">User</th>
                     <th className="p-3.5">Role & Plan</th>
@@ -596,51 +595,26 @@ export default function SuperAdminControlPanel() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800">
-                  {usersData.length === 0 && (
-                    <tr><td colSpan={5} className="p-6 text-center text-slate-400">No users found for the current filter.</td></tr>
-                  )}
+                  {!usersLoading && !usersError && usersData.length === 0 && <tr><td colSpan={5} className="admin-directory-empty">No accounts match this view. Try another search or status.</td></tr>}
                   {usersData.map((u) => (
-                    <tr key={u.userId} className="hover:bg-slate-800/40">
-                      <td className="p-3.5">
-                        <div className="font-medium text-white">{u.name}</div>
-                        <div className="text-slate-400">{u.email}</div>
+                    <tr key={u.userId}>
+                      <td>
+                        <div className="admin-person-cell"><span className="admin-person-initial" aria-hidden="true">{String(u.name || u.email || "U").charAt(0).toUpperCase()}</span><span><strong>{u.name || "Unnamed user"}</strong><small>{u.email}</small></span></div>
                       </td>
-                      <td className="p-3.5">
-                        <div className="text-indigo-300 font-medium">{u.role}</div>
-                        <div className="text-slate-400">{u.plan}</div>
+                      <td>
+                        <span className={`admin-role-badge ${["admin", "super_admin"].includes(String(u.role || "").toLowerCase()) ? "is-admin" : ""}`}>{String(u.role || "user").replaceAll("_", " ")}</span>
+                        <small className="admin-cell-subtext">{u.plan || "No plan"}</small>
                       </td>
-                      <td className="p-3.5">
-                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${
-                          (u.status || "Active") === "Active"
-                            ? "bg-emerald-500/15 text-emerald-300"
-                            : "bg-red-500/15 text-red-300"
-                        }`}>
-                          {u.status || "Active"}
-                        </span>
-                      </td>
-                      <td className="p-3.5 text-slate-300">
-                        MFA: {u.mfaEnabled ? "Enabled" : "Off"} • Sessions: {u.activeSessionsCount || 0}
-                      </td>
-                      <td className="p-3.5">
-                        <div className="flex items-center justify-end gap-1.5 flex-wrap">
-                          <button onClick={() => inspectUser(u.userId)} className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">
-                            Inspect
-                          </button>
-                          <button disabled={busy} onClick={() => handleUserAction(u.userId, "activate")} className="px-2.5 py-1 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300">
-                            <UserCheck className="w-3.5 h-3.5 inline mr-1" />Activate
-                          </button>
-                          <button disabled={busy} onClick={() => handleUserAction(u.userId, "suspend")} className="px-2.5 py-1 rounded bg-amber-500/15 hover:bg-amber-500/25 text-amber-300">
-                            Suspend
-                          </button>
-                          <button disabled={busy} onClick={() => handleUserAction(u.userId, "block")} className="px-2.5 py-1 rounded bg-red-500/15 hover:bg-red-500/25 text-red-300">
-                            <UserX className="w-3.5 h-3.5 inline mr-1" />Block
-                          </button>
-                          <button disabled={busy} onClick={() => handleUserAction(u.userId, "revoke_sessions")} className="px-2.5 py-1 rounded bg-blue-700/15 hover:bg-blue-700/25 text-indigo-300">
-                            Revoke Sessions
-                          </button>
-                          {authState.role === "super_admin" && u.userId !== authState.user?.userId && !["admin", "super_admin", "platform_security_admin", "support_admin", "billing_admin"].includes(String(u.role || "").toLowerCase()) &&
-                            <button disabled={busy} onClick={() => setDeleteTarget(u)} className="admin-delete-client"><Trash2 className="w-3.5 h-3.5" />{u.deletionPending ? "Retry deletion" : "Delete client"}</button>}
-                        </div>
+                      <td><span className={`admin-state-pill ${/^active$/i.test(u.status || "Active") ? "is-active" : "is-warning"}`}><i />{u.status || "Active"}</span></td>
+                      <td><span className="admin-session-text">{u.mfaEnabled ? "MFA on" : "MFA off"}<small>{compactNumber(u.activeSessionsCount)} active sessions</small></span></td>
+                      <td className="admin-directory-actions">
+                        <div className="admin-row-controls"><button className="admin-row-inspect" onClick={() => inspectUser(u.userId)}>Inspect</button><details className="admin-row-actions"><summary>Manage <ChevronDown className="w-3.5 h-3.5" /></summary><div className="admin-row-actions-list">
+                          {!/^active$/i.test(u.status || "Active") && <button disabled={busy} onClick={() => handleUserAction(u.userId, "activate")}><UserCheck className="w-4 h-4" /> Activate account</button>}
+                          {!/^suspended$/i.test(u.status || "") && <button disabled={busy} onClick={() => handleUserAction(u.userId, "suspend")}>Suspend account</button>}
+                          {!/^blocked$/i.test(u.status || "") && <button disabled={busy} onClick={() => handleUserAction(u.userId, "block")}><UserX className="w-4 h-4" /> Block account</button>}
+                          <button disabled={busy} onClick={() => handleUserAction(u.userId, "revoke_sessions")}>Revoke sessions</button>
+                          {authState.role === "super_admin" && u.userId !== authState.user?.userId && !["admin", "super_admin", "platform_security_admin", "support_admin", "billing_admin"].includes(String(u.role || "").toLowerCase()) && <button disabled={busy} className="is-danger" onClick={() => setDeleteTarget(u)}><Trash2 className="w-4 h-4" /> {u.deletionPending ? "Retry deletion" : "Delete client"}</button>}
+                        </div></details></div>
                       </td>
                     </tr>
                   ))}
@@ -649,14 +623,14 @@ export default function SuperAdminControlPanel() {
             </div>
 
             {selectedUserDetail && (
-              <div className="bg-slate-900 border border-blue-700/30 rounded-xl p-5 space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-semibold text-white">Account Audit: {selectedUserDetail.user.email}</h3>
-                  <button onClick={() => setSelectedUserDetail(null)} className="text-xs text-slate-400 hover:text-white">Close</button>
+              <div className="admin-inspector">
+                <div className="admin-inspector-heading">
+                  <div><span className="admin-eyebrow">ACCOUNT INSPECTOR</span><h3>{selectedUserDetail.user.email}</h3></div>
+                  <button onClick={() => setSelectedUserDetail(null)}>Close</button>
                 </div>
                 <div className="grid md:grid-cols-2 gap-4 text-xs">
-                  <div className="bg-slate-950 border border-slate-800 rounded-lg p-3.5 space-y-1.5">
-                    <div className="font-semibold text-slate-200 mb-2">Active & Recent Sessions ({selectedUserDetail.sessions.length})</div>
+                  <div className="admin-inspector-card space-y-1.5">
+                    <div className="font-semibold mb-2">Active & Recent Sessions ({selectedUserDetail.sessions.length})</div>
                     {selectedUserDetail.sessions.map((s) => (
                       <div key={s.sessionId} className="border-b border-slate-800 pb-1.5">
                         <div className="text-slate-200">{s.deviceLabel} • IP: {s.ip}</div>
@@ -664,8 +638,8 @@ export default function SuperAdminControlPanel() {
                       </div>
                     ))}
                   </div>
-                  <div className="bg-slate-950 border border-slate-800 rounded-lg p-3.5 space-y-1.5">
-                    <div className="font-semibold text-slate-200 mb-2">Login & Security History ({selectedUserDetail.loginHistory.length})</div>
+                  <div className="admin-inspector-card space-y-1.5">
+                    <div className="font-semibold mb-2">Login & Security History ({selectedUserDetail.loginHistory.length})</div>
                     {selectedUserDetail.loginHistory.slice(0, 10).map((ev) => (
                       <div key={ev.eventId || ev._id} className="border-b border-slate-800 pb-1.5">
                         <span className="text-indigo-300 font-medium">{ev.type}</span> — <span className="text-slate-300">{ev.message}</span>
@@ -680,25 +654,51 @@ export default function SuperAdminControlPanel() {
 
         {/* PAGE 3: ORGANIZATION / TENANT MANAGEMENT */}
         {activeTab === "organizations" && (
-          <section className="space-y-5">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <h2 className="text-xl font-semibold text-white">Organization & Tenant Management</h2>
-                <p className="text-xs text-slate-400">Isolate companies, configure limits, export authorized data, or execute verified deletion. Silent ownership transfer is blocked.</p>
-              </div>
-              <form onSubmit={handleCreateOrg} className="flex items-center gap-2">
+          <section className="admin-management-page">
+            <div className="admin-management-heading">
+              <div><span className="admin-eyebrow">WORKSPACES & TENANTS</span><h1>Organizations</h1><p>Manage company workspaces, access, plans and data.</p></div>
+              <button type="button" className="admin-refresh" onClick={loadOrganizations}><RefreshCw className="w-4 h-4" /> Refresh organizations</button>
+            </div>
+            <div className="admin-summary-grid">
+              <div className="admin-summary-card"><span>Total organizations</span><strong>{compactNumber(orgsData.length)}</strong><small>Platform workspaces</small></div>
+              <div className="admin-summary-card"><span>Active</span><strong>{compactNumber(orgsData.filter((org) => /^active$/i.test(org.status || "Active")).length)}</strong><small>Currently available</small></div>
+              <div className="admin-summary-card"><span>Members</span><strong>{compactNumber(orgsData.reduce((sum, org) => sum + Number(org.memberCount || 0), 0))}</strong><small>Across all workspaces</small></div>
+              <div className="admin-summary-card"><span>Social channels</span><strong>{compactNumber(orgsData.reduce((sum, org) => sum + Number(org.accountCount || 0), 0))}</strong><small>Connected accounts</small></div>
+            </div>
+            <div className="admin-org-toolbar"><div><strong>Organization directory</strong><p>Inspect each workspace before changing access or deleting data.</p></div><div className="admin-directory-filters"><label className="admin-filter-search"><Search className="w-4 h-4" /><input type="search" aria-label="Search organizations" value={orgSearch} onChange={(e) => setOrgSearch(e.target.value)} placeholder="Search organizations" /></label><select aria-label="Filter organizations by status" value={orgStatusFilter} onChange={(e) => setOrgStatusFilter(e.target.value)}><option value="ALL">All statuses</option><option value="Active">Active</option><option value="Suspended">Suspended</option></select></div></div>
+            {orgsError && <div className="admin-fetch-error" role="alert">{orgsError}<button onClick={loadOrganizations}>Retry</button></div>}
+            {orgsLoading && <div className="admin-loading-line" role="status">Loading organizations…</div>}
+            <div className="admin-org-directory">
+              {orgsData.filter((org) => (orgStatusFilter === "ALL" || String(org.status || "Active").toLowerCase() === orgStatusFilter.toLowerCase()) && `${org.name} ${org.organizationId}`.toLowerCase().includes(orgSearch.toLowerCase().trim())).map((org) => (
+                <article key={org.organizationId} className="admin-org-row">
+                  <div className="admin-org-identity"><span className="admin-org-avatar" aria-hidden="true">{String(org.name || "O").charAt(0).toUpperCase()}</span><div><h3>{org.name}</h3><small>{org.organizationId}</small></div></div>
+                  <div className="admin-org-stat"><span>Plan</span><strong>{org.plan || "Unassigned"}</strong></div>
+                  <div className="admin-org-stat"><span>Users</span><strong>{compactNumber(org.memberCount)}</strong></div>
+                  <div className="admin-org-stat"><span>Channels</span><strong>{compactNumber(org.accountCount)}</strong></div>
+                  <div className="admin-org-stat"><span>API calls</span><strong>{compactNumber(org.apiUsageCount)}</strong></div>
+                  <span className={`admin-state-pill ${/^active$/i.test(org.status || "Active") ? "is-active" : "is-warning"}`}><i />{org.status || "Active"}</span>
+                  <div className="admin-org-actions"><button className="admin-row-inspect" onClick={() => inspectOrg(org.organizationId)}>Details</button><details className="admin-row-actions"><summary>Manage <ChevronDown className="w-3.5 h-3.5" /></summary><div className="admin-row-actions-list">
+                    {/^active$/i.test(org.status || "Active") ? <button disabled={busy} onClick={() => handleOrgAction(org.organizationId, "suspend")}>Suspend workspace</button> : <button disabled={busy} onClick={() => handleOrgAction(org.organizationId, "reactivate")}>Reactivate workspace</button>}
+                    <button disabled={busy} onClick={() => handleOrgAction(org.organizationId, "export_data")}><Download className="w-4 h-4" /> Export data</button>
+                    <button disabled={busy} className="is-danger" onClick={() => { const phrase = window.prompt(`Type "DELETE ${org.organizationId}" to permanently delete this organization and its data:`); if (phrase) handleOrgAction(org.organizationId, "delete_organization", { confirmationPhrase: phrase }); }}><Trash2 className="w-4 h-4" /> Delete organization</button>
+                  </div></details></div>
+                </article>
+              ))}
+              {!orgsLoading && !orgsError && !orgsData.some((org) => (orgStatusFilter === "ALL" || String(org.status || "Active").toLowerCase() === orgStatusFilter.toLowerCase()) && `${org.name} ${org.organizationId}`.toLowerCase().includes(orgSearch.toLowerCase().trim())) && <div className="admin-directory-empty">No organizations match this view.</div>}
+            </div>
+            <details className="admin-create-org"><summary><Plus className="w-4 h-4" /> Create organization <ChevronDown className="w-4 h-4" /></summary><div><p>Add a new company workspace with an initial plan.</p><form onSubmit={handleCreateOrg}>
                 <input
                   type="text"
                   value={newOrgName}
                   onChange={(e) => setNewOrgName(e.target.value)}
-                  placeholder="New company name..."
-                  className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"
+                  placeholder="Company name"
+                  aria-label="Company name"
                   required
                 />
                 <select
                   value={newOrgPlan}
                   onChange={(e) => setNewOrgPlan(e.target.value)}
-                  className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"
+                  aria-label="Initial plan"
                 >
                   <option>5-Day Trial</option>
                   <option>Starter</option>
@@ -706,72 +706,22 @@ export default function SuperAdminControlPanel() {
                   <option>Pro Unlimited</option>
                   <option>Enterprise</option>
                 </select>
-                <button disabled={busy} type="submit" className="flex items-center gap-1 px-3 py-2 rounded-lg bg-blue-700 hover:bg-blue-700 text-xs text-white font-medium">
-                  <Plus className="w-3.5 h-3.5" /> Create Org
+                <button disabled={busy} type="submit" className="admin-primary-button">
+                  <Plus className="w-4 h-4" /> Create organization
                 </button>
-              </form>
-            </div>
-
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {orgsData.map((org) => (
-                <div key={org.organizationId} className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h3 className="font-semibold text-white text-sm">{org.name}</h3>
-                      <p className="text-[11px] text-slate-400 font-mono">{org.organizationId}</p>
-                    </div>
-                    <span className={`px-2 py-0.5 rounded-full text-[11px] ${
-                      org.status === "Active" ? "bg-emerald-500/15 text-emerald-300" : "bg-red-500/15 text-red-300"
-                    }`}>
-                      {org.status}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2 text-center text-xs bg-slate-950 rounded-lg p-2.5 border border-slate-800">
-                    <div><div className="text-white font-semibold">{org.memberCount || 0}</div><div className="text-[10px] text-slate-400">Users</div></div>
-                    <div><div className="text-white font-semibold">{org.accountCount || 0}</div><div className="text-[10px] text-slate-400">Channels</div></div>
-                    <div><div className="text-white font-semibold">{org.apiUsageCount || 0}</div><div className="text-[10px] text-slate-400">API Calls</div></div>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5 text-xs">
-                    <button onClick={() => inspectOrg(org.organizationId)} className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">
-                      Details
-                    </button>
-                    {org.status === "Active" ? (
-                      <button onClick={() => handleOrgAction(org.organizationId, "suspend")} className="px-2.5 py-1 rounded bg-amber-500/15 text-amber-300">
-                        Suspend
-                      </button>
-                    ) : (
-                      <button onClick={() => handleOrgAction(org.organizationId, "reactivate")} className="px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-300">
-                        Reactivate
-                      </button>
-                    )}
-                    <button onClick={() => handleOrgAction(org.organizationId, "export_data")} className="px-2.5 py-1 rounded bg-blue-700/15 text-indigo-300">
-                      <Download className="w-3 h-3 inline mr-1" />Export
-                    </button>
-                    <button
-                      onClick={() => {
-                        const phrase = window.prompt(`Type "DELETE ${org.organizationId}" to permanently delete this organization and its data:`);
-                        if (phrase) handleOrgAction(org.organizationId, "delete_organization", { confirmationPhrase: phrase });
-                      }}
-                      className="px-2.5 py-1 rounded bg-red-500/15 text-red-300"
-                    >
-                      <Trash2 className="w-3 h-3 inline mr-1" />Delete
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+              </form></div></details>
 
             {selectedOrgDetail && (
-              <div className="bg-slate-900 border border-blue-700/30 rounded-xl p-5 space-y-3 text-xs">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-white">Tenant Inspector: {selectedOrgDetail.organization.name}</h3>
-                  <button onClick={() => setSelectedOrgDetail(null)} className="text-slate-400 hover:text-white">Close</button>
+              <div className="admin-inspector">
+                <div className="admin-inspector-heading">
+                  <div><span className="admin-eyebrow">TENANT INSPECTOR</span><h3>{selectedOrgDetail.organization.name}</h3></div>
+                  <button onClick={() => setSelectedOrgDetail(null)}>Close</button>
                 </div>
                 <div className="grid sm:grid-cols-4 gap-3">
-                  <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">Plan: <strong className="text-white">{selectedOrgDetail.organization.plan}</strong></div>
-                  <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">Storage: <strong className="text-white">{selectedOrgDetail.storageUsageMb} MB</strong></div>
-                  <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">API Usage: <strong className="text-white">{selectedOrgDetail.apiUsage}</strong></div>
-                  <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">Integrations: <strong className="text-emerald-400">{selectedOrgDetail.integrationStatus?.healthyCount || 0} healthy / {selectedOrgDetail.integrationStatus?.expiredCount || 0} expired</strong></div>
+                  <div className="admin-inspector-card">Plan<strong>{selectedOrgDetail.organization.plan}</strong></div>
+                  <div className="admin-inspector-card">Storage<strong>{selectedOrgDetail.storageUsageMb} MB</strong></div>
+                  <div className="admin-inspector-card">API usage<strong>{selectedOrgDetail.apiUsage}</strong></div>
+                  <div className="admin-inspector-card">Integrations<strong>{selectedOrgDetail.integrationStatus?.healthyCount || 0} healthy / {selectedOrgDetail.integrationStatus?.expiredCount || 0} expired</strong></div>
                 </div>
               </div>
             )}
@@ -780,15 +730,10 @@ export default function SuperAdminControlPanel() {
 
         {/* PAGE 4: SECURITY CENTER */}
         {activeTab === "security" && (
-          <section className="space-y-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-xl font-semibold text-white">Centralized Security Center</h2>
-                <p className="text-xs text-slate-400">Monitor failed logins, suspicious login anomalies, unusual IP bursts, cross-tenant blocks, and refresh token reuse alerts.</p>
-              </div>
-              <button onClick={loadSecurity} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">
-                <RefreshCw className="w-3.5 h-3.5" /> Refresh Feed
-              </button>
+          <section className="admin-management-page">
+            <div className="admin-management-heading">
+              <div><span className="admin-eyebrow">PLATFORM SAFETY</span><h1>Security & logs</h1><p>Monitor sign-ins, blocked IPs and suspicious activity.</p></div>
+              <button onClick={loadSecurity} className="admin-refresh"><RefreshCw className="w-4 h-4" /> Refresh feed</button>
             </div>
 
             {securityData && (
@@ -802,9 +747,8 @@ export default function SuperAdminControlPanel() {
                     { label: "Blocked IPs", value: securityData.summary.blockedIpsCount },
                     { label: "Active Sessions", value: securityData.summary.activeSessionsCount }
                   ].map((s) => (
-                    <div key={s.label} className="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
-                      <p className="text-[11px] text-slate-400">{s.label}</p>
-                      <p className="text-2xl font-bold text-white mt-1">{s.value}</p>
+                    <div key={s.label} className="admin-summary-card">
+                      <span>{s.label}</span><strong>{compactNumber(s.value)}</strong>
                     </div>
                   ))}
                 </div>

@@ -17,17 +17,17 @@ export default function IntegrationChecks() {
       });
     return () => controller.abort();
   }, [revision]);
-  return <section className="space-y-4">
-    <div className="flex flex-wrap justify-between gap-3">
-      <h2 className="text-xl font-semibold">Integration settings</h2>
+  return <section className="admin-management-page">
+    <div className="admin-management-heading">
+      <div><span className="admin-eyebrow">CONNECTED SERVICES</span><h1>Integrations</h1><p>Review required application settings and callback paths.</p></div>
       <button type="button" disabled={state.loading} onClick={() => { setState({ loading: true }); refresh(n => n + 1); }}
-        className="rounded-lg bg-blue-700 px-4 py-2 text-white disabled:opacity-60">Check again</button>
+        className="admin-refresh">Check again</button>
     </div>
-    <p className="text-sm">Checks server settings only. Provider approval, account permissions and delivery require live tests. URLs show default paths on this domain.</p>
+    <p className="admin-integration-note">These checks verify setting presence. Provider approval and live account access require separate tests.</p>
     <div role="status">{state.loading ? "Checking settings…" : state.error}</div>
-    <div className="grid gap-4 lg:grid-cols-2">{state.rows?.map(row =>
-      <article key={row.name} className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 text-slate-900">
-        <h3 className="font-semibold">{row.name}</h3>
+    <div className="admin-integration-grid">{state.rows?.map(row =>
+      <article key={row.name} className="admin-integration-card">
+        <div className="admin-integration-title"><h2>{row.name}</h2><span className={`admin-state-pill ${row.missing.length ? "is-warning" : "is-active"}`}><i />{row.missing.length ? "Needs setup" : "Settings present"}</span></div>
         <p className={row.missing.length ? "text-amber-800 break-words" : "text-emerald-800"}>
           {row.missing.length ? "Check " + row.missing.join(", ") : "Settings present"}
         </p>
